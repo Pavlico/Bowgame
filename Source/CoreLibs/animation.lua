@@ -39,7 +39,6 @@ local nag2 = true
 local nag3 = true
 
 loopAnimation.__index = function(table, key)
-
 	if key == "frame" then
 		updateLoopAnimation(table)
 		return table.currentFrame
@@ -58,7 +57,7 @@ loopAnimation.__index = function(table, key)
 end
 
 loopAnimation.__newindex = function(table, key, value)
-
+	-- print("newindex --- ", key, " - ",value)
 	if key == "frame" then
 		local newFrame = math.floor(tonumber(value))
 		assert(newFrame ~= nil, "playdate.graphics.animation.loop.frame must be a number")

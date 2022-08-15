@@ -3,43 +3,43 @@ import 'CoreLibs/sprites'
 import 'CoreLibs/animation'
 import 'CoreLibs/animator'
 import 'CoreLibs/crank'
+import 'CoreLibs/frameTimer'
 
 local gfx = playdate.graphics
 local pd = playdate
-local imageTable, result = gfx.imagetable.new("images/hero/bow")
-local animator = gfx.animation.loop.new(50, imageTable)
--- Image table:
--- My image file is "robot-table-20-20.png", so loading the image table should be "robot"
--- imageTable, result = gfx.imagetable.new( "images/hero/bow" )
--- print( "IMAGE TABLE LOADED", imageTable )
--- if ( result == nil ) then   print( "IMAGE TABLE LOADED", imageTable )
--- else                        print( "ERROR:", result )
--- end
-
--- -- Animator:
--- animator = gfx.animation.loop.new( 100, imageTable )
+local standImageTable, result = gfx.imagetable.new("images/hero/heroStand")
+local standAnimator = gfx.animation.loop.new(400, standImageTable)
+print(result)
+local loadImageTable, result = gfx.imagetable.new("images/hero/arrowLoad")
+local loadAnimator = gfx.animation.loop.new(75, loadImageTable)
+print(result)
+local chargeImageTable, result = gfx.imagetable.new("images/hero/arrowCharge")
+local chargeAnimator = gfx.animation.loop.new(100, chargeImageTable)
+print(result)
+local fireImageTable, result = gfx.imagetable.new("images/hero/arrowFire")
+local fireAnimator = gfx.animation.loop.new(100, fireImageTable)
+print(result)
 
 class('Hero').extends(gfx.sprite)
 function Hero:init()
     Hero.super.init(self)
     self.load = false
-    self.power = false
+    self.charge = false
     self.release = false
     self.canMove = true
     self.position = 120
     self.maxUp = 10
-    self.maxDown = 210
+    self.maxDown = 190
     self.positionX = 19
-    self:setImage(imageTable:getImage(1))
-    self:moveTo(self.positionX, self.position)
+    Hero:resetAnimations()
     self:add()
 end
 
 function Hero:update()
     Hero.super.update(self)
-    self:moveLadder()
+    self:moveHero()
 end
-function Hero:moveLadder()
+function Hero:moveHero()
     if self.canMove == true then
         local ladderCrank = pd.getCrankTicks(90)
         self.position = self.position + ladderCrank
@@ -48,16 +48,18 @@ function Hero:moveLadder()
         end
         if self.position >= self.maxDown then
             self.position = self.maxDown
-        end 
-        self:moveTo(self.positionX, self.position)
+        end
     end
 end
 
-function Hero:prepareAndShoot()
+function Hero:manageActions()
+    if self.load == false and self.charge == false and self.release == false then
+        standAnimator:draw(self.positionX, self.position)
+    end
     if self.load == true then
         self:loadArrow()
     end
-    if self.power == true then
+    if self.charge == true then
         self:powerUpArrow()
     end
     if self.release == true then
@@ -66,34 +68,36 @@ function Hero:prepareAndShoot()
 end
 
 function Hero:loadArrow()
-    self:setVisible(false)
-    print("Load current frame = ", animator.frame, " - - - " ,self.load, " load ", self.power, " power ", self.release, " release ")
-    animator:draw(self.positionX-30, self.position-22.5)
-    if animator.frame == 7 then
+    if loadAnimator.paused == true then
+        loadAnimator.paused = false
+        loadAnimator.frame = loadAnimator.startFrame
+    end
+    loadAnimator:draw(self.positionX, self.position)
+    if loadAnimator.frame == 8 then
         self.load = false
-        self.power = true
+        self.charge = true
     end
 end
 
 function Hero:powerUpArrow()
-    print("Power current frame = ", animator.frame, " - - - " ,self.load, " load ", self.power, " power ", self.release, " release ")
-    animator.shouldLoop = true
-    if animator.frame == 12 then
-        animator.frame = 9
-    end
-    animator:draw(self.positionX-30, self.position-22.5)
-    if self.power == false then
-        self.release = true
-    end
+    chargeAnimator:draw(self.positionX, self.position)
 end
 
 function Hero:releaseArrow()
-    print("Release current frame = ", animator.frame, " - - - " ,self.load, " load ", self.power, " power ", self.release, " release ")
-    animator:draw(self.positionX-30, self.position-22.5)
-    if animator.frame == 1 then
-        self.load = false
-        self.power = false
-        self.release = false
-        self:setVisible(true)
+    if fireAnimator.paused == true then
+        fireAnimator.paused = false
     end
+    fireAnimator:draw(self.positionX, self.position)
+    if fireAnimator.frame == 3 then
+        self.load = false
+        self.charge = false
+        self.release = false
+    end
+end
+
+function Hero:resetAnimations()
+    loadAnimator.frame = loadAnimator.startFrame
+    loadAnimator.paused = true
+    fireAnimator.frame = fireAnimator.startFrame
+    fireAnimator.paused = true
 end

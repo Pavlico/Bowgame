@@ -12,7 +12,7 @@ function Arrow:init(y)
     Arrow.super.init(self)
     local arrowImg = gfx.image.new("images/hero/arrow.png")
     self:setImage(arrowImg)
-    self.arrowLoad = false
+    self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
     self.minPower = 10
@@ -30,6 +30,8 @@ function Arrow:init(y)
     self.arrowPower = 0
     self.startPower = 0
     self.currentY = y
+    self:add()
+    self:setVisible(false)
 end
 
 function Arrow:arrowArc(power, travelDistance, travelTime, x, y)

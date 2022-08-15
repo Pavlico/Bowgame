@@ -10,28 +10,22 @@ pd.display.setRefreshRate(30)
 heroSprite = Hero()
 
 function pd.leftButtonDown()
+  heroSprite:resetAnimations()
   heroSprite.canMove = false
-  arrowSprite = Arrow(heroSprite.position - 10)
-  heroSprite.fire = true
   heroSprite.load = true
-  arrowSprite:add()
-  arrowSprite:setVisible(false)
-  arrowSprite.arrowLoad = true
+  arrowSprite = Arrow(heroSprite.position - 10)
+  
 end
 
 function pd.leftButtonUp()
-  heroSprite.fire = false
   heroSprite.canMove = true
   heroSprite.load = false
-  heroSprite.power = false
+  heroSprite.charge = false
   heroSprite.release = true
   arrowSprite.arrowLoad = false
   arrowSprite.arrowFired = true
 end
 function pd.update()
   gfx.sprite.update()
-  heroSprite:prepareAndShoot()
-  if heroSprite.fire == true then
-    heroSprite:prepareAndShoot()
-  end
+  heroSprite:manageActions()
 end
