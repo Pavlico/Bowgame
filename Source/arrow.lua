@@ -27,10 +27,12 @@ function Arrow:init(y)
     self.fallTime = 1500
     self.fallDistance = 500
     self.arrowCrankPowerup = 36
-    self.arrowPower = 0
-    self.startPower = 0
-    self.currentY = y
-    self:add()
+    self.arrowPower = 5
+    self.startPower = 5
+    self.currentY = y - 2
+    self.spriteAnimator = nil
+    self:setCollideRect(20, 0, 5, 10)
+    self:setGroups(1)
     self:setVisible(false)
 end
 
@@ -65,7 +67,6 @@ function Arrow:fireArrow(power, currentPosition)
 
     local lineFallSegment = self.arrowFall(self, x + radius, y)
 
-
     local segments = {lineSegment, arcSegment, lineFallSegment}
     local durations = {travelTime, arcTravelTime, self.fallTime}
     local easingFunctions = {pd.easingFunctions.linear, pd.easingFunctions.linear, pd.easingFunctions.linear}
@@ -73,47 +74,43 @@ function Arrow:fireArrow(power, currentPosition)
     return animatorArrow
 end
 
-function Arrow:resetPower()
-    self.arrowPower = 0
-end
-
 function Arrow:update()
     Arrow.super.update(self)
-    if self.arrowLoad then
-        if pd.buttonIsPressed(pd.kButtonLeft) then
-            local max = false
-            local powerCount = PowerUp(self.arrowCrankPowerup)
-            if self.arrowPower >= self.maxPower then
-                max = true
-            end
-            if max ~= true then
-                self.arrowPower = self.arrowPower + powerCount
-                if self.arrowPower <= self.startPower then
-                    self.arrowPower = self.startPower
-                end
-            end
-        end
+    if pd.buttonIsPressed(pd.kButtonLeft) and self.arrowLoad == true then
+        self:charge()
     end
-    
-    if self.arrowFired then
-        if self.arrowPower > 10 then
-            self:setVisible(true)
-            arrowAnimator = self.fireArrow(self, self.arrowPower, self.currentY)
-            self.resetPower(self)
-            self.arrowFired = false
-            self.arrowFlying = true
+    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
+        self.arrowLoad = false
+        self.arrowFired = true
+        if self.arrowPower >= 10 then
+            self:fire()
         end
-    end
-    
-    if self.arrowFlying then
-        self:moveTo(arrowAnimator:currentValue())
     end
 end
 
-
-  
 function PowerUp(power)
-    ticks = pd.getCrankTicks(power)
+    local ticks = pd.getCrankTicks(power)
     return ticks
 end
-  
+
+
+function Arrow:charge()
+    local powerCount = PowerUp(self.arrowCrankPowerup)
+    if powerCount > 0 then
+        self.arrowPower = self.arrowPower + powerCount
+        if self.arrowPower >= self.maxPower then
+            self.arrowPower = self.maxPower
+        end
+    end
+end
+
+function Arrow:fire()
+    local arrowAnimator = self.fireArrow(self, self.arrowPower, self.currentY)
+    self:setAnimator(arrowAnimator, true, true)
+    self:setVisible(true)
+    return arrowAnimator
+end
+
+function Arrow:collisionResponse(other)
+    return "overlap"
+end

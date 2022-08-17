@@ -4,28 +4,32 @@ import 'CoreLibs/animation'
 import 'CoreLibs/crank'
 import "arrow"
 import "hero"
+import "enemies/fly"
+import "setup"
 local gfx = playdate.graphics
 local pd = playdate
 pd.display.setRefreshRate(30)
 heroSprite = Hero()
-
+ladder = Ladder()
+monster = Fly(1,100)
+monster2 = Fly(3,150)
+monster3 = Fly(2,40)
+setupGame()
 function pd.leftButtonDown()
-  heroSprite:resetAnimations()
-  heroSprite.canMove = false
-  heroSprite.load = true
-  arrowSprite = Arrow(heroSprite.position - 10)
-  
+  local arrowSprite = Arrow(heroSprite.position)
+  arrowSprite:add()
 end
 
 function pd.leftButtonUp()
-  heroSprite.canMove = true
-  heroSprite.load = false
-  heroSprite.charge = false
-  heroSprite.release = true
-  arrowSprite.arrowLoad = false
-  arrowSprite.arrowFired = true
+  
 end
 function pd.update()
   gfx.sprite.update()
-  heroSprite:manageActions()
+  local ladderCrank = pd.getCrankTicks(90)
+  ladder.crank = ladderCrank
+  heroSprite.crank = ladderCrank
+  heroSprite.position = ladder.position + 5 -- prevents from offset when loading arrow on fast movement
+  drawElevatorLine(ladder.position - 25)
 end
+
+ 
