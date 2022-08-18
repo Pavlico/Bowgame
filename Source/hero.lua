@@ -68,7 +68,6 @@ function Hero:moveHero()
                 ladderCrank = self.maxSpeed
             end
         end
-        printTable(gfx.sprite.getAllSprites().Ladder)
         self.position = self.position + ladderCrank
         if self.position <= self.maxUp then
             self.position = self.maxUp

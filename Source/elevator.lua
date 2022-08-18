@@ -8,6 +8,8 @@ local pd = playdate
 -- local ladderSprite = Ladder()
 local rotorImageTable, result = gfx.imagetable.new("images/buildings/rotor")
 local rotorAnimator = gfx.animation.loop.new(100, rotorImageTable)
+local lineX = 29
+local startY = 20
 class('Rotor').extends(gfx.sprite)
 function Rotor:init()
     Rotor.super.init(self)
@@ -26,11 +28,9 @@ end
 
 function drawElevatorLine(endY)
     gfx.setColor(gfx.kColorWhite)
-
-    gfx.drawLine(29, 20, 29, endY)
-
-    
-    
+    if startY < endY then
+        gfx.drawLine(lineX, startY, lineX, endY)
+    end
 end
 
 
