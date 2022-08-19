@@ -78,6 +78,7 @@ function Arrow:update()
     Arrow.super.update(self)
     if pd.buttonIsPressed(pd.kButtonLeft) and self.arrowLoad == true then
         self:charge()
+        
     end
     if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
         self.arrowLoad = false

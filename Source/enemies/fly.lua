@@ -9,19 +9,19 @@ import 'enemies/default'
 local gfx = playdate.graphics
 local pd = playdate
 arrowClass = "Arrow"
-local flyImageTable, result = gfx.imagetable.new("images/enemies/smallcreatureFly")
-local flyAnimator = gfx.animation.loop.new(100, flyImageTable)
-local explodeImageTable, result = gfx.imagetable.new("images/enemies/smallcreatureExplode")
-local explodeAnimator = gfx.animation.loop.new(100, explodeImageTable)
-explodeAnimator.shouldLoop = false
+local moveImageTable, result = gfx.imagetable.new("images/enemies/fly")
+local moveAnimator = gfx.animation.loop.new(100, moveImageTable)
+local deathImageTable, result = gfx.imagetable.new("images/enemies/flyDeath")
+local deathAnimator = gfx.animation.loop.new(100, deathImageTable)
+deathAnimator.shouldLoop = false
 class('Fly').extends(DefaultEnemy)
 function Fly:init(speed, y, pattern, health)
     Fly.super.init(self, speed, y, health)
-    self.deathAnimator = explodeAnimator
-    self.flyingAnimator = flyAnimator
-    self.currentAnimator = self.flyingAnimator
+    self.deathAnimator = deathAnimator
+    self.moveAnimator = moveAnimator
+    self.currentAnimator = self.moveAnimator
     self:setCollideRect(0, 5, 25, 19)
-    self:setAnimator(self:generateFlyingPattern(pattern), false, true)
+    self:setAnimator(self:generateMovingPattern(pattern), false, true)
     self:add()
 end
 function Fly:update()

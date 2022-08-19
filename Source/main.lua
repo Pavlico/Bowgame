@@ -19,7 +19,6 @@ monster3 = Fly(4,40, "chaotic", 1)
 monster = Fly(4,34, "line", 2)
 monster2 = Fly(4,69, "arc", 2)
 monster3 = Fly(4,90, "chaotic", 1)
-
 setupGame()
 function pd.leftButtonDown()
   local arrowSprite = Arrow(heroSprite.position)
@@ -29,12 +28,19 @@ end
 function pd.leftButtonUp()
   
 end
+
+function pd.rightButtonDown()
+
+end
+
 function pd.update()
   gfx.sprite.update()
+  moveCamera()
   local ladderCrank = pd.getCrankTicks(90)
   ladder.crank = ladderCrank
   heroSprite.crank = ladderCrank
   heroSprite.position = ladder.position + 5 -- prevents from offset when loading arrow on fast movement
   drawElevatorLine(ladder.position - 25)
   pd.frameTimer.updateTimers()
+  moveCamera()
 end

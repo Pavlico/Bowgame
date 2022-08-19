@@ -7,42 +7,52 @@ import 'elevator'
 local gfx = playdate.graphics
 local pd = playdate
 
+local offsetX = 0
 
 function setupGame()
     Rotor()
     -- Ladder()
     -- Hero()
-    -- -- Set up the player sprite.
-    -- -- The :setCenter() call specifies that the sprite will be anchored at its center.
-    -- -- The :moveTo() call moves our sprite to the center of the display.
-
-    -- local playerImage = gfx.image.new("Images/playerImage")
-    -- assert( playerImage ) -- make sure the image was where we thought
-
-    -- playerSprite = gfx.sprite.new( playerImage )
-    -- playerSprite:moveTo( 200, 120 ) -- this is where the center of the sprite is placed; (200,120) is the center of the Playdate screen
-    -- playerSprite:add() -- This is critical!
-
-    -- We want an environment displayed behind our sprite.
-    -- There are generally two ways to do this:
-    -- 1) Use setBackgroundDrawingCallback() to draw a background image. (This is what we're doing below.)
-    -- 2) Use a tilemap, assign it to a sprite with sprite:setTilemap(tilemap),
-    --       and call :setZIndex() with some low number so the background stays behind
-    --       your other sprites.
-
-    local backgroundImage = gfx.image.new( "images/background/background" )
-    assert( backgroundImage )
-
     gfx.sprite.setBackgroundDrawingCallback(
         function( x, y, width, height )
-            -- x,y,width,height is the updated area in sprite-local coordinates
-            -- The clip rect is already set to this area, so we don't need to set it ourselves
             backgroundImage:draw( 0, 0 )
         end
     )
 
 end
 
-function pd.update()
-    gfx.sprite.update()
+
+function playdate.graphics.sprite.setBackgroundDrawingCallback(drawCallback)
+        local bgsprite = gfx.sprite.new()
+        bgsprite:setSize(playdate.display.getSize())
+        backgroundImage = gfx.image.new("images/background/background")
+        bgsprite:setCenter(0, 0)
+        bgsprite:setImage(backgroundImage)
+        bgsprite:moveTo(0, 0)
+        bgsprite:setZIndex(-32768)
+        local offsetX, _  = gfx.getDrawOffset()
+        backgroundImage:draw( offsetX, 0 )
+        bgsprite:add()
+        return bgsprite
+end
+
+function moveCamera()
+    if pd.buttonIsPressed(pd.kButtonRight) then
+      ladder.canMove = false
+      heroSprite.canMove = false
+      local ladderCrank = pd.getCrankTicks(180)
+      offsetX = offsetX - ladderCrank
+      if offsetX < -300 then
+        offsetX = -300
+      end
+      if offsetX > 0 then
+        offsetX = 0
+      end
+      gfx.setDrawOffset(offsetX,0)
+      gfx.sprite.redrawBackground()
+    end
+    if pd.buttonJustReleased(pd.kButtonRight) then
+      ladder.canMove = true
+      heroSprite.canMove = true
+    end
   end

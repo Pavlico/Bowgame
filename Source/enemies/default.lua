@@ -9,27 +9,28 @@ local gfx = playdate.graphics
 local pd = playdate
 arrowClass = "Arrow"
 
-local flyingPatterns = {"line", "arc", "chaotic"}
+local MovingPatterns = {"line", "arc", "chaotic"}
 class('DefaultEnemy').extends(gfx.sprite)
 function DefaultEnemy:init(speed, y, health)
     DefaultEnemy.super.init(self)
     self:setGroups(2)
     self:setCollidesWithGroups(1)
     self:add()
+    -- self:setIgnoresDrawOffset(true)
     self.speed = 10/speed
     self.startY = y
-    self.startX = 400
+    self.startX = 800
     self.endX = 100
     self.endForArc = 100
     self.endForChaotic = 140
     self.arc = 20
     self.health = health
     self.canBeDamaged = true
-    self.flyingPatterns = flyingPatterns
+    self.movingPatterns = MovingPatterns
     self.deathAnimator = nil
-    self.flyingAnimator = nil
+    self.moveAnimator = nil
     self.canUpdateDamage = true
-    self.currentAnimator = self.flyingAnimator
+    self.currentAnimator = self.moveAnimator
     
 end
 function DefaultEnemy:update()
@@ -58,18 +59,18 @@ function DefaultEnemy:update()
     end
 end
 
-function DefaultEnemy:generateFlyingPattern(type)
-    if type == flyingPatterns[1] then
-        return self:generateStraitFlyingPattern()
+function DefaultEnemy:generateMovingPattern(type)
+    if type == MovingPatterns[1] then
+        return self:generateStraitMovingPattern()
     end
-    if type == flyingPatterns[2] then
-        return self:generateArcFlyingPattern()
+    if type == MovingPatterns[2] then
+        return self:generateArcMovingPattern()
     end
-    if type == flyingPatterns[3] then
+    if type == MovingPatterns[3] then
         return self:generateChaoticPattern()
     end
 end
-function DefaultEnemy:generateStraitFlyingPattern()
+function DefaultEnemy:generateStraitMovingPattern()
     local segment = pd.geometry.lineSegment.new(self.startX, self.startY, self.endX, self.startY)
     local travelTime = 9000 * self.speed
     local easingFunc = pd.easingFunctions.linear
@@ -77,7 +78,7 @@ function DefaultEnemy:generateStraitFlyingPattern()
     return animatorFly
 end
 
-function DefaultEnemy:generateArcFlyingPattern()
+function DefaultEnemy:generateArcMovingPattern()
     local durations = {}
     local easingFunctions = {}
     local segments = {}

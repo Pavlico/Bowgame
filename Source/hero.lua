@@ -33,6 +33,7 @@ function Hero:init()
     self.maxSpeed = 5 
     self.heroMoveSpeed = 90
     self.crank = 0
+    self.availableArrows = 1
     Hero:resetAnimations()
     self:add()
 end

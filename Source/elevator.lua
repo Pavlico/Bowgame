@@ -21,7 +21,7 @@ function Rotor:init()
 end
 function Rotor:update()
     Rotor.super.update(self)
-    if pd.buttonIsPressed(pd.kButtonLeft) == false and playdate.getCrankChange() ~= 0  then
+    if pd.buttonIsPressed(pd.kButtonLeft) == false and pd.buttonIsPressed(pd.kButtonRight) == false and playdate.getCrankChange() ~= 0  then
         self:setImage(rotorAnimator:image())
     end
 end
