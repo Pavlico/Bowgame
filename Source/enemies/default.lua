@@ -36,13 +36,15 @@ end
 function DefaultEnemy:update()
     DefaultEnemy.super.update(self)
     local collided = self:overlappingSprites()
-    
+    self:setVisible(true)
     for i = 1, #collided do
         if collided[i].className == arrowClass and self.canBeDamaged == true then
             self.health = self.health - 1
             if self.health == 0 then
                 self.currentAnimator = self.deathAnimator
                 self.currentAnimator.frame = self.currentAnimator.startFrame
+            else 
+                self:setVisible(false)
             end
             self.canBeDamaged = false
         end
