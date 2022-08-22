@@ -16,19 +16,19 @@ function Arrow:init(y)
     self.arrowFired = false
     self.arrowFlying = false
     self.minPower = 10
-    self.maxPower = 100
+    self.maxPower = 60
     self.fallAngleStart = 0
     self.fallAngleEnd = 90
     self.fireX = 45
     self.powerMultiplayer = 30
     self.radiusMultiplayer = 100
-    self.travelTimeMultiplayer = 3
+    self.travelTimeMultiplayer = 2.5
     self.powerNormalizer = 10
     self.fallTime = 1500
     self.fallDistance = 500
-    self.arrowCrankPowerup = 36
-    self.arrowPower = 5
-    self.startPower = 5
+    self.arrowPowerup = 2
+    self.arrowPower = 0
+    self.startPower = 0
     self.currentY = y - 2
     self.spriteAnimator = nil
     self:setCollideRect(20, 0, 5, 10)
@@ -90,13 +90,13 @@ function Arrow:update()
 end
 
 function PowerUp(power)
-    local ticks = pd.getCrankTicks(power)
+    local ticks = 0.5 * power
     return ticks
 end
 
 
 function Arrow:charge()
-    local powerCount = PowerUp(self.arrowCrankPowerup)
+    local powerCount = PowerUp(self.arrowPowerup)
     if powerCount > 0 then
         self.arrowPower = self.arrowPower + powerCount
         if self.arrowPower >= self.maxPower then
