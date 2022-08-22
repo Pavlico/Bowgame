@@ -7,8 +7,11 @@ import 'elevator'
 local gfx = playdate.graphics
 local pd = playdate
 
+local canMoveOffset = false
+local offsetIncrement = 3
 local offsetX = 0
-
+local offsetY
+local moveCameraTrigger = pd.kButtonB
 function setupGame()
     Rotor()
     -- Ladder()
@@ -30,29 +33,39 @@ function playdate.graphics.sprite.setBackgroundDrawingCallback(drawCallback)
         bgsprite:setImage(backgroundImage)
         bgsprite:moveTo(0, 0)
         bgsprite:setZIndex(-32768)
-        local offsetX, _  = gfx.getDrawOffset()
-        backgroundImage:draw( offsetX, 0 )
+        local offsetX, offsetY  = gfx.getDrawOffset()
+        backgroundImage:draw(offsetX, offsetY)
         bgsprite:add()
         return bgsprite
 end
 
-function moveCamera()
-    if pd.buttonIsPressed(pd.kButtonRight) then
-      ladder.canMove = false
-      heroSprite.canMove = false
-      local ladderCrank = pd.getCrankTicks(180)
-      offsetX = offsetX - ladderCrank
-      if offsetX < -300 then
-        offsetX = -300
+function manageOffset()
+    if pd.buttonJustPressed(moveCameraTrigger) then
+      if canMoveOffset == true then
+        canMoveOffset = false
+      else 
+        canMoveOffset = true
+        if offsetIncrement == -3 then
+          offsetIncrement = 3
+        else 
+          offsetIncrement = -3
+        end
       end
-      if offsetX > 0 then
-        offsetX = 0
+    end
+    if canMoveOffset == true then
+      canMoveOffset  = moveCamera(offsetX, offsetY)
+    end
+  end
+
+  function moveCamera(offsetX, offsetY)
+    offsetX, offsetY  = gfx.getDrawOffset()
+    offsetX = offsetX + offsetIncrement
+    print(", ", canMoveOffset, offsetX)
+
+      if offsetX < -300 or offsetX > 0 then
+        return false, offsetX, offsetY
       end
-      gfx.setDrawOffset(offsetX,0)
+      gfx.setDrawOffset(offsetX,offsetY)
       gfx.sprite.redrawBackground()
-    end
-    if pd.buttonJustReleased(pd.kButtonRight) then
-      ladder.canMove = true
-      heroSprite.canMove = true
-    end
+      return true, offsetX, offsetY
   end
