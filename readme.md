@@ -21,5 +21,8 @@ Enemies ideas
 - warlock of hell - walks, creates unpenetrable wall agains arrows
 - hammerhead demon - has metal head that blocks (has 10hp) arrows from front, his body has 2 hp,  hit from top or down
 - casual fly
+- hellbuzzin
 - prohpet of hell - +1 hp for all enemies
 - poleminer - big one has 3 spots that you can do dmg to him
+
+

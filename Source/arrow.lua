@@ -15,24 +15,31 @@ function Arrow:init(y)
     self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
+    self.posOneCollideRect = {16, 10, 6, 7}
+    self.posOneCollidePath = "images/hero/arrow45.png"
+    self.posTwoCollideRect = {-2, 20, 14, 5}
+    self.posTwoCollidePath = "images/hero/arrow90.png"
     self.minPower = 10
-    self.maxPower = 60
+    self.maxPower = 70
     self.fallAngleStart = 0
     self.fallAngleEnd = 90
     self.fireX = 45
     self.powerMultiplayer = 30
     self.radiusMultiplayer = 100
-    self.travelTimeMultiplayer = 2.5
+    self.travelTimeMultiplayer = 3
     self.powerNormalizer = 10
     self.fallTime = 1500
     self.fallDistance = 500
     self.arrowPowerup = 2
     self.arrowPower = 0
     self.startPower = 0
+    self.minPower = 7
     self.currentY = y - 2
     self.spriteAnimator = nil
-    self:setCollideRect(20, 0, 5, 10)
-    self:setGroups(1)
+    self.arrowTiming = false
+    self.animationTimers = {}
+    self:setCollideRect(20, -2, 5, 14)
+    self:setGroups(COLLISION_GROUPS.arrow)
     self:setVisible(false)
 end
 
@@ -83,11 +90,43 @@ function Arrow:update()
     if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
         self.arrowLoad = false
         self.arrowFired = true
-        if self.arrowPower >= 10 then
+        self.arrowTiming = true
+        if self.arrowPower >= self.minPower then
             self:fire()
         end
     end
+    local function changeImage(path, colX, colY, width, height)
+        local arrowImg = gfx.image.new(path)
+        self:setImage(arrowImg)
+        self:setCollideRect(colX, colY, width, height)
+    end
+    if self.spriteAnimator ~= nil then
+        if self.arrowTiming == true then
+            self.arrowTiming = false
+            self.animationTimers = self.spriteAnimator.durationTotals
+            pd.timer.new(
+                self.animationTimers[2] - self.animationTimers[1] - self.animationTimers[1]*0.3,
+                changeImage,
+                self.posOneCollidePath,
+                self.posOneCollideRect[1],
+                self.posOneCollideRect[2],
+                self.posOneCollideRect[3],
+                self.posOneCollideRect[4]
+            )
+            pd.timer.new(
+                self.animationTimers[2],
+                changeImage,
+                self.posTwoCollidePath,
+                self.posTwoCollideRect[1],
+                self.posTwoCollideRect[2],
+                self.posTwoCollideRect[3],
+                self.posTwoCollideRect[4]
+            )
+        end
+    end
 end
+
+
 
 function PowerUp(power)
     local ticks = 0.5 * power
@@ -106,10 +145,9 @@ function Arrow:charge()
 end
 
 function Arrow:fire()
-    local arrowAnimator = self.fireArrow(self, self.arrowPower, self.currentY)
-    self:setAnimator(arrowAnimator, true, true)
+    self.spriteAnimator = self.fireArrow(self, self.arrowPower, self.currentY)
+    self:setAnimator(self.spriteAnimator, true, true)
     self:setVisible(true)
-    return arrowAnimator
 end
 
 function Arrow:collisionResponse(other)

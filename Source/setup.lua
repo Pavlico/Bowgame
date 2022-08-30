@@ -57,15 +57,13 @@ function manageOffset()
     end
   end
 
-  function moveCamera(offsetX, offsetY)
+function moveCamera(offsetX, offsetY)
     offsetX, offsetY  = gfx.getDrawOffset()
     offsetX = offsetX + offsetIncrement
-    print(", ", canMoveOffset, offsetX)
-
-      if offsetX < -300 or offsetX > 0 then
-        return false, offsetX, offsetY
-      end
-      gfx.setDrawOffset(offsetX,offsetY)
-      gfx.sprite.redrawBackground()
-      return true, offsetX, offsetY
-  end
+        if offsetX < -300 or offsetX > 0 then
+          return false, offsetX, offsetY
+        end
+    gfx.setDrawOffset(offsetX,offsetY)
+    gfx.sprite.redrawBackground()
+    return true, offsetX, offsetY
+end
