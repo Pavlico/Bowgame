@@ -16,6 +16,8 @@ local chargeImageTable, result = gfx.imagetable.new("images/hero/arrowCharge")
 local chargeAnimator = gfx.animation.loop.new(100, chargeImageTable)
 local fireImageTable, result = gfx.imagetable.new("images/hero/arrowFire")
 local fireAnimator = gfx.animation.loop.new(100, fireImageTable)
+local indicatorImageTable, reuslt = gfx.imagetable.new("images/hero/indicator")
+local indicatorAnimator = gfx.animation.loop.new(40, indicatorImageTable)
 
 class('Hero').extends(gfx.sprite)
 function Hero:init()
@@ -24,11 +26,11 @@ function Hero:init()
     self.charge = false
     self.release = false
     self.canMove = true
-    self.position = 320
+    self.position = 245
     self.maxUp = 40
     self.maxDown = 360
     self.positionX = 30
-    self.currentAnimator = standAnimator
+    self.currentAnimation = standAnimator
     self.readyToShoot = true
     self.maxSpeed = 5 
     self.heroMoveSpeed = 90
@@ -42,46 +44,42 @@ function Hero:update()
     Hero.super.update(self)
     if pd.buttonJustPressed(pd.kButtonLeft) then
         self:resetAnimations()
-        self.canMove = false
         self.load = true
         
         
     end
     if pd.buttonJustReleased(pd.kButtonLeft) then
-        self.canMove = true -- stop moving ladder
         self.load = false
         self.charge = false
         self.release = true
     end
     self:manageActions()
     self:moveHero()
-    self:setImage(self.currentAnimator:image())
+    self:setImage(self.currentAnimation:image())
     self:moveTo(self.positionX, self.position)
     
 end
 function Hero:moveHero()
-    if self.canMove == true then
-        local ladderCrank = self.crank
-        if math.abs(ladderCrank) > self.maxSpeed then
-            if math.abs(ladderCrank) ~= ladderCrank then
-                ladderCrank =  - self.maxSpeed
-            else
-                ladderCrank = self.maxSpeed
-            end
+    local ladderCrank = self.crank
+    if math.abs(ladderCrank) > self.maxSpeed then
+        if math.abs(ladderCrank) ~= ladderCrank then
+            ladderCrank =  - self.maxSpeed
+        else
+            ladderCrank = self.maxSpeed
         end
-        self.position = self.position + ladderCrank
-        if self.position <= self.maxUp then
-            self.position = self.maxUp
-        end
-        if self.position >= self.maxDown then
-            self.position = self.maxDown
-        end
+    end
+    self.position = self.position + ladderCrank
+    if self.position <= self.maxUp then
+        self.position = self.maxUp
+    end
+    if self.position >= self.maxDown then
+        self.position = self.maxDown
     end
 end
 
 function Hero:manageActions()
     if self.load == false and self.charge == false and self.release == false then
-        self.currentAnimator = standAnimator
+        self.currentAnimation = standAnimator
     end
     if self.load == true then
         self:loadArrow()
@@ -95,7 +93,7 @@ function Hero:manageActions()
 end
 
 function Hero:loadArrow()
-    self.currentAnimator = loadAnimator
+    self.currentAnimation = loadAnimator
     if loadAnimator.paused == true then
         loadAnimator.paused = false
         loadAnimator.frame = loadAnimator.startFrame
@@ -108,18 +106,18 @@ function Hero:loadArrow()
 end
 
 function Hero:powerUpArrow()
-    self.currentAnimator = chargeAnimator
+    self.currentAnimation = chargeAnimator
     chargeAnimator:draw(self.positionX, self.position)
 end
 
 function Hero:releaseArrow()
-    self.currentAnimator = fireAnimator
+    self.currentAnimation = fireAnimator
     if fireAnimator.paused == true then
         fireAnimator.paused = false
     end
     fireAnimator:draw(self.positionX, self.position)
     if fireAnimator.frame == 3 then
-        self.currentAnimator = standAnimator
+        self.currentAnimation = standAnimator
         self.load = false
         self.charge = false
         self.release = false
@@ -131,4 +129,25 @@ function Hero:resetAnimations()
     loadAnimator.paused = true
     fireAnimator.frame = fireAnimator.startFrame
     fireAnimator.paused = true
+end
+
+class('HeroIndicator').extends('Hero')
+function HeroIndicator:init()
+    HeroIndicator.super.init(self)
+    self.currentAnimation = indicatorAnimator
+    self:setVisible(false)
+    self:add()
+end
+
+function HeroIndicator:update()
+    local offsetX, _  = gfx.getDrawOffset()
+    self:moveHero()
+    if offsetX <= -50.0 then
+        self:setVisible(true)
+        self:moveTo(math.abs(offsetX)+24, self.position)
+        self:setImage(self.currentAnimation:image())
+    end
+    if offsetX >= -50.0 then
+        self:setVisible(false)
+    end
 end

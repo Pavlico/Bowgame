@@ -12,7 +12,7 @@ local startY = 20
 class('Rotor').extends(gfx.sprite)
 function Rotor:init()
     Rotor.super.init(self)
-    self:moveTo(15, 10)
+    self:moveTo(15, 15)
     self:add()
     self:setImage(rotorAnimator:image())
     self:setZIndex(-11)
@@ -20,7 +20,7 @@ function Rotor:init()
 end
 function Rotor:update()
     Rotor.super.update(self)
-    if pd.buttonIsPressed(pd.kButtonLeft) == false and pd.buttonIsPressed(pd.kButtonRight) == false and playdate.getCrankChange() ~= 0  then
+    if pd.getCrankChange() ~= 0  then
         self:setImage(rotorAnimator:image())
     end
 end
@@ -38,10 +38,10 @@ function Ladder:init()
     Ladder.super.init(self)
     local ladderImg = gfx.image.new("images/buildings/ladder.png")
     self:setImage(ladderImg)
-    self:moveTo(29, 315)
+    self:moveTo(29, 240)
     self:add()
     self.canMove = true
-    self.position = 315
+    self.position = 240
     self.maxUp = 35
     self.maxDown = 355
     self.maxSpeed = 5
@@ -58,27 +58,25 @@ function Ladder:update()
 
 end
 function Ladder:moveLadder()
-    if self.canMove == true then
-        local ladderCrank = self.crank
-        if math.abs(ladderCrank) > self.maxSpeed then
-            if math.abs(ladderCrank) ~= ladderCrank then
-                ladderCrank =  -self.maxSpeed
-            else 
-                ladderCrank = self.maxSpeed
-            end  
-        end
-        self.position = self.position + ladderCrank
-        if self.position <= self.maxUp then
-            self.position = self.maxUp
-        end
-        if self.position >= self.maxDown then
-            self.position = self.maxDown
-        end
+    local ladderCrank = self.crank
+    if math.abs(ladderCrank) > self.maxSpeed then
+        if math.abs(ladderCrank) ~= ladderCrank then
+            ladderCrank =  -self.maxSpeed
+        else 
+            ladderCrank = self.maxSpeed
+        end  
+    end
+    self.position = self.position + ladderCrank
+    if self.position <= self.maxUp then
+        self.position = self.maxUp
+    end
+    if self.position >= self.maxDown then
+        self.position = self.maxDown
     end
 end
 function Ladder:moveCamera()
     local x , y = gfx.getDrawOffset()
-    local offsetY = - self.position + 155
+    local offsetY = - self.position + 80
     if offsetY <= 0.0 and offsetY >= -160.0 then
         gfx.setDrawOffset(x, offsetY)
     end
