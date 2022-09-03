@@ -9,7 +9,7 @@ import 'enemies/default'
 
 local gfx = playdate.graphics
 local pd = playdate
-arrowClass = "Arrow"
+local StateOfMovement = {"fly", "attack"}
 local moveImageTable, result = gfx.imagetable.new("images/enemies/buzzin/move")
 local moveAnimation = gfx.animation.loop.new(100, moveImageTable)
 local chargeImageTable, result = gfx.imagetable.new("images/enemies/buzzin/charge")
@@ -27,6 +27,7 @@ attackAnimation.shouldLoop = false
 class('Buzzin').extends(DefaultEnemy)
 function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     Buzzin.super.init(self, speed, y, health, attackSpeed, attackReload)
+    self.readyToFire = false
     self.buzzDistanceY = 20
     self.buzzDistanceX = 20
     self.deathAnimation = deathAnimation
@@ -38,6 +39,7 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.chargeBlinker = nil
     self.charge = 150
     self.buzzinRange = 30
+    self.xSpeed = 10/speed
     local currentAnimator = self:generateBuzzinMovingPattern()
     self.currentAnimator = currentAnimator
     self.animationTimers= {
@@ -68,14 +70,8 @@ function Buzzin:update()
         end
     end
     if ended == true and self.health > 0 and self.currentState == StateOfMovement[1] then
+        self.readyToFire = true
         self.currentAnimation = self.moveAnimation
-    end
-    self:setImage(self.currentAnimation:image())
-    if self.currentAnimation:isValid() == false and self.health <= 0 then
-        if self.shootTimer ~= nil then
-            self.shootTimer:remove()
-        end
-        self:remove()
     end
 end
 
@@ -100,7 +96,7 @@ function Buzzin:generateBuzzinMovingPattern()
     local cycles = (self.startX - self.endX) / self.charge
     for i = 0, cycles, 1 do
         local newX = self.startX - i * self.charge
-        table.insert(durations, 250*self.speed)
+        table.insert(durations, 250*self.xSpeed)
         table.insert(easingFunctions, pd.easingFunctions.linear)
         table.insert(segments, pd.geometry.lineSegment.new(newX + self.charge, self.startY, newX, self.startY))
         local flyDuration, flyEasing, flySegment = self:fly(newX)
@@ -119,9 +115,9 @@ end
 function Buzzin:buzz(newX)
     local oldY = self.startY
     self.startY = self.startY - self.buzzDistanceY
-    return 600*self.speed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, oldY, newX + self.buzzDistanceX, self.startY)
+    return 600*self.xSpeed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, oldY, newX + self.buzzDistanceX, self.startY)
 end
 
 function Buzzin:fly(newX)
-    return 1400*self.speed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, self.startY, newX + 1, self.startY)
+    return 1400*self.xSpeed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, self.startY, newX + 1, self.startY)
 end

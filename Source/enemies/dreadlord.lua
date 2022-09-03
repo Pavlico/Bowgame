@@ -8,7 +8,6 @@ import 'enemies/default'
 
 local gfx = playdate.graphics
 local pd = playdate
-arrowClass = "Arrow"
 local moveImageTable, result = gfx.imagetable.new("images/enemies/smallcreatureFly")
 local moveAnimation = gfx.animation.loop.new(100, moveImageTable)
 local deathImageTable, result = gfx.imagetable.new("images/enemies/smallcreatureExplode")

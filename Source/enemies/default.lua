@@ -7,53 +7,73 @@ import 'CoreLibs/frameTimer'
 
 local gfx = playdate.graphics
 local pd = playdate
-arrowClass = "Arrow"
-
-local MovingPatterns = {"line", "arc", "chaotic"}
-StateOfMovement = {"fly", "attack"}
+local MovingPatterns = {"line", "arc", "chaotic"} -- arc and chaotic unit can only have 1 hp as we cant change their movement speed / status during game
+local StateOfMovement = {"fly", "attack"}
 class('DefaultEnemy').extends(gfx.sprite)
-function DefaultEnemy:init(speed, y, health, attackSpeed, attackReload)
+function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     DefaultEnemy.super.init(self)
     self:setGroups(COLLISION_GROUPS.enemies)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
     self:add()
-    self.speed = 10/speed
+    self.xSpeed = speed/10
+    self.ySpeed = self.xSpeed*2.5
+    self.statuses = {}
     self.attackProjectileSpeed = 10/attackSpeed
     self.attackReload = 10/attackReload
-    self.startY = y
-    self.startX = 750
+    self.startY = startY
+    self.startX = 200
     self.endX = 100 + math.random(1,20)
     self.endForArc = 100 + math.random(1,20)
-    self.endForChaotic = 140 + math.random(1,20)
     self.endY = nil
-    self.arc = 20
     self.health = health
     self.canBeDamaged = true
     self.movingPatterns = MovingPatterns
+    self.movingPattern = nil
     self.deathAnimation = nil
     self.moveAnimation = nil
     self.attackAnimation = nil
     self.projectileAnimation = nil
     self.canUpdateDamage = true
-    self.currentAnimator = nil
     self.currentAnimation = self.moveAnimation
     self.currentState = StateOfMovement[1]
     self.attackTimer = nil
     self.shootTimer = nil
+    self.moveDuration = 3000
+    self.flyTimer = nil
+    self.damaged = false
+    self.randomNumber = math.random(1,10)
+    self.readyToFire = false
+    self:moveTo(self.startX, self.startY)
     
 end
 function DefaultEnemy:update()
     DefaultEnemy.super.update(self)
-    local collided = self:overlappingSprites()
     self:setVisible(true)
-    for i = 1, #collided do
-        if collided[i].className == arrowClass and self.canBeDamaged == true then
+    if self.currentState == StateOfMovement[1] then
+        if self.movingPattern == self.movingPatterns[1] then
+            self:moveBy(-self.xSpeed,0)
+        end
+        if self.flyTimer and self.movingPattern == self.movingPatterns[2] then
+            self:moveBy(-self.xSpeed, self.ySpeed)
+        end
+    end
+   
+    
+    self:manageShooting()
+    self:manageDamage()
+    
+end
+
+function DefaultEnemy:manageDamage()
+    local overlappingSprites = self:overlappingSprites()
+    for i = 1, #overlappingSprites do
+        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true then
             self.health = self.health - 1
             if self.health <= 0 then
                 self.currentAnimation = self.deathAnimation
                 self.currentAnimation.frame = self.currentAnimation.startFrame
             else 
-                self:setVisible(false)
+                self.damaged = true
             end
             self.canBeDamaged = false
         end
@@ -64,14 +84,40 @@ function DefaultEnemy:update()
             self.canBeDamaged = true
             self.canUpdateDamage = true
         end
-        pd.frameTimer.new(5, damageUpdate)
+        pd.frameTimer.new(10, damageUpdate)
+    end
+    local function reverseBackImage()
+        self:setImage(self:getImage():invertedImage())
+        self.damaged = false
+    end
+    if self.damaged == false then
+        self:setImage(self.currentAnimation:image())
+        
+    end
+    self:clearItself()
+    if self.damaged then
+        self:setImage(self.currentAnimation:image():invertedImage())
+        pd.timer.new(150, reverseBackImage)
+    end
+end
+function DefaultEnemy:clearItself()
+    if self.currentAnimation:isValid() == false and self.health <= 0 then
+        if self.shootTimer ~= nil then
+            self.shootTimer:remove()
+        end
+        self:remove()
+    end
+end
+function DefaultEnemy:manageShooting()
+    if self.x <= self.endX then
+        self.readyToFire = true
     end
     local function fire()
         Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.attackReload)
         self.attackAnimation.frame = self.attackAnimation.startFrame
         self.currentAnimation = self.attackAnimation
     end
-    if self.currentAnimator:ended() and self.health > 0 and self.currentState == StateOfMovement[1] then
+    if self.readyToFire and self.health > 0 and self.currentState == StateOfMovement[1] then
         self.currentState = StateOfMovement[2]
         self.shootTimer = pd.timer.keyRepeatTimerWithDelay(2000 * self.attackReload, 2000 * self.attackReload, fire)
     end
@@ -82,25 +128,21 @@ function DefaultEnemy:update()
     end
 end
 
-function DefaultEnemy:generateMovingPattern(type)
-    if type == MovingPatterns[1] then
-        return self:generateStraitMovingPattern()
+function DefaultEnemy:startTimerForMovement()
+    local function fly()
+        self.ySpeed = -self.ySpeed
     end
-    if type == MovingPatterns[2] then
-        return self:generateArcMovingPattern()
-    end
-    if type == MovingPatterns[3] then
-        return self:generateChaoticPattern()
-    end
+    self.flyTimer = pd.timer.keyRepeatTimerWithDelay(self.moveDuration, self.moveDuration, fly)
 end
 
 function DefaultEnemy:generateStraitMovingPattern()
     local segment = pd.geometry.lineSegment.new(self.startX, self.startY, self.endX, self.startY)
-    local travelTime = 9000 * self.speed
+    local travelTime = 9000 * self.xSpeed
     local easingFunc = pd.easingFunctions.linear
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
     return animatorFly
 end
+
 
 function DefaultEnemy:generateArcMovingPattern()
     local durations = {}
@@ -113,7 +155,7 @@ function DefaultEnemy:generateArcMovingPattern()
             direction = false
         end
         local newX = self.startX - i * 2*self.arc 
-        table.insert(durations, 600*self.speed)
+        table.insert(durations, 600*self.xSpeed)
         table.insert(easingFunctions, pd.easingFunctions.linear)
         table.insert(segments, pd.geometry.arc.new(newX, self.startY, self.arc, 90, 270, direction))
     end
@@ -133,7 +175,7 @@ function DefaultEnemy:generateChaoticArcPattern()
             direction = false
         end
         local newX = self.startX - i * 2*self.arc
-        table.insert(durations, 1000*self.speed)
+        table.insert(durations, 1000*self.xSpeed)
         table.insert(easingFunctions, easingFunctionsPool[math.random(4)])
         table.insert(segments, pd.geometry.arc.new(newX, self.startY, self.arc, 90, 270, direction))
     end
@@ -153,7 +195,7 @@ function DefaultEnemy:generateChaoticPattern()
         currentX = currentX - 20
         table.insert(points, pd.geometry.point.new(currentX - 20, newY*15 + 20))
     end
-    table.insert(durations, 9000*self.speed)
+    table.insert(durations, 9000*self.xSpeed)
     table.insert(easingFunctions, pd.easingFunctions.linear)
     table.insert(segments, pd.geometry.polygon.new(points))
     
@@ -165,7 +207,7 @@ class('Projectile').extends(gfx.sprite)
 function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload)
     Projectile.super.init(self)
     self.currentAnimation = animation
-    self.projectEndX = 15
+    self.projectEndX = 10
     self.attackProjectileSpeed = attackProjectileSpeed
     self.attackReload = attackReload
     local flyAnimator = self:generateProjectilePattern(x, y)
@@ -174,7 +216,7 @@ function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload)
     self:setCollideRect(0, 0, self:getSize())
     self:moveTo(x, y)
     self:setGroups(COLLISION_GROUPS.projectiles)
-    self:setCollidesWithGroups(COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower, COLLISION_GROUPS.aeon_barrier)
+    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})
     self:add()
 end
 
@@ -190,7 +232,22 @@ function Projectile:update()
     Projectile.super.init(self)
     self:setImage(self.currentAnimation:image())
     self:moveTo(self.currentAnimator:currentValue())
+    local function removeWithDelay()
+        self:remove()
+    end
+    local overlappingSprites =  self:overlappingSprites()
+    for i = 1, #overlappingSprites do
+        local currentClass = overlappingSprites[i].className
+        if currentClass == AEON_CLASS or currentClass == TOWER_CLASS or currentClass == LADDER_CLASS then
+            pd.timer.new(100, removeWithDelay)
+        end
+    end
+    
     if self.currentAnimator:ended() then
         self:remove()
     end
+end
+
+function Projectile:collisionResponse(other)
+    return "overlap"
 end
