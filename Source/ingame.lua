@@ -1,3 +1,4 @@
+import "env"
 import 'CoreLibs/graphics.lua'
 import 'CoreLibs/sprites'
 import 'CoreLibs/animation'
@@ -9,30 +10,23 @@ import "hero"
 import "enemies/fly"
 import "enemies/buzzin"
 import "setup"
+import "background"
+
 local gfx = playdate.graphics
 local pd = playdate
 heroSprite = Hero()
 heroIndicator = HeroIndicator()
 ladder = Ladder()
-COLLISION_GROUPS = {
-    arrow = 1,
-    enemies = 2,
-    tower = 3,
-    ground = 4,
-    ladder = 5,
-    aeon_barrier = 6,
-    warlock_barrier = 7,
-    enemies_inv = 8,
-    trap = 9,
-    projectiles = 10
-}
-monster = Fly(4,340, "line", 2, 2, 3)
-monster2 = Fly(3,368, "arc", 2, 2, 1)
-monster3 = Fly(4,311, "chaotic", 1, 2, 6)
+ground = Ground()
+tower = Tower()
 
-monster = Buzzin(4,360, _, 1,2,4)
-monster2 = Fly(3,269, "arc", 2, 2, 3)
-monster3 = Fly(3,190, "chaotic", 1, 2, 3)
+monster = Fly(2,330, "arc", 2, 2, 6)
+monster2 = Fly(3,368, "arc", 2, 2, 3)
+-- monster = Buzzin(2,200, _, 1,2,4)
+-- monster = Buzzin(1,250, _, 1,2,4)
+monster = Buzzin(3,120, _, 1,2,4)
+monster = Buzzin(3,360, _, 1,2,4)
+monster2 = Fly(3,269, "line", 2, 2, 6)
 local arrowSprite 
 function pd.leftButtonDown()
   arrowSprite = Arrow(heroSprite.position)

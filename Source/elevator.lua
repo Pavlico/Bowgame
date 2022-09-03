@@ -39,6 +39,10 @@ function Ladder:init()
     local ladderImg = gfx.image.new("images/buildings/ladder.png")
     self:setImage(ladderImg)
     self:moveTo(29, 240)
+    local width, height = self:getSize()
+    self:setCollideRect(0, 5, width, height - 5)
+    self:setGroups(COLLISION_GROUPS.ladder)
+    self:setCollidesWithGroups(COLLISION_GROUPS.projectiles)
     self:add()
     self.canMove = true
     self.position = 240
@@ -47,6 +51,7 @@ function Ladder:init()
     self.maxSpeed = 5
     self.positionX = 29
     self.crank = 0
+    self.hit = false
     self:setZIndex(-10)
     
 end
@@ -55,6 +60,7 @@ function Ladder:update()
     self:moveLadder()
     self:moveTo(self.positionX, self.position)
     self:moveCamera()
+    self:onHit()
 
 end
 function Ladder:moveLadder()
@@ -79,5 +85,25 @@ function Ladder:moveCamera()
     local offsetY = - self.position + 80
     if offsetY <= 0.0 and offsetY >= -160.0 then
         gfx.setDrawOffset(x, offsetY)
+    end
+end
+
+-- function Ladder:collisionResponse(other)
+--     return "overlap"
+-- end
+
+function Ladder:onHit()
+    local function reverseBackImage()
+        self:setImage(self:getImage():invertedImage())
+        self.hit = false
+    end
+    local overlappingSprites =  self:overlappingSprites()
+    for i = 1, #overlappingSprites do
+        local currentClass = overlappingSprites[i].className
+        if currentClass == PROJECTILE_CLASS and self.hit == false then
+            pd.timer.new(150, reverseBackImage)
+            self:setImage(self:getImage():invertedImage())
+            self.hit = true
+        end
     end
 end

@@ -38,8 +38,12 @@ function Arrow:init(y)
     self.spriteAnimator = nil
     self.arrowTiming = false
     self.animationTimers = {}
+    self.grounded = false
+    self.fadedAlpha = 1
+    self.groundY = 370
     self:setCollideRect(20, -2, 5, 14)
     self:setGroups(COLLISION_GROUPS.arrow)
+    self:setCollidesWithGroups(COLLISION_GROUPS.ground)
     self:setVisible(false)
 end
 
@@ -95,17 +99,41 @@ function Arrow:update()
             self:fire()
         end
     end
+    self:manageImages()
+end
+
+
+function Arrow:manageImages()
     local function changeImage(path, colX, colY, width, height)
-        local arrowImg = gfx.image.new(path)
-        self:setImage(arrowImg)
-        self:setCollideRect(colX, colY, width, height)
+        if self.y < self.groundY then
+            local arrowImg = gfx.image.new(path)
+            self:setImage(arrowImg)
+            self:setCollideRect(colX, colY, width, height)
+        end
+    end
+    local function fadeOut()
+        self:remove()
+    end
+    if self.y > self.groundY then
+        if self.grounded == false then
+            pd.timer.new(250, fadeOut)
+            self.grounded = true
+        end
+        local image = self:getImage():fadedImage(self.fadedAlpha, 1)
+        self:setImage(image)
+        if self.fadedAlpha >= 0 then
+            self.fadedAlpha = self.fadedAlpha - 0.1
+        end
+    end
+    if self.x >= 30 then
+        self:setVisible(true)
     end
     if self.spriteAnimator ~= nil then
         if self.arrowTiming == true then
             self.arrowTiming = false
             self.animationTimers = self.spriteAnimator.durationTotals
             pd.timer.new(
-                self.animationTimers[2] - self.animationTimers[1] - self.animationTimers[1]*0.3,
+                self.animationTimers[2] - self.animationTimers[1] - self.animationTimers[1],
                 changeImage,
                 self.posOneCollidePath,
                 self.posOneCollideRect[1],
@@ -126,8 +154,6 @@ function Arrow:update()
     end
 end
 
-
-
 function PowerUp(power)
     local ticks = 0.5 * power
     return ticks
@@ -147,7 +173,6 @@ end
 function Arrow:fire()
     self.spriteAnimator = self.fireArrow(self, self.arrowPower, self.currentY)
     self:setAnimator(self.spriteAnimator, true, true)
-    self:setVisible(true)
 end
 
 function Arrow:collisionResponse(other)
