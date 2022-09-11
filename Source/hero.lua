@@ -36,6 +36,7 @@ function Hero:init()
     self.heroMoveSpeed = 90
     self.crank = 0
     self.availableArrows = 1
+    self.arrowSprite = nil
     Hero:resetAnimations()
     self:add()
 end
@@ -45,13 +46,14 @@ function Hero:update()
     if pd.buttonJustPressed(pd.kButtonLeft) then
         self:resetAnimations()
         self.load = true
-        
-        
+        self.arrowSprite = Arrow(self.position)
+        self.arrowSprite:add()
     end
     if pd.buttonJustReleased(pd.kButtonLeft) then
         self.load = false
         self.charge = false
         self.release = true
+        self.arrowSprite.currentY = self.position
     end
     self:manageActions()
     self:moveHero()

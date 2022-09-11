@@ -25,12 +25,7 @@ function Rotor:update()
     end
 end
 
-function drawElevatorLine(endY)
-    gfx.setColor(gfx.kColorWhite)
-    if startY < endY then
-        gfx.drawLine(lineX, startY, lineX, endY)
-    end
-end
+
 
 
 class('Ladder').extends(gfx.sprite)
@@ -88,10 +83,6 @@ function Ladder:moveCamera()
     end
 end
 
--- function Ladder:collisionResponse(other)
---     return "overlap"
--- end
-
 function Ladder:onHit()
     local function reverseBackImage()
         self:setImage(self:getImage():invertedImage())
@@ -105,5 +96,15 @@ function Ladder:onHit()
             self:setImage(self:getImage():invertedImage())
             self.hit = true
         end
+    end
+end
+
+function Ladder:drawElevatorLine(endY)
+    gfx.setColor(gfx.kColorWhite)
+    if startY < endY then
+        gfx.setLineWidth(1)
+        gfx.pushContext(towerSprite:getImage())
+            gfx.drawLine(lineX, startY, lineX, endY)
+        gfx.popContext()
     end
 end

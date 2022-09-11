@@ -57,11 +57,8 @@ function DefaultEnemy:update()
             self:moveBy(-self.xSpeed, self.ySpeed)
         end
     end
-   
-    
     self:manageShooting()
     self:manageDamage()
-    
 end
 
 function DefaultEnemy:manageDamage()

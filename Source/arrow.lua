@@ -43,7 +43,7 @@ function Arrow:init(y)
     self.groundY = 370
     self:setCollideRect(20, -2, 5, 14)
     self:setGroups(COLLISION_GROUPS.arrow)
-    self:setCollidesWithGroups(COLLISION_GROUPS.ground)
+    self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.enemies})
     self:setVisible(false)
 end
 
@@ -99,9 +99,22 @@ function Arrow:update()
             self:fire()
         end
     end
+    self:removeOnHit()
     self:manageImages()
 end
 
+function Arrow:removeOnHit()
+    local function removeWithDelay()
+        self:remove()
+    end
+    local overlappingSprites =  self:overlappingSprites()
+    for i = 1, #overlappingSprites do
+        local currentClass = overlappingSprites[i].className
+        if currentClass ~= PROJECTILE_CLASS and currentClass ~= GROUND_CLASS then
+            pd.timer.new(1, removeWithDelay)
+        end
+    end
+end
 
 function Arrow:manageImages()
     local function changeImage(path, colX, colY, width, height)

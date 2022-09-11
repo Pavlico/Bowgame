@@ -16,3 +16,14 @@ LADDER_CLASS = "Ladder"
 TOWER_CLASS = "Tower"
 AEON_CLASS = "Aeon"
 PROJECTILE_CLASS = "Projectile"
+GROUND_CLASS = "Ground"
+
+STATE_GAME = "game"
+STATE_MENU = "menu"
+STATE_END = "end"
+STATE_UPGRADE_MENU = "upgrade_menu"
+
+CONTINUE = 1
+NEW_GAME = 2
+HOW_TO = 3
+CREDITS = 4

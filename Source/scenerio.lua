@@ -1,6 +1,27 @@
 local gfx = playdate.graphics
 local pd = playdate
 
+function initBg()
+    gfx.sprite.setBackgroundDrawingCallback(
+        function( x, y, width, height )
+            backgroundImage:draw( 0, 0 )
+        end
+    )
+
+end
+function playdate.graphics.sprite.setBackgroundDrawingCallback(drawCallback)
+        local bgsprite = gfx.sprite.new()
+        bgsprite:setSize(playdate.display.getSize())
+        backgroundImage = gfx.image.new("images/background/background")
+        bgsprite:setCenter(0, 0)
+        bgsprite:setImage(backgroundImage)
+        bgsprite:moveTo(0, 0)
+        bgsprite:setZIndex(-32768)
+        local offsetX, offsetY  = gfx.getDrawOffset()
+        backgroundImage:draw(offsetX, offsetY)
+        bgsprite:add()
+        return bgsprite
+end
 
 class('Tower').extends(gfx.sprite)
 function Tower:init()
@@ -26,7 +47,6 @@ function Tower:update()
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
         local currentClass = overlappingSprites[i].className
-        print(currentClass)
         if currentClass == PROJECTILE_CLASS and self.hit == false then
             pd.timer.new(30, reverseBackImage)
             self:setVisible(true)

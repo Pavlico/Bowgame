@@ -8,19 +8,31 @@ import "arrow"
 import "hero"
 import "enemies/fly"
 import "enemies/buzzin"
-import "setup"
-import "ingame"
+import "screen"
+import "game"
+import "menu"
+
 local gfx = playdate.graphics
 local pd = playdate
-pd.display.setRefreshRate(30)
+pd.display.setRefreshRate(40)
 
-setupGame()
+local game = nil
 
+function pd.start()
+  game = Game()
+  initBg()
+end
 
+local function menuOn()
+  menu = MenuGrid()
+end
+menuOn()
 function pd.update()
   gfx.sprite.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
-  ManageSharedContent()
+  if game ~= nil then
+    game:manageSharedContent()
+  end
 end
