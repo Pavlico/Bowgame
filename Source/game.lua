@@ -35,6 +35,7 @@ function Game:init()
   self.ground = Ground()
   self.tower = Tower()
   self.rotor = Rotor()
+  self.line = Line()
 end
 
 function Game:update()
@@ -69,8 +70,10 @@ function Game:manageSharedContent()
     local ladderCrank = pd.getCrankTicks(90)
     self.ladder.crank = ladderCrank
     self.heroSprite.crank = ladderCrank
-    self.heroSprite.position = self.ladder.position + 5 -- prevents from offset when loading arrow on fast movement
+    self.heroSprite.position = self.ladder.position + 10 -- prevents from offset when loading arrow on fast movement
     self.heroIndicator.position = self.heroSprite.position
-    self.ladder:drawElevatorLine(self.ladder.position - 25) -- so line is in good pos
+    self.line.positionY = self.ladder.position - 45
+    -- self.line:drawElevatorLine(self.ladder.position - 25)
+    
     screen.manageOffset()
 end

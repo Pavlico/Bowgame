@@ -25,15 +25,12 @@ function Rotor:update()
     end
 end
 
-
-
-
 class('Ladder').extends(gfx.sprite)
 function Ladder:init()
     Ladder.super.init(self)
     local ladderImg = gfx.image.new("images/buildings/ladder.png")
     self:setImage(ladderImg)
-    self:moveTo(29, 240)
+    self:moveTo(30, 240)
     local width, height = self:getSize()
     self:setCollideRect(0, 5, width, height - 5)
     self:setGroups(COLLISION_GROUPS.ladder)
@@ -41,10 +38,10 @@ function Ladder:init()
     self:add()
     self.canMove = true
     self.position = 240
-    self.maxUp = 35
+    self.maxUp = 45
     self.maxDown = 355
     self.maxSpeed = 5
-    self.positionX = 29
+    self.positionX = 30
     self.crank = 0
     self.hit = false
     self:setZIndex(-10)
@@ -99,12 +96,24 @@ function Ladder:onHit()
     end
 end
 
-function Ladder:drawElevatorLine(endY)
+class('Line').extends(gfx.sprite)
+function Line:init()
+    Line.super.init(self)
+    local lineImage = gfx.image.new("images/buildings/blankline.png")
+    self:setImage(lineImage)
+    self:moveTo(30, 200)
+    self:setZIndex(-100)
+    self.positionY = nil
+    self:add()
+end
+
+function Line:update()
     gfx.setColor(gfx.kColorWhite)
-    if startY < endY then
-        gfx.setLineWidth(1)
-        gfx.pushContext(towerSprite:getImage())
-            gfx.drawLine(lineX, startY, lineX, endY)
+    gfx.pushContext(self:getImage())
+            gfx.drawLine(0, 0, 0, self.positionY)
         gfx.popContext()
-    end
+    gfx.pushContext(self:getImage())
+    gfx.setColor(gfx.kColorBlack)
+        gfx.drawLine(0, 350, 0, self.positionY)
+    gfx.popContext()
 end

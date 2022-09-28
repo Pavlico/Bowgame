@@ -23,7 +23,7 @@ STATE_MENU = "menu"
 STATE_END = "end"
 STATE_UPGRADE_MENU = "upgrade_menu"
 
-CONTINUE = 1
-NEW_GAME = 2
+NEW_GAME = 1
+SCORES = 2
 HOW_TO = 3
 CREDITS = 4

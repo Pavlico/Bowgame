@@ -8,7 +8,7 @@ local gfx = playdate.graphics
 local pd = playdate
 gfx.setBackgroundColor(playdate.graphics.kColorClear)
 local gridview = pd.ui.gridview.new(0, 30)
-local menuOptions = {"Last night", "Defend the realm", "Champions", "How to Play", "Credits"}
+local menuOptions = {"Long night", "Champions", "How to Play", "Credits"}
 local arrowAnimationTable, result = gfx.imagetable.new("images/ui/arrowhit")
 local arrowAnimation = gfx.animation.loop.new(40, arrowAnimationTable)
 local unflodTable, result = gfx.imagetable.new("images/ui/unfoldmenu")
@@ -18,7 +18,7 @@ gfx.setFont(font)
 arrowAnimation.loop = false
 unflodAnimation.loop = false
 gridview:setNumberOfRows(#menuOptions)
-gridview:setContentInset(10,10,40,0)
+gridview:setContentInset(10,10,70,0)
 
 -- gridview.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 -- selectImage = gfx.nineSlice.new("images/ui/select", 15, 15, 10, 10)
@@ -43,6 +43,10 @@ function MenuGrid:init()
     self:moveTo(100,10)
     self:setZIndex(5)
     self:setVisible(false)
+    local function bringTitle()
+        
+    end
+
     local function bringMenu()
         self:setVisible(true)
     end
@@ -68,7 +72,6 @@ function BgMenu:init()
     BgMenu.super.init(self)
     ArrowMenu()
     spawnEyes()
-    
     local menuBg = gfx.image.new("images/ui/menubg")
     self:setImage(menuBg)
     self:setZIndex(-32768)
