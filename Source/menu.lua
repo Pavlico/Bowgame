@@ -1,4 +1,4 @@
-import 'CoreLibs/graphics.lua'
+import 'CoreLibs/graphics'
 import 'CoreLibs/sprites'
 import 'CoreLibs/animation'
 import "CoreLibs/ui"
@@ -6,25 +6,33 @@ import "CoreLibs/nineslice"
 import "screen"
 local gfx = playdate.graphics
 local pd = playdate
-gfx.setBackgroundColor(playdate.graphics.kColorClear)
+gfx.setBackgroundColor(gfx.kColorClear)
 local gridview = pd.ui.gridview.new(0, 30)
 local menuOptions = {"Long night", "Champions", "How to Play", "Credits"}
 local arrowAnimationTable, result = gfx.imagetable.new("images/ui/arrowhit")
 local arrowAnimation = gfx.animation.loop.new(40, arrowAnimationTable)
 local unflodTable, result = gfx.imagetable.new("images/ui/unfoldmenu")
 local unflodAnimation = gfx.animation.loop.new(100, unflodTable)
-local font = gfx.font.new("fonts/antiquity-print-10")
-gfx.setFont(font)
+
 arrowAnimation.loop = false
 unflodAnimation.loop = false
 gridview:setNumberOfRows(#menuOptions)
-gridview:setContentInset(10,10,70,0)
+gridview:setContentInset(10,10,45,0)
+gridview:setSectionHeaderHeight(30)
+gridview:setSectionHeaderPadding(0,0,0,10)
 
 -- gridview.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 -- selectImage = gfx.nineSlice.new("images/ui/select", 15, 15, 10, 10)
 selectImage = gfx.nineSlice.new("images/ui/underline", 6, 2, 7, 4)
+function gridview:drawSectionHeader(section, x, y, width, height)
+    local font = gfx.font.new("fonts/antiquity-print-12")
+    gfx.setFont(font)
+    local fontHeight = font:getHeight()
+    gfx.drawTextInRect("Hell of a Night", x, y + (height - fontHeight), width, height, nil, nil, kTextAlignment.center)
+end
 function gridview:drawCell(section, row, column, selected, x, y, width, height)
-    
+    local font = gfx.font.new("fonts/antiquity-print-10")
+    gfx.setFont(font)
     local fontHeight = font:getHeight()
     if selected then
         selectImage:drawInRect(x + 10, y + font:getHeight() + 6, width - 20, 8)
@@ -40,13 +48,9 @@ function MenuGrid:init()
     MenuGrid.super.init(self)
     BgMenu()
     self:setCenter(0,0)
-    self:moveTo(100,10)
+    self:moveTo(100,0)
     self:setZIndex(5)
     self:setVisible(false)
-    local function bringTitle()
-        
-    end
-
     local function bringMenu()
         self:setVisible(true)
     end
@@ -90,18 +94,16 @@ function MenuGrid:update()
         gridview:selectPreviousColumn(false)
     elseif pd.buttonJustPressed(pd.kButtonRight) then
         gridview:selectNextColumn(false)
-    elseif pd.buttonIsPressed(pd.kButtonA) then
-        local section, row, column = gridview:getSelection()
-        print(row)
+    elseif pd.buttonJustPressed(pd.kButtonA) then
+        local _, row, _ = gridview:getSelection()
         if row == NEW_GAME then
             screen.refreshScreen(15, pd.start)
-            
         end
     end
     if gridview.needsDisplay then
-        local gridviewImage = gfx.image.new(180,200)
+        local gridviewImage = gfx.image.new(180,210)
         gfx.pushContext(gridviewImage)
-            gridview:drawInRect(0,0,180,200)
+            gridview:drawInRect(0,0,180,210)
         gfx.popContext()
         self:setImage(gridviewImage)
     end

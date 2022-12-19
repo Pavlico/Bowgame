@@ -9,7 +9,7 @@ import 'enemies/default'
 
 local gfx = playdate.graphics
 local pd = playdate
-local StateOfMovement = {"fly", "attack"}
+local StateOfMovement = {"move", "attack"}
 local moveImageTable, result = gfx.imagetable.new("images/enemies/buzzin/move")
 local moveAnimation = gfx.animation.loop.new(100, moveImageTable)
 local chargeImageTable, result = gfx.imagetable.new("images/enemies/buzzin/charge")
@@ -26,6 +26,9 @@ deathAnimation.shouldLoop = false
 attackAnimation.shouldLoop = false
 class('Buzzin').extends(DefaultEnemy)
 function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
+    while y < 250 do
+        y = y + 80
+    end
     Buzzin.super.init(self, speed, y, health, attackSpeed, attackReload)
     self.readyToFire = false
     self.buzzDistanceY = 20
@@ -50,8 +53,8 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.animationCycle = self.currentAnimator.durationTotals[2]
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
-    self:setCollideRect(0, 5, 25, 25)
-    self:setAnimator(self:generateBuzzinMovingPattern(), false, true)
+    self:setCollideRect(0, 10, 25, 15)
+    self:setAnimator(currentAnimator, false, true)
     self:manageAnimations()
     self:add()
 end
@@ -96,7 +99,7 @@ function Buzzin:generateBuzzinMovingPattern()
     local cycles = (self.startX - self.endX) / self.charge
     for i = 0, cycles, 1 do
         local newX = self.startX - i * self.charge
-        table.insert(durations, 250*self.xSpeed)
+        table.insert(durations, 450*self.xSpeed)
         table.insert(easingFunctions, pd.easingFunctions.linear)
         table.insert(segments, pd.geometry.lineSegment.new(newX + self.charge, self.startY, newX, self.startY))
         local flyDuration, flyEasing, flySegment = self:fly(newX)

@@ -17,6 +17,7 @@ TOWER_CLASS = "Tower"
 AEON_CLASS = "Aeon"
 PROJECTILE_CLASS = "Projectile"
 GROUND_CLASS = "Ground"
+BOMB_BODY = "BombBody"
 
 STATE_GAME = "game"
 STATE_MENU = "menu"
@@ -27,3 +28,18 @@ NEW_GAME = 1
 SCORES = 2
 HOW_TO = 3
 CREDITS = 4
+ENEMIES_POOL = {
+    fly = {},
+    buzzin = {},
+    hopper = {},
+    metalhead = {},
+    necro = {},
+    phantom = {},
+    warlock = {},
+    dreadlord = {},
+    hellminer = {} 
+}
+GAME_CLASS = nil
+DIFFICULTY_EZ_PATTERNS = {"line", "arc", "line", "line", "line"}
+DIFFICULTY_MED_PATTERNS = {"line", "arc", "line", "arc", "line"} 
+DIFFICULTY_HARD_PATTERNS = {"line", "arc", "arc", "line", "arc"}

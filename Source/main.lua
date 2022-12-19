@@ -11,28 +11,42 @@ import "enemies/buzzin"
 import "screen"
 import "game"
 import "menu"
+import "upgradeMenu"
 
 local gfx = playdate.graphics
 local pd = playdate
 pd.display.setRefreshRate(40)
 
-local game = nil
 
 function pd.start()
-  game = Game()
+  local spriteCount = gfx.sprite.spriteCount()
+  GAME_CLASS = Game(_, 0, 10, spriteCount)
   initBg()
 end
 
-local function menuOn()
+function pd.menuOn()
+  GAME_CLASS = nil
   menu = MenuGrid()
 end
-menuOn()
+
+pd.menuOn()
+
 function pd.update()
   gfx.sprite.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
-  if game ~= nil then
-    game:manageSharedContent()
+  if GAME_CLASS ~= nil then
+    GAME_CLASS:manageSharedContent()
+    if GAME_CLASS.spawningStopped and GAME_CLASS.spawnedEnemiesCount == 0 then
+      GAME_CLASS.spawningStopped = false
+      if GAME_CLASS.currentLvl == GAME_CLASS.lastLvl then
+        --endgame
+      end
+      if GAME_CLASS.pause == false then
+        UpgradeMenuGrid()
+        GAME_CLASS:startLvl()
+      end
+    end
   end
 end

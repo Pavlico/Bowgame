@@ -62,7 +62,6 @@ end
 
 function Blanket:update()
   Blanket.super.update(self)
-  print(self.x, self.y)
   self:moveBy(-self.speed,0)
   if self.x < 0 and self.updated == false then
     self.updated = true

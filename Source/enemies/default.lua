@@ -7,8 +7,8 @@ import 'CoreLibs/frameTimer'
 
 local gfx = playdate.graphics
 local pd = playdate
-local MovingPatterns = {"line", "arc", "chaotic"} -- arc and chaotic unit can only have 1 hp as we cant change their movement speed / status during game
-local StateOfMovement = {"fly", "attack"}
+local MovingPatterns = {"line", "arc", "chaotic"} -- chaotic unit can only have 1 hp as we cant change their movement speed / status during game
+local StateOfMovement = {"move", "attack"}
 class('DefaultEnemy').extends(gfx.sprite)
 function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     DefaultEnemy.super.init(self)
@@ -21,9 +21,9 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.attackProjectileSpeed = 10/attackSpeed
     self.attackReload = 10/attackReload
     self.startY = startY
-    self.startX = 200
-    self.endX = 100 + math.random(1,20)
-    self.endForArc = 100 + math.random(1,20)
+    self.startX = 400
+    self.endX = 100 + math.random(1,100)
+    self.endForArc = 100 + math.random(1,100)
     self.endY = nil
     self.health = health
     self.canBeDamaged = true
@@ -43,6 +43,8 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.damaged = false
     self.randomNumber = math.random(1,10)
     self.readyToFire = false
+    self.stopped = false
+    self.arc = 50
     self:moveTo(self.startX, self.startY)
     
 end
@@ -67,8 +69,12 @@ function DefaultEnemy:manageDamage()
         if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true then
             self.health = self.health - 1
             if self.health <= 0 then
+                self.readyToFire = false
                 self.currentAnimation = self.deathAnimation
                 self.currentAnimation.frame = self.currentAnimation.startFrame
+                if GAME_CLASS ~= nil then
+                    GAME_CLASS.spawnedEnemiesCount = GAME_CLASS.spawnedEnemiesCount - 1
+                end
             else 
                 self.damaged = true
             end
@@ -81,7 +87,7 @@ function DefaultEnemy:manageDamage()
             self.canBeDamaged = true
             self.canUpdateDamage = true
         end
-        pd.frameTimer.new(10, damageUpdate)
+        pd.frameTimer.new(100, damageUpdate)
     end
     local function reverseBackImage()
         self:setImage(self:getImage():invertedImage())
@@ -106,13 +112,16 @@ function DefaultEnemy:clearItself()
     end
 end
 function DefaultEnemy:manageShooting()
-    if self.x <= self.endX then
+    if self.x <= self.endX and self.stopped == false then
+        self.stopped = true
         self.readyToFire = true
     end
     local function fire()
-        Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.attackReload)
-        self.attackAnimation.frame = self.attackAnimation.startFrame
-        self.currentAnimation = self.attackAnimation
+        if self.readyToFire == true then
+            Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.attackReload)
+            self.attackAnimation.frame = self.attackAnimation.startFrame
+            self.currentAnimation = self.attackAnimation
+        end
     end
     if self.readyToFire and self.health > 0 and self.currentState == StateOfMovement[1] then
         self.currentState = StateOfMovement[2]

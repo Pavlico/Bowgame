@@ -26,7 +26,7 @@ function Arrow:init(y)
     self.fireX = 45
     self.powerMultiplayer = 30
     self.radiusMultiplayer = 100
-    self.travelTimeMultiplayer = 3
+    self.travelTimeMultiplayer = 2.9
     self.powerNormalizer = 10
     self.fallTime = 1500
     self.fallDistance = 500
@@ -41,7 +41,10 @@ function Arrow:init(y)
     self.grounded = false
     self.fadedAlpha = 1
     self.groundY = 370
-    self:setCollideRect(20, -2, 5, 14)
+    self.hit = false
+    self.previousX = -1
+    self.previousY = -1
+    self:setCollideRect(20, 0, 5, 10)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.enemies})
     self:setVisible(false)
@@ -53,7 +56,7 @@ function Arrow:arrowArc(power, travelDistance, travelTime, x, y)
     local circle = 2*math.pi * radius
     local arcTravelTime = (circle/4)*travelTime / travelDistance
     local arc = pd.geometry.arc.new(x, y, radius, self.fallAngleStart, self.fallAngleEnd)
-    return arc, arcTravelTime, x, y, radius
+    return arc, arcTravelTime - 0.05 * arcTravelTime, x, y, radius
 end
 
 function Arrow:arrowLine(y, power)
@@ -101,6 +104,18 @@ function Arrow:update()
     end
     self:removeOnHit()
     self:manageImages()
+    self:removeWhenStop()
+end
+
+function Arrow:removeWhenStop()
+    if self.arrowFired == true and self.grounded == false then
+        if self.previousX == self.x and self.previousY == self.y then
+            self:remove()
+        end
+        self.previousX = self.x
+        self.previousY = self.y
+    end
+    
 end
 
 function Arrow:removeOnHit()
@@ -111,14 +126,15 @@ function Arrow:removeOnHit()
     for i = 1, #overlappingSprites do
         local currentClass = overlappingSprites[i].className
         if currentClass ~= PROJECTILE_CLASS and currentClass ~= GROUND_CLASS then
-            pd.timer.new(1, removeWithDelay)
+            self.hit = true
+            pd.timer.new(5, removeWithDelay)
         end
     end
 end
 
 function Arrow:manageImages()
     local function changeImage(path, colX, colY, width, height)
-        if self.y < self.groundY then
+        if self.y < self.groundY and self.hit == false then
             local arrowImg = gfx.image.new(path)
             self:setImage(arrowImg)
             self:setCollideRect(colX, colY, width, height)
@@ -137,6 +153,7 @@ function Arrow:manageImages()
         if self.fadedAlpha >= 0 then
             self.fadedAlpha = self.fadedAlpha - 0.1
         end
+        self:setCollidesWithGroups(COLLISION_GROUPS.ground)
     end
     if self.x >= 30 then
         self:setVisible(true)

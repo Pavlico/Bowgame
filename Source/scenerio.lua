@@ -47,7 +47,7 @@ function Tower:update()
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
         local currentClass = overlappingSprites[i].className
-        if currentClass == PROJECTILE_CLASS and self.hit == false then
+        if currentClass == PROJECTILE_CLASS or currentClass == BOMB_BODY and self.hit == false then
             pd.timer.new(30, reverseBackImage)
             self:setVisible(true)
             self.hit = true
@@ -62,5 +62,16 @@ function Ground:init()
     self:moveTo(0, 385)
     self:setGroups(COLLISION_GROUPS.ground)
     self:setCollidesWithGroups(1)
+    self:add()
+end
+
+
+class('TopPanel').extends(gfx.sprite)
+function TopPanel:init()
+    TopPanel.super.init(self)
+    self:moveTo(0, 0)
+    local towerImg = gfx.image.new("images/ui/panel.png")
+    self:setImage(towerImg)
+    self:setIgnoresDrawOffset(flag)
     self:add()
 end
