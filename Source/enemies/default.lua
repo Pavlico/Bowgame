@@ -45,6 +45,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.readyToFire = false
     self.stopped = false
     self.arc = 50
+    self.scoreValue = 1
     self:moveTo(self.startX, self.startY)
     
 end
@@ -66,18 +67,20 @@ end
 function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true then
+        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true then            
             self.health = self.health - 1
             if self.health <= 0 then
                 self.readyToFire = false
                 self.currentAnimation = self.deathAnimation
                 self.currentAnimation.frame = self.currentAnimation.startFrame
+                GAME_CLASS.score = GAME_CLASS.score + self.scoreValue * GAME_CLASS.scoreCombo
                 if GAME_CLASS ~= nil then
                     GAME_CLASS.spawnedEnemiesCount = GAME_CLASS.spawnedEnemiesCount - 1
                 end
             else 
                 self.damaged = true
             end
+            GAME_CLASS:updateCombo()
             self.canBeDamaged = false
         end
     end

@@ -127,7 +127,7 @@ function Arrow:removeOnHit()
         local currentClass = overlappingSprites[i].className
         if currentClass ~= PROJECTILE_CLASS and currentClass ~= GROUND_CLASS then
             self.hit = true
-            pd.timer.new(5, removeWithDelay)
+            pd.timer.new(50, removeWithDelay)
         end
     end
 end
@@ -147,6 +147,7 @@ function Arrow:manageImages()
         if self.grounded == false then
             pd.timer.new(250, fadeOut)
             self.grounded = true
+            GAME_CLASS:endCombo()
         end
         local image = self:getImage():fadedImage(self.fadedAlpha, 1)
         self:setImage(image)

@@ -56,6 +56,7 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self:setCollideRect(0, 10, 25, 15)
     self:setAnimator(currentAnimator, false, true)
     self:manageAnimations()
+    self.scoreValue = 2
     self:add()
 end
 function Buzzin:update()

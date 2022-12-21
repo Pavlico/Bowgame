@@ -29,6 +29,7 @@ function Tower:init()
     local towerImg = gfx.image.new("images/buildings/dmg_tower.png")
     self:setImage(towerImg)
     self.hit = false
+    self.hp = 100
     self:setCollideRect(0, 30, 17, 355)
     self:moveTo(15, 200)
     self:setGroups(COLLISION_GROUPS.tower)
@@ -65,13 +66,3 @@ function Ground:init()
     self:add()
 end
 
-
-class('TopPanel').extends(gfx.sprite)
-function TopPanel:init()
-    TopPanel.super.init(self)
-    self:moveTo(0, 0)
-    local towerImg = gfx.image.new("images/ui/panel.png")
-    self:setImage(towerImg)
-    self:setIgnoresDrawOffset(flag)
-    self:add()
-end

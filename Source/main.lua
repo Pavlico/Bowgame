@@ -20,7 +20,7 @@ pd.display.setRefreshRate(40)
 
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
-  GAME_CLASS = Game(_, 0, 10, spriteCount)
+  GAME_CLASS = Game(_, 0, 0, spriteCount)
   initBg()
 end
 

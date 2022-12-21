@@ -75,6 +75,7 @@ function Hopper:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.flyTime = 700
     self.bomb = BombBody(self.x, self.y)
     self.exploded = false
+    self.scoreValue = 10
     self:add()
 end
 function Hopper:update()

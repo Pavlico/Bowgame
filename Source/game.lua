@@ -33,15 +33,15 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.currentLvl = lvl
   self.score = score
   self.heroSprite = Hero()
-  self.heroIndicator = HeroIndicator()
+  self.heroIndicator = HeroIndicator(self.heroSprite)
   self.ladder = Ladder()
   self.ground = Ground()
   self.tower = Tower()
   self.rotor = Rotor()
   self.line = Line()
-  self.panel = TopPanel()
+  self.panel = TopPanel(self)
   self.spawnBasic = 40
-  self.lvlSpawnTime = 20
+  self.lvlSpawnTime = 3
   self.lvlTimeAddition = 2
   self.flyCount = 5
   self.buzzinCount = 1
@@ -60,6 +60,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.pause = false
   self.upgradeMenuActive = false
   self.lastLvl = 20
+  self.scoreCombo = 1
   self:startLvl()
 end
 
@@ -71,24 +72,37 @@ function Game:startLvl()
     self.lvlSpawnTime = self.lvlSpawnTime + self.lvlTimeAddition
     self:spawnEnemies()
 end
+
 function Game:endLvl()
   self.lvlEnded = true
   self.pause = true
   self.upgradeMenuActive = true
-  
+end
+
+function Game:updateCombo()
+  if self.scoreCombo < 7 then
+    self.scoreCombo = self.scoreCombo + 1
+  end
+  if self.scoreCombo == 7 then
+    self.scoreCombo = 10
+  end
+end
+
+function Game:endCombo()
+    self.scoreCombo = 1
 end
 
 function Game:spawnEnemies()
-  -- if self.currentLvl >= 0 then
-  --     self:generateEnemies(Fly, self.flyCount)
-  --     self.flyCount = self.flyCount + math.random(0,1)
-  -- end
-  -- if 0 < self.currentLvl then
-  --     self:generateEnemies(Buzzin, self.buzzinCount)
-  --     if math.random(0,1) == 1 then
-  --       self.buzzinCount = self.buzzinCount + 1
-  --     end
-  -- end
+  if self.currentLvl >= 0 then
+      self:generateEnemies(Fly, self.flyCount)
+      self.flyCount = self.flyCount + math.random(0,1)
+  end
+  if 0 < self.currentLvl then
+      self:generateEnemies(Buzzin, self.buzzinCount)
+      if math.random(0,1) == 1 then
+        self.buzzinCount = self.buzzinCount + 1
+      end
+  end
   if 0 < self.currentLvl then
     self:generateEnemies(Hopper, self.hopperCount)
     if math.random(0,2) == 1 then
