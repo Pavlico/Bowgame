@@ -12,7 +12,8 @@ After each lvl player will be presented with 2-3 choices for upgrade, possible i
 - show power bar, reload faster 10% lvl2reload faster 20%
 - double arrow - when hit casual arrow, creates also arrow that will will fly with 75% power lvl2 second arrow gets upgrade and mb extra arrow (frost, stone)
 - frost arrow - when enemies hit - slows them by 15%, lvl2 slows by 30%
-- arrow when fatal hit will change to stone, instead of popping it will fall and do dmg 
+- arrow when fatal hit will change to stone, instead of popping it will fall and do dmg
+- shoot down to create sling that you can jump into and then shoot 3 arrows fast paced
 
 
 Enemies ideas
@@ -24,5 +25,7 @@ Enemies ideas
 - hellbuzzin
 - prohpet of hell - +1 hp for all enemies
 - poleminer - big one has 3 spots that you can do dmg to him
+- pit lord portal-
+- main bos that digs underground
 
 
