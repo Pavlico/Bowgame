@@ -9,7 +9,7 @@ function TopPanel:init(Game)
     self:moveTo(200, 0)
     local panelImg = gfx.image.new("images/ui/panel.png")
     self:setImage(panelImg)
-    self.hero = Game.heroSprite
+    self.hero = Game.hero
     self.game = Game
     self.panelImg = gfx.image.new("images/ui/panel.png")
     self.currentArrow = 0
@@ -59,7 +59,6 @@ function TopPanel:score(score)
 end
 
 function TopPanel:combo(combo)
-    print("combo: ", combo)
 	gfx.lockFocus(self.panelImg)
 	local font = gfx.font.new("fonts/antiquity-print-10")
     gfx.setFont(font)
@@ -72,16 +71,16 @@ end
 
 function TopPanel:update()
     TopPanel.super.update(self)
-    if self.currentArrow ~= self.hero.quirellCurrent then
+    if self.currentArrow ~= self.hero.quiverCurrent then
         for i = self.maxArrowNum, 1, -1 do
-            if i <= self.hero.quirellCurrent then
+            if i <= self.hero.quiverCurrent then
                 self.arrowList[i]:setVisible(true)
             else 
                 self.arrowList[i]:setVisible(false)
             end
         end
     end
-    self.currentArrow = self.hero.quirellCurrent
+    self.currentArrow = self.hero.quiverCurrent
     -- if self.game.currentLvl ~= self.currentLvl then
     --     self.currentLvl = self.game.currentLvl
     --     self:lvl(self.currentLvl)
@@ -95,4 +94,4 @@ function TopPanel:update()
         self:combo(self.currentCombo)
     end
 end
---- Print lvl, do arrow quirell limit, show bonuses, sila zeby nie mozna bylo naparzac na jana
+--- Print lvl, do arrow quiver limit, show bonuses, sila zeby nie mozna bylo naparzac na jana

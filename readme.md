@@ -26,3 +26,5 @@ Enemies ideas
 - poleminer - big one has 3 spots that you can do dmg to him
 
 
+Possible performance issues
+a lot of sprites, mb do without inheriting sprites?

@@ -127,8 +127,8 @@ function Hopper:update()
         self.exploded = true
         self.currentAnimation = self.deathAnimation
         self.currentAnimation.frame = self.currentAnimation.startFrame
-        if GAME_CLASS ~= nil then
-            GAME_CLASS.spawnedEnemiesCount = GAME_CLASS.spawnedEnemiesCount - 1
+        if GAME_OBJECT ~= nil then
+            GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
         end
     end 
 end

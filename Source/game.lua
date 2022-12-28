@@ -14,6 +14,8 @@ import "screen"
 import "scenerio"
 import "elevator"
 import "panel"
+import "upgrades/upgrades"
+import "upgrades/abilities/aeonShield"
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -32,18 +34,19 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.patterns = DIFFICULTY_MED_PATTERNS
   self.currentLvl = lvl
   self.score = score
-  self.heroSprite = Hero()
-  self.heroIndicator = HeroIndicator(self.heroSprite)
+  self.hero = Hero()
+  self.heroIndicator = HeroIndicator(self.hero)
   self.ladder = Ladder()
   self.ground = Ground()
   self.tower = Tower()
   self.rotor = Rotor()
   self.line = Line()
   self.panel = TopPanel(self)
+  self.upgrades = Upgrades()
   self.spawnBasic = 40
   self.lvlSpawnTime = 3
-  self.lvlTimeAddition = 2
-  self.flyCount = 5
+  self.lvlTimeAddition = 0
+  self.flyCount = 1
   self.buzzinCount = 1
   self.hopperCount = 1
   self.metalHeadCount = 1
@@ -70,6 +73,7 @@ function Game:startLvl()
     self.pause = false
     self.upgradeMenuActive = false
     self.lvlSpawnTime = self.lvlSpawnTime + self.lvlTimeAddition
+    printTable(self.upgrades:getActiveList())
     self:spawnEnemies()
 end
 
@@ -97,18 +101,18 @@ function Game:spawnEnemies()
       self:generateEnemies(Fly, self.flyCount)
       self.flyCount = self.flyCount + math.random(0,1)
   end
-  if 0 < self.currentLvl then
-      self:generateEnemies(Buzzin, self.buzzinCount)
-      if math.random(0,1) == 1 then
-        self.buzzinCount = self.buzzinCount + 1
-      end
-  end
-  if 0 < self.currentLvl then
-    self:generateEnemies(Hopper, self.hopperCount)
-    if math.random(0,2) == 1 then
-      self.hopperCount = self.hopperCount + 1
-    end
-  end
+  -- if 0 < self.currentLvl then
+  --     self:generateEnemies(Buzzin, self.buzzinCount)
+  --     if math.random(0,1) == 1 then
+  --       self.buzzinCount = self.buzzinCount + 1
+  --     end
+  -- end
+  -- if 0 < self.currentLvl then
+  --   self:generateEnemies(Hopper, self.hopperCount)
+  --   if math.random(0,2) == 1 then
+  --     self.hopperCount = self.hopperCount + 1
+  --   end
+  -- end
   -- if 5 < self.currentLvl then
   --   self:generateEnemies(Metalhead, self.metalHeadCount)
   --   if self.currentLvl%2 == 0 then
@@ -159,9 +163,8 @@ end
 function Game:manageSharedContent()
     local ladderCrank = pd.getCrankTicks(90)
     self.ladder.crank = ladderCrank
-    self.heroSprite.crank = ladderCrank
-    self.heroSprite.position = self.ladder.position + 10 -- prevents from offset when loading arrow on fast movement
-    self.heroIndicator.position = self.heroSprite.position
+    self.hero.crank = ladderCrank
+    self.hero.position = self.ladder.position + 10 -- prevents from offset when loading arrow on fast movement
     self.line.positionY = self.ladder.position - 45    
     screen.manageOffset()
 end
@@ -176,7 +179,6 @@ function Game:generateEnemies(enemy, spawnAmount)
     if randDelay >= interval then
       randDelay = interval
     end
-    print(spawnAmount, count, inerval, randDelay)
     local function stopSpawning(timer)
       self.spawningStopped = true
       timer:remove()
@@ -187,7 +189,8 @@ function Game:generateEnemies(enemy, spawnAmount)
         local randY = math.random(1,24)
         local randPatterns = math.random(1,5)
         self.spawnedEnemiesCount = self.spawnedEnemiesCount + 1
-        enemy(4,330 - randY * 10, "line", 1, 2, 6) --self.patterns[randPatterns], 1, 2, 6)
+        -- enemy(4,330 - randY * 10, "line", 1, 2, 6) --self.patterns[randPatterns], 1, 2, 6)
+        enemy(4,200, "line", 1, 2, 6)
       end
     end
     local function startSpawning()
@@ -195,4 +198,22 @@ function Game:generateEnemies(enemy, spawnAmount)
       pd.timer.new(self.lvlSpawnTime * 1000, stopSpawning, timer)
     end
     pd.timer.new(randDelay, startSpawning)
+end
+
+function Game:stopCrankMovement()
+  self.hero.canMove = false
+  self.ladder.canMove = false
+end
+
+function Game:startCrankMovement()
+  self.hero.canMove = true
+  self.ladder.canMove = true
+end
+
+function Game:startHeroArrowShoot()
+  self.hero.canShoot = true
+end
+
+function Game:stopHeroArrowShoot()
+  self.hero.canShoot = false
 end

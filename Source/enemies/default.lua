@@ -21,7 +21,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.attackProjectileSpeed = 10/attackSpeed
     self.attackReload = 10/attackReload
     self.startY = startY
-    self.startX = 400
+    self.startX = 200
     self.endX = 100 + math.random(1,100)
     self.endForArc = 100 + math.random(1,100)
     self.endY = nil
@@ -67,30 +67,32 @@ end
 function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true then            
+        print(self.canBeDamaged)
+        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true and self.health > 0 then
+            overlappingSprites[i]:removeOnHit()            
             self.health = self.health - 1
             if self.health <= 0 then
                 self.readyToFire = false
                 self.currentAnimation = self.deathAnimation
                 self.currentAnimation.frame = self.currentAnimation.startFrame
-                GAME_CLASS.score = GAME_CLASS.score + self.scoreValue * GAME_CLASS.scoreCombo
-                if GAME_CLASS ~= nil then
-                    GAME_CLASS.spawnedEnemiesCount = GAME_CLASS.spawnedEnemiesCount - 1
+                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue * GAME_OBJECT.scoreCombo
+                if GAME_OBJECT ~= nil then
+                    GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
                 end
             else 
                 self.damaged = true
             end
-            GAME_CLASS:updateCombo()
+            GAME_OBJECT:updateCombo()
             self.canBeDamaged = false
         end
     end
-    if self.canBeDamaged == false and self.canUpdateDamage == true then
+    if self.damaged == true and self.canUpdateDamage == true then
         self.canUpdateDamage = false
         local function damageUpdate()
             self.canBeDamaged = true
             self.canUpdateDamage = true
         end
-        pd.frameTimer.new(100, damageUpdate)
+        pd.timer.new(400, damageUpdate)
     end
     local function reverseBackImage()
         self:setImage(self:getImage():invertedImage())
@@ -247,7 +249,7 @@ function Projectile:update()
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
         local currentClass = overlappingSprites[i].className
-        if currentClass == AEON_CLASS or currentClass == TOWER_CLASS or currentClass == LADDER_CLASS then
+        if currentClass == TOWER_CLASS or currentClass == LADDER_CLASS then
             pd.timer.new(100, removeWithDelay)
         end
     end

@@ -49,7 +49,9 @@ function Ladder:init()
 end
 function Ladder:update()
     Ladder.super.update(self)
-    self:moveLadder()
+    if self.canMove == true then
+        self:moveLadder()
+    end
     self:moveTo(self.positionX, self.position)
     self:moveCamera()
     self:onHit()

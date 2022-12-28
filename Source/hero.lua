@@ -26,35 +26,38 @@ function Hero:init()
     self.charge = false
     self.release = false
     self.canMove = true
+    self.canShoot = true
     self.position = 245
     self.maxUp = 55
     self.maxDown = 365
     self.positionX = 30
     self.currentAnimation = standAnimator
     self.readyToShoot = true
-    self.maxSpeed = 5 
-    self.heroMoveSpeed = 90
+    self.maxSpeedUpgrade = 0
+    self.maxSpeed = 5
     self.crank = 0
     self.availableArrows = 1
     self.arrowSprite = nil
-    self.quirellSize = 3
-    self.quirellCurrent = self.quirellSize
-    self.quirellReplenishTime = 3000
-    local function quirellRefill()
-        print("added ", self.quirellCurrent)
-        if self.quirellSize > self.quirellCurrent then
-            self.quirellCurrent = self.quirellCurrent + 1
+    self.quiverSizeUpgrade = 0
+    self.quiverSize = 6
+    self.quiverCurrent = self.quiverSize
+    self.quiverReplenishTimeUpgrade = 0
+    self.quiverReplenishTime = 3000
+    local function quiverRefill()
+        if self.quiverSize > self.quiverCurrent then
+            self.quiverCurrent = self.quiverCurrent + 1
         end
     end
-    self.quirellTimer = playdate.timer.keyRepeatTimerWithDelay(self.quirellReplenishTime, self.quirellReplenishTime, quirellRefill)
+    self.upgrades = {}
+    self.quiverTimer = playdate.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime, self.quiverReplenishTime, quiverRefill)
     Hero:resetAnimations()
     self:add()
 end
 
 function Hero:update()
     Hero.super.update(self)
-    if pd.buttonJustPressed(pd.kButtonLeft) then
-        if self.quirellCurrent > 0 then
+    if self.canShoot == true and pd.buttonJustPressed(pd.kButtonLeft) then
+        if self.quiverCurrent > 0 then
             self:resetAnimations()
             self.load = true
             self.arrowSprite = Arrow(self.position)
@@ -63,19 +66,35 @@ function Hero:update()
         
     end
     if pd.buttonJustReleased(pd.kButtonLeft) then
-        print(self.load, self.charge, self.release)
-        if self.arrowSprite~=nil and self.quirellCurrent > 0 and self.load == true or self.charge == true  then
+        if self.arrowSprite ~= nil and self.quiverCurrent > 0 and self.load == true or self.charge == true  then
+            if self.load == false then
+                self.release = true
+            end
             self.load = false
             self.charge = false
-            self.release = true
             self.arrowSprite.currentY = self.position
         end
         
     end
     self:manageActions()
-    self:moveHero()
+    if self.canMove == true then
+        self:moveHero()
+    end
     self:setImage(self.currentAnimation:image())
     self:moveTo(self.positionX, self.position)
+end
+
+function Hero:upgradeSpeed()
+    self.maxSpeed =  self.maxSpeed * self.maxSpeedUpgrade
+end
+
+function Hero:upgradeQuiver()
+    self.quiverSize = self.quiverSize + self.quiverSizeUpgrade
+end
+
+function Hero:upgradeTimer()
+    self.quiverReplenishTime = self.quiverReplenishTime - self.quiverReplenishTimeUpgrade * self.quiverReplenishTime
+    Hero:updateQuiverRefillTimer()
 end
 
 function Hero:moveHero()
@@ -102,26 +121,28 @@ function Hero:manageActions()
     end
     if self.load == true then
         self:loadArrow()
+        print("load")
     end
     if self.charge == true then
         self:powerUpArrow()
+        print("charge")
     end
     if self.release == true then
         self:releaseArrow()
     end
 end
 
-function UpdateQuirellRefillTimer(multiplayer)
-    if self.quirellTimer ~= nil then
-        self.quirellTimer:remove()
+function updateQuiverRefillTimer()
+    if self.quiverTimer ~= nil then
+        self.quiverTimer:remove()
     end
-    local function quirellRefill()
-        if self.quirellSize > self.quirellCurrent then
-            self.quirellCurrent = self.quirellReplenishTime + 1
+    local function quiverRefill()
+        if self.getQuiver > self.quiverCurrent then
+            self.quiverCurrent = self.quiverReplenishTime + 1
         end
     end
-    local newTimeRefill = self.quirellReplenishTime - self.quirellReplenishTime * multiplayer
-    self.quirellTimer = playdate.timer.keyRepeatTimerWithDelay(self.quirellReplenishTime , self.quirellReplenishTime, quirellRefill)
+    local newTimeRefill = self.quiverReplenishTime
+    self.quiverTimer = playdate.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime , self.quiverReplenishTime, quiverRefill)
 end
 
 function Hero:loadArrow()
@@ -150,7 +171,7 @@ function Hero:releaseArrow()
     fireAnimator:draw(self.positionX, self.position)
     if fireAnimator.frame == 3 then
         self.currentAnimation = standAnimator
-        self.quirellCurrent = self.quirellCurrent - 1
+        self.quiverCurrent = self.quiverCurrent - 1
         self.load = false
         self.charge = false
         self.release = false
@@ -164,6 +185,12 @@ function Hero:resetAnimations()
     fireAnimator.paused = true
 end
 
+function Hero:applyUpgrades()
+    for upgrade = 1, #(self.upgrades) do
+        self.upgrades[upgrade]:apply(self)
+    end
+end
+
 class('HeroIndicator').extends(gfx.sprite)
 function HeroIndicator:init(hero)
     HeroIndicator.super.init(self)
@@ -175,7 +202,7 @@ end
 
 function HeroIndicator:update()
     local offsetX, _  = gfx.getDrawOffset()
-    self.hero:moveHero()
+    -- self.hero:moveHero()
     if offsetX <= -50.0 then
         self:setVisible(true)
         self:moveTo(math.abs(offsetX)+24, self.hero.position)
