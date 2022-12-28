@@ -7,12 +7,16 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
 class('MeduzaArrows').extends(Upgrade)
-function MeduzaArrows:init(active)
+function MeduzaArrows:init(active, lvl)
     self.id = "ma"
     self.upgradeType = "Arrow"
-    self.lvl = nil
+    self.lvl = lvl
+    self.lvlShop  = lvl
     self.active = active
     self.name = "Meduza's Arrows"
-    self.description = "If hit kills the creep, turns it into stone that falls down, dealing 1 dmg to monsters it falls into"
-    self.image = "images/upgrades/rainofarrows"
+    self.descriptionLvlOne = "If hit kills the creep, turns it into stone that falls down, dealing 1 dmg to next monster it falls into"
+    self.descriptionLvlTwo = "If hit kills the creep, turns it into stone that falls down, dealing 2 dmg to next monster it falls into"
+    self.descriptionLvlThree ="If hit kills the creep, turns it into stone that falls down, dealing 3 dmg to next monster it falls into"
+    self.description = self.descriptionLvlOne
+    self.image = "images/upgrades/bulletBarrage"
 end

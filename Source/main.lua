@@ -20,12 +20,12 @@ pd.display.setRefreshRate(40)
 
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
-  GAME_CLASS = Game(_, 0, 0, spriteCount)
+  GAME_OBJECT = Game(_, 0, 0, spriteCount)
   initBg()
 end
 
 function pd.menuOn()
-  GAME_CLASS = nil
+  GAME_OBJECT = nil
   menu = MenuGrid()
 end
 
@@ -36,16 +36,16 @@ function pd.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
-  if GAME_CLASS ~= nil then
-    GAME_CLASS:manageSharedContent()
-    if GAME_CLASS.spawningStopped and GAME_CLASS.spawnedEnemiesCount == 0 then
-      GAME_CLASS.spawningStopped = false
-      if GAME_CLASS.currentLvl == GAME_CLASS.lastLvl then
+  if GAME_OBJECT ~= nil then
+    GAME_OBJECT:manageSharedContent()
+    if GAME_OBJECT.spawningStopped and GAME_OBJECT.spawnedEnemiesCount == 0 then
+      GAME_OBJECT.spawningStopped = false
+      if GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl then
         --endgame
       end
-      if GAME_CLASS.pause == false then
+      if GAME_OBJECT.pause == false then
         UpgradeMenuGrid()
-        GAME_CLASS:startLvl()
+        GAME_OBJECT:startLvl()
       end
     end
   end

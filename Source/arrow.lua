@@ -15,10 +15,12 @@ function Arrow:init(y)
     self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
-    self.posOneCollideRect = {16, 10, 6, 7}
-    self.posOneCollidePath = "images/hero/arrow45.png"
-    self.posTwoCollideRect = {-2, 20, 14, 5}
-    self.posTwoCollidePath = "images/hero/arrow90.png"
+    self.posOneCollideRect = {18, 10, 6, 7}
+    self.posOneCollidePath = "images/hero/arrow30.png"
+    self.posTwoCollideRect = {16, 10, 6, 7}
+    self.posTwoCollidePath = "images/hero/arrow45.png"
+    self.posThreeCollideRect = {-2, 20, 14, 5}
+    self.posThreeCollidePath = "images/hero/arrow90.png"
     self.minPower = 10
     self.maxPower = 70
     self.fallAngleStart = 0
@@ -31,9 +33,8 @@ function Arrow:init(y)
     self.fallTime = 1500
     self.fallDistance = 500
     self.arrowPowerup = 2
-    self.arrowPower = 0
-    self.startPower = 0
-    self.minPower = 7
+    self.arrowPower = 4
+    self.minPower = 5
     self.currentY = y - 2
     self.spriteAnimator = nil
     self.arrowTiming = false
@@ -46,7 +47,7 @@ function Arrow:init(y)
     self.previousY = -1
     self:setCollideRect(20, 0, 5, 10)
     self:setGroups(COLLISION_GROUPS.arrow)
-    self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.enemies})
+    self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.buttons})
     self:setVisible(false)
 end
 
@@ -90,27 +91,36 @@ end
 
 function Arrow:update()
     Arrow.super.update(self)
-    if pd.buttonIsPressed(pd.kButtonLeft) and self.arrowLoad == true then
-        self:charge()
-        
+    if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charge == true then
+        self:charge()   
     end
     if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
-        self.arrowLoad = false
         self.arrowFired = true
         self.arrowTiming = true
         if self.arrowPower >= self.minPower then
             self:fire()
         end
     end
-    self:removeOnHit()
     self:manageImages()
+    -- self:removeOnHit()
+    -- printTable(self:checkCollisions(self.x, self.y), self.x, self.y)
     self:removeWhenStop()
 end
 
 function Arrow:removeWhenStop()
+    local function removeWithDelay()
+        self:remove()
+    end
     if self.arrowFired == true and self.grounded == false then
         if self.previousX == self.x and self.previousY == self.y then
-            self:remove()
+            local image = self:getImage():fadedImage(self.fadedAlpha, 1)
+            self:setImage(image)
+            if self.fadedAlpha >= 0 then
+                self.fadedAlpha = self.fadedAlpha - 0.1
+            end
+            self.hit = true
+            self:setCollidesWithGroups(COLLISION_GROUPS.ground)
+            pd.timer.new(250, removeWithDelay)
         end
         self.previousX = self.x
         self.previousY = self.y
@@ -122,14 +132,8 @@ function Arrow:removeOnHit()
     local function removeWithDelay()
         self:remove()
     end
-    local overlappingSprites =  self:overlappingSprites()
-    for i = 1, #overlappingSprites do
-        local currentClass = overlappingSprites[i].className
-        if currentClass ~= PROJECTILE_CLASS and currentClass ~= GROUND_CLASS then
-            self.hit = true
-            pd.timer.new(50, removeWithDelay)
-        end
-    end
+    self.hit = true
+    pd.timer.new(2, removeWithDelay)
 end
 
 function Arrow:manageImages()
@@ -147,7 +151,7 @@ function Arrow:manageImages()
         if self.grounded == false then
             pd.timer.new(250, fadeOut)
             self.grounded = true
-            GAME_CLASS:endCombo()
+            GAME_OBJECT:endCombo()
         end
         local image = self:getImage():fadedImage(self.fadedAlpha, 1)
         self:setImage(image)
@@ -164,7 +168,7 @@ function Arrow:manageImages()
             self.arrowTiming = false
             self.animationTimers = self.spriteAnimator.durationTotals
             pd.timer.new(
-                self.animationTimers[2] - self.animationTimers[1] - self.animationTimers[1],
+                self.animationTimers[2] - 4*self.animationTimers[1],
                 changeImage,
                 self.posOneCollidePath,
                 self.posOneCollideRect[1],
@@ -173,13 +177,22 @@ function Arrow:manageImages()
                 self.posOneCollideRect[4]
             )
             pd.timer.new(
-                self.animationTimers[2],
+                self.animationTimers[2] - self.animationTimers[1] - self.animationTimers[1],
                 changeImage,
                 self.posTwoCollidePath,
                 self.posTwoCollideRect[1],
                 self.posTwoCollideRect[2],
                 self.posTwoCollideRect[3],
                 self.posTwoCollideRect[4]
+            )
+            pd.timer.new(
+                self.animationTimers[2],
+                changeImage,
+                self.posThreeCollidePath,
+                self.posThreeCollideRect[1],
+                self.posThreeCollideRect[2],
+                self.posThreeCollideRect[3],
+                self.posThreeCollideRect[4]
             )
         end
     end

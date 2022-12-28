@@ -8,18 +8,7 @@ import 'CoreLibs/timer'
 import 'CoreLibs/ui'
 import "arrow"
 import "hero"
-import "upgrades/arrows/doubleShoot"
-import "upgrades/arrows/frostArrows"
-import "upgrades/arrows/meduzaArrows"
-import "upgrades/arrows/spinShoot"
-import "upgrades/supporter/callDown"
-import "upgrades/supporter/heavensGrace"
-import "upgrades/supporter/willowWisp"
-import "upgrades/tower/aeonShield"
-import "upgrades/tower/guard"
-import "upgrades/tower/repairTeam"
-import "upgrades/tower/vanguard"
-import "upgrades/arrows/rainOfArrows"
+
 import "screen"
 import "scenerio"
 import "elevator"
@@ -27,19 +16,6 @@ import "env"
 
 local gfx = playdate.graphics
 local pd = playdate
-local allUpgrades = {
-    DoubleShoot(false),
-    FrostArrows(false),
-    MeduzaArrows(false),
-    RainOfArrows(false),
-    SpinShoot(false),
-    CallDown(false),
-    HeavensGrace(false),
-    WillowWisp(false),
-    AeonShield(false),
-    RepairTeam(false),
-    Vanguard(false)
-}
 gfx.setBackgroundColor(gfx.kColorClear)
 local gridview = pd.ui.gridview.new(110, 190)
 local font = gfx.font.new("fonts/antiquity-print-10")
@@ -53,23 +29,22 @@ gridview:setNumberOfColumns(3)
 gridview:setNumberOfRows(1)
 gridview:setCellPadding(5,5,5,5)
 gridview:setContentInset(10,10,10,10)
-local upgrades = nil
 function gridview:drawCell(section, row, column, selected, x, y, width, height)
+    local upgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
     if selected then
         selectImage:drawInRect(x, y, width, height)
     else 
         gfx.setImageDrawMode(gfx.kDrawModeCopy)
     end
-    local upgradeImg = gfx.image.new(upgrades[column].image)
+    local upgradeImg = gfx.image.new(upgrade.image)
     local size, _ = upgradeImg:getSize()
     upgradeImg:draw(x + width/2 - size/2, y+10)
     gfx.setFont(font)
-    gfx.drawTextInRect(upgrades[column].name, x, y+65, width, height, nil, nil, kTextAlignment.center)
+    gfx.drawTextInRect(upgrade.name, x, y+65, width, height, nil, nil, kTextAlignment.center)
+    gfx.drawTextInRect("lvl " .. upgrade.lvlShop, x, y - 9, width, height, nil, nil, kTextAlignment.center)
     gfx.setFont(smallfont)
-    gfx.drawTextInRect(upgrades[column].description, x, y+110, width, height+30, nil, nil, kTextAlignment.center)
+    gfx.drawTextInRect(upgrade.description, x, y+110, width, height+30, nil, nil, kTextAlignment.center)
 end
-
-
 
 class('UpgradeMenuGrid').extends(gfx.sprite)
 function UpgradeMenuGrid:init()
@@ -77,7 +52,6 @@ function UpgradeMenuGrid:init()
     self:moveTo(10,10)
     self:setZIndex(5)
     self:setIgnoresDrawOffset(true)
-    upgrades = self:setRandomUpgrades()
     self:setVisible(false)
     function showDelay()
         self:setVisible(true)
@@ -100,7 +74,10 @@ function UpgradeMenuGrid:update()
         gridview:selectNextColumn(false)
     elseif pd.buttonJustPressed(pd.kButtonA) then
         local _, _ , column = gridview:getSelection()
-        printTable(column)
+        local currentUpgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
+        GAME_OBJECT.upgrades:updateActiveList(currentUpgrade)
+        GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
+        GAME_OBJECT.upgrades:setRandomUpgrades()
         self:remove()
     end
     if gridview.needsDisplay then
@@ -110,24 +87,6 @@ function UpgradeMenuGrid:update()
         gfx.popContext()
         self:setImage(gridviewImage)
     end
-end
-
-local function getRandomNumber(max,min, ...)
-    while true do
-        local args = {...}
-        local randNum = math.random(min,max)
-        if randNum ~= args[1] and randNum ~= args[2] then
-            return randNum
-        end
-    end
-end
-
-function UpgradeMenuGrid:setRandomUpgrades()
-    local nums = {}
-    local randOne = getRandomNumber(11,1,0,0)
-    local randTwo = getRandomNumber(11,1,randOne,0)
-    local randThree = getRandomNumber(11,1,randOne,randTwo)
-    return {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
 end
 
 function UpgradeMenuGrid:activateMenu()

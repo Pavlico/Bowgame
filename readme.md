@@ -29,3 +29,5 @@ Enemies ideas
 - main bos that digs underground
 
 
+Possible performance issues
+a lot of sprites, mb do without inheriting sprites?
