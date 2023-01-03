@@ -130,6 +130,8 @@ function BulletStormAbility:setHeroAnimator(y)
     GAME_OBJECT.hero:setAnimator(jumpAnimator)
     function jumpBack()
         self.handGunObject:setVisible(false)
+        self.handGunObject.shootingTimer:remove()
+        self.handGunObject.startFireing = false
         self.aimObject:setVisible(false)
         self.crankIndicatorObject:setVisible(false)
         self.crankCircleObject:setVisible(false)
@@ -183,6 +185,11 @@ function HandGun:init()
     self:setVisible(false)
     self.aiming = false
     self:setZIndex(90)
+    self.shootDelay = 1000
+    self.angle = nil
+    self.shootingTimer = nil
+    self.startFireing = false
+    self.shootCount = 0
     self:add()
 end
 
@@ -195,8 +202,8 @@ function HandGun:getImageNum(crankPos)
         return 8
     end
     crankPos = crankPos - 50
-    angle = math.floor(crankPos / 5) * 5
-    return crankAimTable[angle]
+    self.angle = math.floor(crankPos / 5) * 5
+    return crankAimTable[self.angle]
 end
 
 function HandGun:moveHand()
@@ -207,11 +214,99 @@ end
 function HandGun:update()
     HandGun.super.update(self)
     if self:isVisible() then
+        if self.startFireing == false then
+            self.startFireing = true
+            function fire()
+                self.shootCount = self.shootCount + 1
+                Bullet(self.x, self.y)
+            end
+            function fireFirstShoot()
+                self.shootingTimer = pd.timer.keyRepeatTimerWithDelay(self.shootDelay, self.shootDelay, fire)
+            end
+            pd.timer.new(self.shootDelay, fireFirstShoot)
+        end
         crankPos = pd.getCrankPosition()
         self:moveHand(crankPos)
     end
 end
 
+class('Bullet').extends(gfx.sprite)
+function Bullet:init(x, y)
+    Bullet.super.init(self)
+    self:setSize(1,1)
+    self:setCollideRect(-2.5,-2.5,5,5)
+    self:setTag(1)
+    crankPosition = pd.getCrankPosition()
+    if crankPosition < 55 or crankPosition >= 270 then
+        crankPosition = 50
+    end
+    if crankPosition > 120 and crankPosition < 270 then
+        crankPosition = 120
+    end
+    local crankRad = math.rad(crankPosition)
+    local a = math.sin(crankRad) * 200
+    local b = math.cos(crankRad) * 200
+    local aH = math.sin(crankRad) * 17
+    local bH = math.cos(crankRad) * 17
+    self.endX = x+a
+    self.endY = y-b
+    self.sX = x -10 + aH
+    self.sY = y  - 1 - bH
+    self:setGroups(COLLISION_GROUPS.arrow)
+    self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
+    self.hit = false
+    locallineSegment = pd.geometry.lineSegment.new(self.sX, self.sY, self.endX, self.endY)
+    overlappingSprites = gfx.sprite.querySpritesAlongLine(locallineSegment)
+    for i = 1, #overlappingSprites do
+        if overlappingSprites[i]:getTag() == 2 and self.hit == false then
+            self.hit = true
+            self:moveTo(overlappingSprites[i].x, overlappingSprites[i].y)
+            BulletLine(self.sX, self.sY, overlappingSprites[i].x, overlappingSprites[i].y)
+        end
+    end
+    self:add()
+end
+
+function Bullet:update()
+    Bullet.super.update(self)
+    if self.hit == false then
+        BulletLine(self.sX, self.sY, self.endX, self.endY)
+    end
+    self:remove()
+
+end
+class('BulletLine').extends(gfx.sprite)
+function BulletLine:init(sX, sY, x, y)
+    BulletLine.super.init(self)
+    self:setBounds(0,0,300,360)
+    self.sX = sX
+    self.sY = sY
+    self.x = x
+    self.y = y
+    self.lineThickness = 5
+    function selfRemove()
+        self:remove()
+    end
+    pd.timer.new(50, selfRemove)
+    self:add()
+end
+
+function BulletLine:draw()
+    self.lineThickness = self.lineThickness -1
+    gfx.setLineCapStyle(gfx.kLineCapStyleButt)
+    gfx.setLineWidth(self.lineThickness)
+    gfx.setColor(gfx.kColorWhite)
+    gfx.drawLine(self.sX, self.sY, self.x, self.y)
+    -- end
+end
+
+function Bullet:removeOnHit()
+    local function removeWithDelay()
+        self:remove()
+    end
+    self.hit = true
+    pd.timer.new(5, removeWithDelay)
+end
 class('AimTarget').extends(gfx.sprite)
 function AimTarget:init(time)
     AimTarget.super.init(self)
@@ -227,23 +322,16 @@ end
 function AimTarget:update()
     AimTarget.super.update(self)
     local crankPosition = pd.getCrankPosition()
-    if crankPosition > 55 and crankPosition < 120 then
-        local crankRad = math.rad(crankPosition)
-        self.a = math.sin(crankRad) * self.distance 
-        self.b = math.cos(crankRad) * self.distance
-        self:moveTo(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 4, self.a, self.b)
-    else
-        if crankPosition < 55 or crankPosition >= 270 then
-            crankPosition = 50
-        end
-        if crankPosition > 120 and crankPosition < 270 then
-            crankPosition = 120
-        end
-        local crankRad = math.rad(crankPosition)
-        self.a = math.sin(crankRad) * self.distance 
-        self.b = math.cos(crankRad) * self.distance
-        self:moveTo(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 4, self.a, self.b)
+    if crankPosition < 55 or crankPosition >= 270 then
+        crankPosition = 50
     end
+    if crankPosition > 120 and crankPosition < 270 then
+        crankPosition = 115
+    end
+    local crankRad = math.rad(crankPosition)
+    self.a = math.sin(crankRad) * self.distance 
+    self.b = math.cos(crankRad) * self.distance
+    self:moveTo(GAME_OBJECT.hero.x + 4, GAME_OBJECT.hero.y - 4, self.a, self.b)
     self:setImage(self.currentAnimation:image())
 end
 
@@ -253,11 +341,6 @@ function AimTarget:moveTo(x, y, a, b)
         b = 1
     end
     AimTarget.super.moveTo(self, x + a, y - b)
-end
-
-class('Bullet').extends(gfx.sprite)
-function Bullet:init(x,y)
-
 end
 
 class('Hook').extends(gfx.sprite)
