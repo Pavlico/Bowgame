@@ -15,6 +15,7 @@ import "upgrades/supporter/callDown"
 import "upgrades/supporter/heavensGrace"
 import "upgrades/supporter/willowWisp"
 import "upgrades/abilities/aeonShield"
+import "upgrades/abilities/bulletStorm"
 import "upgrades/tower/sentry"
 import "upgrades/tower/repairTeam"
 import "upgrades/tower/vanguard"
@@ -22,7 +23,7 @@ import "upgrades/tower/vanguard"
 local gfx = playdate.graphics
 local pd = playdate
 
-class('Upgrade').extends(gfx.sprite)
+class('Upgrade').extends()
 function Upgrade:init()
     self.id = nil
     self.upgradeType = nil
@@ -40,14 +41,15 @@ class('Upgrades').extends()
 function Upgrades:init()
     self.all = {
         AeonShield(false, 1),
+        BulletStorm(false, 1),
         MeduzaArrows(false, 1),
         CallDown(false, 1),
-        HeavensGrace(false, 1),
         WillowWisp(false, 1),
         -- RepairTeam(false, 1),
         -- Vanguard(false, 1),
         -- Sentry(false, 1)
     }
+
     self.counter = 4
     self.list = {}
     self.currentMenu = {}

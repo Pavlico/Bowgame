@@ -67,7 +67,6 @@ end
 function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        print(self.canBeDamaged)
         if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true and self.health > 0 then
             overlappingSprites[i]:removeOnHit()            
             self.health = self.health - 1
@@ -75,7 +74,7 @@ function DefaultEnemy:manageDamage()
                 self.readyToFire = false
                 self.currentAnimation = self.deathAnimation
                 self.currentAnimation.frame = self.currentAnimation.startFrame
-                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue * GAME_OBJECT.scoreCombo
+                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue * GAME_OBJECT.streakValue
                 if GAME_OBJECT ~= nil then
                     GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
                 end
