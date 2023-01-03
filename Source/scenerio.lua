@@ -2,25 +2,16 @@ local gfx = playdate.graphics
 local pd = playdate
 
 function initBg()
-    gfx.sprite.setBackgroundDrawingCallback(
-        function( x, y, width, height )
-            backgroundImage:draw( 0, 0 )
-        end
-    )
-
-end
-function playdate.graphics.sprite.setBackgroundDrawingCallback(drawCallback)
-        local bgsprite = gfx.sprite.new()
-        bgsprite:setSize(playdate.display.getSize())
-        backgroundImage = gfx.image.new("images/background/background")
-        bgsprite:setCenter(0, 0)
-        bgsprite:setImage(backgroundImage)
-        bgsprite:moveTo(0, 0)
-        bgsprite:setZIndex(-32768)
-        local offsetX, offsetY  = gfx.getDrawOffset()
-        backgroundImage:draw(offsetX, offsetY)
-        bgsprite:add()
-        return bgsprite
+    local bgsprite = gfx.sprite.new()
+    bgsprite:setSize(playdate.display.getSize())
+    local backgroundImage = gfx.image.new("images/background/background")
+    bgsprite:setCenter(0, 0)
+    bgsprite:setImage(backgroundImage)
+    bgsprite:moveTo(0, 0)
+    bgsprite:setZIndex(-32768)
+    local offsetX, offsetY  = gfx.getDrawOffset()
+    backgroundImage:draw(offsetX, offsetY)
+    bgsprite:add()
 end
 
 class('Tower').extends(gfx.sprite)

@@ -15,7 +15,7 @@ function TopPanel:init(Game)
     self.currentArrow = 0
     self.currentLvl = 0
     self.currentScore = nil
-    self.currentCombo = nil
+    self.currentStreak = nil
     self.firstRun = true
     self.arrowImg = gfx.image.new("images/ui/arrow.png")
     self.arrowSprite = gfx.sprite.new(self.arrowImg)
@@ -89,9 +89,9 @@ function TopPanel:update()
         self.currentScore = self.game.score
         self:score(self.currentScore)  
     end
-    if self.game.scoreCombo ~= self.currentCombo then
-        self.currentCombo = self.game.scoreCombo
-        self:combo(self.currentCombo)
+    if self.game.streakValue ~= self.currentStreak then
+        self.currentStreak = self.game.streakValue
+        self:combo(self.currentStreak)
     end
 end
 --- Print lvl, do arrow quiver limit, show bonuses, sila zeby nie mozna bylo naparzac na jana

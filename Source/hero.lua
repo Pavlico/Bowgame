@@ -43,6 +43,7 @@ function Hero:init()
     self.quiverCurrent = self.quiverSize
     self.quiverReplenishTimeUpgrade = 0
     self.quiverReplenishTime = 3000
+    self.inAbility = false
     local function quiverRefill()
         if self.quiverSize > self.quiverCurrent then
             self.quiverCurrent = self.quiverCurrent + 1
@@ -51,6 +52,7 @@ function Hero:init()
     self.upgrades = {}
     self.quiverTimer = playdate.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime, self.quiverReplenishTime, quiverRefill)
     Hero:resetAnimations()
+    self:setZIndex(100)
     self:add()
 end
 
@@ -72,15 +74,24 @@ function Hero:update()
             end
             self.load = false
             self.charge = false
-            self.arrowSprite.currentY = self.position
+            -- self.arrowSprite.currentY = self.position
         end
         
+    end
+    if self.arrowSprite ~= nil then
+        self.arrowSprite.currentY = self.position
     end
     self:manageActions()
     if self.canMove == true then
         self:moveHero()
     end
-    self:setImage(self.currentAnimation:image())
+    if self.currentAnimation ~= nil then
+        self:setImage(self.currentAnimation:image())
+    end
+    if self.inAbility == true then
+        self.positionX = self.x
+        self.position = self.y
+    end
     self:moveTo(self.positionX, self.position)
 end
 
@@ -116,16 +127,14 @@ function Hero:moveHero()
 end
 
 function Hero:manageActions()
-    if self.load == false and self.charge == false and self.release == false then
+    if self.load == false and self.charge == false and self.release == false and self.inAbility == false then
         self.currentAnimation = standAnimator
     end
     if self.load == true then
         self:loadArrow()
-        print("load")
     end
     if self.charge == true then
         self:powerUpArrow()
-        print("charge")
     end
     if self.release == true then
         self:releaseArrow()

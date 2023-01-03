@@ -6,7 +6,7 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
-import "enemies/fly"
+import "upgrades/abilities/bulletStorm"
 import "enemies/buzzin"
 import "screen"
 import "game"
@@ -47,6 +47,10 @@ function pd.update()
         UpgradeMenuGrid()
         GAME_OBJECT:startLvl()
       end
+    end
+    if pd.buttonJustPressed(pd.kButtonUp) then
+      local storm = BulletStorm(false, 1)
+      storm:apply()
     end
   end
 end

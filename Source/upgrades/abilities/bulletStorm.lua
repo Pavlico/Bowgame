@@ -6,6 +6,49 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+
+local gfx = playdate.graphics
+local pd = playdate
+
+local jumpTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/jump")
+local jumpAnimation = gfx.animation.loop.new(75, jumpTable)
+local jumpBackTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/jumpBack")
+local jumpBackAnimation = gfx.animation.loop.new(75, jumpBackTable)
+local fireHookTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/hookFire")
+local fireHookAnimation = gfx.animation.loop.new(75, fireHookTable)
+local loadedHookTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/loadedCanHook")
+local loadedHookAnimation = gfx.animation.loop.new(500, loadedHookTable)
+local loadedCantHookTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/loadedCantHook")
+local loadedCantHookAnimation = gfx.animation.loop.new(500, loadedCantHookTable)
+local aimTargetTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/aimTargetCountdown")
+local aimTargetAnimation = gfx.animation.loop.new(100, aimTargetTable)
+local circleTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/crankCircle")
+local circleAnimation = gfx.animation.loop.new(500, circleTable)
+local indicatorTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/crankIndicator")
+local indicatorAnimation = gfx.animation.loop.new(500, indicatorTable)
+local gunTable, result = gfx.imagetable.new("images/upgrades/bulletStorm/gun")
+jumpAnimation.shouldLoop = false
+jumpBackAnimation.shouldLoop = false
+fireHookAnimation.shouldLoop = false
+
+local crankAimTable = {}
+crankAimTable[5] = 15
+crankAimTable[10] = 14
+crankAimTable[15] = 13
+crankAimTable[20] = 12
+crankAimTable[25] = 11
+crankAimTable[30] = 10
+crankAimTable[35] = 9
+crankAimTable[40] = 1
+crankAimTable[45] = 2
+crankAimTable[50] = 4
+crankAimTable[55] = 5
+crankAimTable[60] = 6
+crankAimTable[65] = 7
+crankAimTable[70] = 8
+local bulletStormAbility = nil
+local hookShooter = nil
+local shootTreshold = 100
 class('BulletStorm').extends(Upgrade)
 function BulletStorm:init(active, lvl)
     self.id = "bs"
@@ -19,32 +62,344 @@ function BulletStorm:init(active, lvl)
     self.descriptionLvlThree = "Fire 6 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/bulletStorm/bulletStorm.png"
+    self.modifiers = {3,5,7}
+    self.defaultCooldown = 25
+    self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 
 function BulletStorm:apply()
-    if existingButtonSprite ~= nil then
-        existingButtonSprite:remove()
+    if bulletStormAbility ~= nil then
+        bulletStormAbility:remove()
+    end
+    if hookShooter ~= nil then
+        hookShooter:remove()
+    end
+    bulletStormAbility = BulletStormAbility(self.modifiers[self.lvl], self.cooldown)
+    hookShooter = HookShooter(GAME_OBJECT.hero.y)
+end
+
+class('BulletStormAbility').extends(gfx.sprite)
+function BulletStormAbility:init(modifier, cooldown)
+    BulletStormAbility.super.init(self)
+    self.modifier = modifier
+    self.activated = false
+    self.cooldown = cooldown
+    self.jumpStarted = false
+    self.jumpTime = 1900
+    self.jumpDelay = 400
+    self.jumpBackTime = 700
+    self.jumpBackDelay = 1000
+    self.shootingTime = modifier * 3000
+    self.handGunAdded = false
+    self.timeBeforeBack = self.jumpTime + self.jumpDelay + self.shootingTime
+    self.jumpTimeSum = self.timeBeforeBack + self.jumpBackTime + self.jumpBackDelay
+    self.handGunObject = HandGun(self.x, self.y)
+    self.aimObject = AimTarget(self.timeBeforeBack)
+    self.gunlessImg = gfx.image.new("images/upgrades/bulletStorm/withoutGun.png")
+    self.crankCircleObject = CrankCircle()
+    self.crankIndicatorObject = CrankIndicator()
+    self:add()
+end
+
+function BulletStormAbility:update()
+    BulletStormAbility.super.update(self)
+    if pd.buttonJustPressed(pd.kButtonDown) and self.jumpStarted == false and hookShooter.y > shootTreshold then
+        self.jumpStarted = true
+        local heroY = GAME_OBJECT.hero.y
+        hookShooter:changeAnimation()
+        Hook(heroY)
+        self:stopNormalControls()
+        self:startJump()
+        self:setHeroAnimator(heroY)
     end
 end
 
-function BulletStorm:stopCrankNormalUsage()
+function BulletStormAbility:stopNormalControls()
     GAME_OBJECT:stopCrankMovement()
     GAME_OBJECT:stopHeroArrowShoot()
 end
 
-function BulletStorm:fire()
-
+function BulletStormAbility:startNormalControls()
+    GAME_OBJECT:startCrankMovement()
+    GAME_OBJECT:startHeroArrowShoot()
 end
 
-function BulletStorm:changeHeroPosture()
-
+function BulletStormAbility:setHeroAnimator(y)
+    local arcEndMod = 0
+    local jumpAnimator = gfx.animator.new(self.jumpTime, pd.geometry.arc.new(70, y, 40, 270, 95, true), pd.easingFunctions.outQuint, self.jumpDelay)
+    GAME_OBJECT.hero:setAnimator(jumpAnimator)
+    function jumpBack()
+        self.handGunObject:setVisible(false)
+        self.aimObject:setVisible(false)
+        self.crankIndicatorObject:setVisible(false)
+        self.crankCircleObject:setVisible(false)
+        self.crankIndicatorObject.active = false
+        self:startJumpBack()
+        local jumpBackAnimator = gfx.animator.new(self.jumpBackTime, pd.geometry.arc.new(70, y, 40, 95, 270, false), pd.easingFunctions.linear, self.jumpBackDelay)
+        GAME_OBJECT.hero:setAnimator(jumpBackAnimator)
+    end
+    function startNormalControls()
+        self:startNormalControls()
+        GAME_OBJECT.hero.inAbility = false
+    end
+    function startShooting()
+        self.aimObject:setVisible(true)
+        self.aimObject.currentAnimation.frame = 1
+        self.aimObject:moveTo(self.aimObject.x, self.aimObject.y, self.aimObject.a, self.aimObject.b)
+        self.crankCircleObject:setVisible(true)
+        self.crankCircleObject:moveTo(GAME_OBJECT.hero.x, GAME_OBJECT.hero.y - 5)
+        self.handGunObject:setVisible(true)
+        self.handGunObject:moveTo(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 3)
+        self.crankIndicatorObject.active = true
+        self.crankIndicatorObject:setVisible(true)
+        GAME_OBJECT.hero:setImage(self.gunlessImg)
+        GAME_OBJECT.hero.currentAnimation = nil
+    end
+    pd.timer.new(self.jumpTime + self.jumpDelay, startShooting)
+    pd.timer.new(self.timeBeforeBack, jumpBack)
+    pd.timer.new(self.jumpTimeSum, startNormalControls)
 end
 
-function BulletStorm:aim()
+function BulletStormAbility:startJump()
+    jumpAnimation.frame = jumpAnimation.startFrame
+    GAME_OBJECT.hero.currentAnimation = jumpAnimation
+    GAME_OBJECT.hero.inAbility = true
+end
+
+function BulletStormAbility:startJumpBack()
+    jumpBackAnimation.frame = jumpBackAnimation.startFrame
+    GAME_OBJECT.hero.currentAnimation = jumpBackAnimation
+end
+
+function BulletStormAbility:aim()
     
+end
+
+class('HandGun').extends(gfx.sprite)
+function HandGun:init()
+    HandGun.super.init(self)
+    self.img = gunTable:getImage(1)
+    self:setImage(self.img)
+    self:setVisible(false)
+    self.aiming = false
+    self:setZIndex(90)
+    self:add()
+end
+
+function HandGun:getImageNum(crankPos)
+    -- 2 to 8 down by 5 down, 9 15 up by 5
+    if crankPos <= 55 or crankPos >= 270 then
+        return 15
+    end
+    if crankPos > 120 then
+        return 8
+    end
+    crankPos = crankPos - 50
+    angle = math.floor(crankPos / 5) * 5
+    return crankAimTable[angle]
+end
+
+function HandGun:moveHand()
+    imgNum = self:getImageNum(crankPos)
+    self:setImage(gunTable:getImage(imgNum))
+end
+
+function HandGun:update()
+    HandGun.super.update(self)
+    if self:isVisible() then
+        crankPos = pd.getCrankPosition()
+        self:moveHand(crankPos)
+    end
+end
+
+class('AimTarget').extends(gfx.sprite)
+function AimTarget:init(time)
+    AimTarget.super.init(self)
+    self.img = gfx.image.new("images/upgrades/bulletStorm/aimTarget.png")
+    self:setImage(self.img)
+    self.distance = 70
+    self:setVisible(false)
+    self.currentAnimation = aimTargetAnimation
+    self:add()
+
+end
+
+function AimTarget:update()
+    AimTarget.super.update(self)
+    local crankPosition = pd.getCrankPosition()
+    if crankPosition > 55 and crankPosition < 120 then
+        local crankRad = math.rad(crankPosition)
+        self.a = math.sin(crankRad) * self.distance 
+        self.b = math.cos(crankRad) * self.distance
+        self:moveTo(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 4, self.a, self.b)
+    else
+        if crankPosition < 55 or crankPosition >= 270 then
+            crankPosition = 50
+        end
+        if crankPosition > 120 and crankPosition < 270 then
+            crankPosition = 120
+        end
+        local crankRad = math.rad(crankPosition)
+        self.a = math.sin(crankRad) * self.distance 
+        self.b = math.cos(crankRad) * self.distance
+        self:moveTo(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 4, self.a, self.b)
+    end
+    self:setImage(self.currentAnimation:image())
+end
+
+function AimTarget:moveTo(x, y, a, b)
+    if a == nil then
+        a = 1
+        b = 1
+    end
+    AimTarget.super.moveTo(self, x + a, y - b)
 end
 
 class('Bullet').extends(gfx.sprite)
 function Bullet:init(x,y)
 
+end
+
+class('Hook').extends(gfx.sprite)
+function Hook:init(y)
+    Hook.super.init(self)
+    local hookImg = gfx.image.new("images/upgrades/bulletStorm/hook.png")
+    local hookAnimator = gfx.animator.new(275, pd.geometry.lineSegment.new(49, y-28, 135, y-28))
+    self.animator = hookAnimator
+    self.landedImg = gfx.image.new("images/upgrades/bulletStorm/hookLanded.png")
+    self:setImage(hookImg)
+    self:setAnimator(hookAnimator)
+    self.fadeOut = false
+    self.fadedAlpha = 1
+    self:add()
+    Rope(y)
+    function removeBullet()
+        self:remove()
+    end
+    function fadeOutBullet()
+        self.fadeOut = true
+    end
+    pd.timer.new(bulletStormAbility.jumpTimeSum + 2000, removeBullet)
+    pd.timer.new(bulletStormAbility.jumpTimeSum + 1800, fadeOutBullet)
+end
+
+function Hook:update()
+    Hook.super.update(self)
+    if self.animator:progress() == 1 then
+        self:setImage(self.landedImg)
+    end
+    if self.fadeOut == true then
+        local image = self:getImage():fadedImage(self.fadedAlpha, 1)
+        self:setImage(image)
+        if self.fadedAlpha >= 0 then
+            self.fadedAlpha = self.fadedAlpha - 0.1
+        end
+    end
+end
+
+class('HookShooter').extends(gfx.sprite)
+function HookShooter:init(y)
+    HookShooter.super.init(self)
+    self.loadedHook = gfx.image.new("images/upgrades/bulletStorm/loadedHook.png")
+    self.emptyHook = gfx.image.new("images/upgrades/bulletStorm/emptyHook.png")
+    self.loadedHookAnimation = loadedHookAnimation
+    self.fireHookAnimation = fireHookAnimation
+    self.loadedCantHookAnimation = loadedCantHookAnimation
+    self.currentAnimation = self.loadedHookAnimation
+    self.x = 100
+    self.empty = false
+    self:add()
+end
+
+function HookShooter:update()
+    HookShooter.super.update(self)
+    if self.y > shootTreshold then
+        self:setImage(self.currentAnimation:image())
+    else
+        self:setImage(self.loadedCantHookAnimation:image())
+    end
+    if self.empty == true then
+        self:setImage(self.emptyHook)
+    end
+    self:moveTo(53, GAME_OBJECT.ladder.y - 20)
+end
+
+function HookShooter:changeAnimation()
+    function setEmpty()
+        self.empty = true
+    end
+    pd.timer.new(1500, setEmpty)
+    self.fireHookAnimation.frame = self.fireHookAnimation.startFrame
+    self.currentAnimation = self.fireHookAnimation
+end
+
+class("Rope").extends(gfx.sprite)
+function Rope:init(y)
+    Rope.super.init(self)
+    self.yStartRope = y - 30
+    self:setBounds(0, 0, 150, 380)
+    self.setAlwaysRedraw(true)
+    function removeRope()
+        self.setAlwaysRedraw(false)
+        self:remove()
+    end
+    pd.timer.new(bulletStormAbility.jumpTimeSum + 200, removeRope)
+    self:add()
+end
+
+function Rope:draw()
+    gfx.setLineCapStyle(gfx.kLineCapStyleRound)
+    gfx.setLineWidth(1)
+    gfx.setColor(gfx.kColorXOR)
+    local yHand = GAME_OBJECT.hero.y - 10 
+    local heroX = GAME_OBJECT.hero.x - 10
+    if yHand < self.yStartRope  or heroX < 50 then
+        gfx.drawLine(49, self.yStartRope  , 130, self.yStartRope)
+    else
+        gfx.drawLine(49, self.yStartRope , heroX + 5, yHand - 7 )
+        gfx.drawLine(heroX + 5, yHand - 7 , 130, self.yStartRope)
+    end
+end
+
+class("CrankCircle").extends(gfx.sprite)
+function CrankCircle:init(y)
+    CrankCircle.super.init(self)
+    self.img = gfx.image.new("images/upgrades/bulletStorm/crankCircleEmpty")
+    self:setImage(self.img)
+    self.currentAnimation = circleAnimation
+    self:setVisible(false)
+    self:add()
+end
+function CrankCircle:update()
+    CrankCircle.super.update(self)
+    local crankPosition = pd.getCrankPosition()
+    if crankPosition < 45 or crankPosition > 130 then
+        self:setImage(self.currentAnimation:image())
+    else 
+        self:setImage(self.img)
+    end
+end
+class("CrankIndicator").extends(gfx.sprite)
+function CrankIndicator:init(y)
+    CrankIndicator.super.init(self)
+    self.img = gfx.image.new("images/upgrades/bulletStorm/crankIndicator")
+    self.active = false
+    self.currentAnimation = indicatorAnimation
+    self:setVisible(false)
+    self:add()
+end
+
+function CrankIndicator:update()
+    CrankIndicator.super.update(self)
+    local crankPosition = pd.getCrankPosition()
+    if crankPosition < 45 and self.active == true or crankPosition > 130 and self.active == true then
+        self:setImage(self.currentAnimation:image())
+        self:setVisible(true)
+        local crankRad = math.rad(crankPosition)
+        local a = math.sin(crankRad) * 30
+        local b = math.cos(crankRad) * 30
+        self:moveTo(GAME_OBJECT.hero.x + a, GAME_OBJECT.hero.y - 5 - b)
+    elseif self.active == true then
+        self:setVisible(false)
+    end
 end

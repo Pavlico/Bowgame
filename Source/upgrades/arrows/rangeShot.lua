@@ -16,7 +16,7 @@ function RangeShot:init(active, lvl)
     self.name = "Range Shot"
     self.descriptionLvlOne = "Deal 1 additional damage when target is 500 range away"
     self.descriptionLvlTwo = "Deal 2 additional damage when target is 500 range away"
-    self.descriptionLvlThree = "Deal 3 additional damage when target is 400 range away"
+    self.descriptionLvlThree = "Deal 3 additional damage when target is 400 range away, wont lose streak when arrows fall more then 400 range"
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/rainofarrows"
 end

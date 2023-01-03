@@ -103,7 +103,6 @@ function Arrow:update()
     end
     self:manageImages()
     -- self:removeOnHit()
-    -- printTable(self:checkCollisions(self.x, self.y), self.x, self.y)
     self:removeWhenStop()
 end
 

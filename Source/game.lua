@@ -63,7 +63,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.pause = false
   self.upgradeMenuActive = false
   self.lastLvl = 20
-  self.scoreCombo = 1
+  self.streakValue = 1
   self:startLvl()
 end
 
@@ -73,7 +73,6 @@ function Game:startLvl()
     self.pause = false
     self.upgradeMenuActive = false
     self.lvlSpawnTime = self.lvlSpawnTime + self.lvlTimeAddition
-    printTable(self.upgrades:getActiveList())
     self:spawnEnemies()
 end
 
@@ -84,16 +83,16 @@ function Game:endLvl()
 end
 
 function Game:updateCombo()
-  if self.scoreCombo < 7 then
-    self.scoreCombo = self.scoreCombo + 1
+  if self.streakValue < 7 then
+    self.streakValue = self.streakValue + 1
   end
-  if self.scoreCombo == 7 then
-    self.scoreCombo = 10
+  if self.streakValue == 7 then
+    self.streakValue = 10
   end
 end
 
 function Game:endCombo()
-    self.scoreCombo = 1
+    self.streakValue = 1
 end
 
 function Game:spawnEnemies()
@@ -101,18 +100,18 @@ function Game:spawnEnemies()
       self:generateEnemies(Fly, self.flyCount)
       self.flyCount = self.flyCount + math.random(0,1)
   end
-  -- if 0 < self.currentLvl then
-  --     self:generateEnemies(Buzzin, self.buzzinCount)
-  --     if math.random(0,1) == 1 then
-  --       self.buzzinCount = self.buzzinCount + 1
-  --     end
-  -- end
-  -- if 0 < self.currentLvl then
-  --   self:generateEnemies(Hopper, self.hopperCount)
-  --   if math.random(0,2) == 1 then
-  --     self.hopperCount = self.hopperCount + 1
-  --   end
-  -- end
+  if 0 < self.currentLvl then
+      self:generateEnemies(Buzzin, self.buzzinCount)
+      if math.random(0,1) == 1 then
+        self.buzzinCount = self.buzzinCount + 1
+      end
+  end
+  if 0 < self.currentLvl then
+    self:generateEnemies(Hopper, self.hopperCount)
+    if math.random(0,2) == 1 then
+      self.hopperCount = self.hopperCount + 1
+    end
+  end
   -- if 5 < self.currentLvl then
   --   self:generateEnemies(Metalhead, self.metalHeadCount)
   --   if self.currentLvl%2 == 0 then
