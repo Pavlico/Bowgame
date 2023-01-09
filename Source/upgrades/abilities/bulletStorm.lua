@@ -297,7 +297,6 @@ function BulletLine:draw()
     gfx.setLineWidth(self.lineThickness)
     gfx.setColor(gfx.kColorWhite)
     gfx.drawLine(self.sX, self.sY, self.x, self.y)
-    -- end
 end
 
 function Bullet:removeOnHit()
