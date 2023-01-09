@@ -14,6 +14,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     DefaultEnemy.super.init(self)
     self:setGroups(COLLISION_GROUPS.enemies)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
+    self:setTag(2)
     self:add()
     self.xSpeed = speed/10
     self.ySpeed = self.xSpeed*2.5
@@ -67,7 +68,7 @@ end
 function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        if overlappingSprites[i].className == ARROW_CLASS and self.canBeDamaged == true and self.health > 0 then
+        if overlappingSprites[i]:getTag() == 1 and self.canBeDamaged == true and self.health > 0 then
             overlappingSprites[i]:removeOnHit()            
             self.health = self.health - 1
             if self.health <= 0 then
