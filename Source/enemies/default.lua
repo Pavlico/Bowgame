@@ -68,8 +68,9 @@ end
 function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        if overlappingSprites[i]:getTag() == 1 and self.canBeDamaged == true and self.health > 0 then
-            overlappingSprites[i]:removeOnHit()            
+        if overlappingSprites[i]:getTag() == 1 and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
+            overlappingSprites[i]:removeOnHit()
+            overlappingSprites[i].hit = true
             self.health = self.health - 1
             if self.health <= 0 then
                 self.readyToFire = false

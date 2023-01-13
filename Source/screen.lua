@@ -35,9 +35,9 @@ function screen.manageOffset()
 function screen.moveCamera(offsetX, offsetY)
     offsetX, offsetY  = gfx.getDrawOffset()
     offsetX = offsetX + offsetIncrement
-        if offsetX < -300 or offsetX > 0 then
-          return false, offsetX, offsetY
-        end
+    if offsetX < -300 or offsetX > 0 then
+      return false, offsetX, offsetY
+    end
     gfx.setDrawOffset(offsetX,offsetY)
     gfx.sprite.redrawBackground()
     return true, offsetX, offsetY

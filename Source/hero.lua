@@ -32,6 +32,7 @@ function Hero:init()
     self.maxDown = 365
     self.positionX = 30
     self.currentAnimation = standAnimator
+    self.standAnimation = standAnimator
     self.readyToShoot = true
     self.maxSpeedUpgrade = 0
     self.maxSpeed = 5

@@ -40,11 +40,12 @@ end
 class('Upgrades').extends()
 function Upgrades:init()
     self.all = {
-        AeonShield(false, 1),
+        RazorWisp(false, 1),
         BulletStorm(false, 1),
+        AeonShield(false, 1),
         MeduzaArrows(false, 1),
         CallDown(false, 1),
-        WillowWisp(false, 1),
+        
         -- RepairTeam(false, 1),
         -- Vanguard(false, 1),
         -- Sentry(false, 1)

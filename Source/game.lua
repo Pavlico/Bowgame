@@ -216,3 +216,15 @@ end
 function Game:stopHeroArrowShoot()
   self.hero.canShoot = false
 end
+
+function Game:stopNormalControls()
+  self:stopCrankMovement()
+  self:stopHeroArrowShoot()
+  self.hero.inAbility = true
+end
+
+function Game:startNormalControls()
+  self:startCrankMovement()
+  self:startHeroArrowShoot()
+  self.hero.inAbility = false
+end

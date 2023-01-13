@@ -44,6 +44,7 @@ function Ladder:init()
     self.positionX = 30
     self.crank = 0
     self.hit = false
+    self.inAbility = false
     self:setZIndex(-10)
     
 end
@@ -53,7 +54,9 @@ function Ladder:update()
         self:moveLadder()
     end
     self:moveTo(self.positionX, self.position)
-    self:moveCamera()
+    if GAME_OBJECT.hero.inAbility == false then
+        self:moveCamera()
+    end
     self:onHit()
 
 end
