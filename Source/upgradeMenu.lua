@@ -50,10 +50,11 @@ class('UpgradeMenuGrid').extends(gfx.sprite)
 function UpgradeMenuGrid:init()
     self:setCenter(0,0)
     self:moveTo(10,10)
-    self:setZIndex(200)
+    self:setZIndex(2000)
     self:setIgnoresDrawOffset(true)
     self:setVisible(false)
     function showDelay()
+        GAME_OBJECT:stopNormalControls()
         self:setVisible(true)
         gridview.needsDisplay = true
     end
@@ -78,6 +79,7 @@ function UpgradeMenuGrid:update()
         GAME_OBJECT.upgrades:updateActiveList(currentUpgrade)
         GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
         GAME_OBJECT.upgrades:setRandomUpgrades()
+        GAME_OBJECT:startNormalControls()
         self:remove()
     end
     if gridview.needsDisplay then

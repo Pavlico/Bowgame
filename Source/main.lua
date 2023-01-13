@@ -6,7 +6,8 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
-import "upgrades/abilities/bulletStorm"
+import "upgrades/abilities/razorWisp"
+import "upgrades/abilities/crescentBeams"
 import "enemies/buzzin"
 import "screen"
 import "game"
@@ -49,8 +50,8 @@ function pd.update()
       end
     end
     if pd.buttonJustPressed(pd.kButtonUp) then
-      local storm = BulletStorm(false, 1)
-      storm:apply()
+      local razr = CrescentBeams(true, 1)
+      razr:apply()
     end
   end
 end

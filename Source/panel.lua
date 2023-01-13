@@ -21,6 +21,8 @@ function TopPanel:init(Game)
     self.arrowSprite = gfx.sprite.new(self.arrowImg)
     self.maxArrowNum = 6
     self.arrowList = {}
+    self:setZIndex(1000)
+    self.arrowSprite:setZIndex(1001)
     self:setIgnoresDrawOffset(true)
     self:add()
     self:maxArrows(6)

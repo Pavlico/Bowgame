@@ -35,5 +35,4 @@ function Fly:init(speed, y, pattern, health, attackSpeed, attackReload)
 end
 function Fly:update()
     Fly.super.update(self)
-    
 end
