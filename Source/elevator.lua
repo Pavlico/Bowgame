@@ -104,21 +104,24 @@ end
 class('Line').extends(gfx.sprite)
 function Line:init()
     Line.super.init(self)
-    local lineImage = gfx.image.new("images/buildings/blankline.png")
-    self:setImage(lineImage)
-    self:moveTo(30, 200)
+    self:setBounds(0,0,40,370)
+
+    self:moveTo(49, 200)
     self:setZIndex(-100)
     self.positionY = nil
     self:add()
 end
 
-function Line:update()
+function Line:draw()
     gfx.setColor(gfx.kColorWhite)
-    gfx.pushContext(self:getImage())
-        gfx.drawLine(0, 0, 0, self.positionY)
-    gfx.popContext()
-    gfx.pushContext(self:getImage())
-    gfx.setColor(gfx.kColorBlack)
-        gfx.drawLine(0, 350, 0, self.positionY)
-    gfx.popContext()
+    gfx.setLineWidth(1)
+    -- gfx.pushContext(self:getImage())
+    if self.positionY ~= nil then
+    gfx.drawLine(0, 0, 0, self.positionY)
+    end
+    -- gfx.popContext()
+    -- gfx.pushContext(self:getImage())
+    -- gfx.setColor(gfx.kColorBlack)
+    --     gfx.drawLine(0, 350, 0, self.positionY)
+    -- gfx.popContext()
 end

@@ -21,7 +21,8 @@ local starTable, result = gfx.imagetable.new("images/upgrades/crescentBeams/star
 local starAnimation = gfx.animation.loop.new(100, starTable)
 local checkTable, result = gfx.imagetable.new("images/upgrades/crescentBeams/check")
 local checkAnimation = gfx.animation.loop.new(100, checkTable)
-
+local beamExplosionFullTable, result = gfx.imagetable.new("images/upgrades/crescentBeams/beamExplosionFull")
+local beamExplosionFullAnimation = gfx.animation.loop.new(75, beamExplosionFullTable)
 castAnimation.shouldLoop = false
 
 class('CrescentBeams').extends(Upgrade)
@@ -34,11 +35,11 @@ function CrescentBeams:init(active, lvl)
     self.name = "Eclipse Beams"
     self.descriptionLvlOne = "Invoke 2 beams from sky, that deal 1 damage. Activates with UP button."
     self.descriptionLvlTwo = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlThree = "Invoke 4 beams from sky, that deal 1 damage. Activates with UP button."
+    self.descriptionLvlThree = "Invoke 5 beams from sky, that deal 1 damage. Activates with UP button."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/starFall"
     self.ability = nil
-    self.modifiers = {2,3,5}
+    self.modifiers = {3,4,6}
     self.defaultCooldown = 10 * 1000
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
@@ -47,17 +48,21 @@ function CrescentBeams:apply()
     if self.ability == nil then
         self.ability = CrescentBeamsAbility()
     end
+    self.ability.checks = self.modifiers[self.lvl] 
     self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 
 class("CrescentBeamsAbility").extends(gfx.sprite)
 function CrescentBeamsAbility:init()
     CrescentBeamsAbility.super.init(self)
-    self.currentAnimation = moonAnimation
+    self.currentAnimation = crescentAnimation
+    self.idleAnimation = moonAnimation
     self.crescentAnimation = crescentAnimation
     self.crescentFrame = 13
     self.cdTime = cdTime
     self.cd = true
+    self.checks = 3
+    self.currentCheck = 0
     self.maxXRotation = 350
     self.xRotation = 101
     self.xRotationAddition = 0.3
@@ -67,8 +72,12 @@ function CrescentBeamsAbility:init()
     self.zeroYValue = 30
     self.maxYRotation = 33
     self.channelingStarted = false
-    self.castTimer = 1700
+    self.castTime = 1700
+    self.checkTime = 1500
     self.moonCheckObject = nil
+    self.success = 0
+    self.area = 140
+    self.fullTime = self.castTime + self.checks * self.checkTime 
     self:setImage(self.currentAnimation:image())
     self:moveTo(300,90)
     self:add()
@@ -100,65 +109,54 @@ function CrescentBeamsAbility:readyMovement()
     end
     self:moveTo(self.xRotation, 10 + self.yRotation)
 end
-class("MoonCheck").extends(gfx.sprite)
-function MoonCheck:init(y)
-    local randomPosition = math.random(0,360)
-    local positionRad = math.rad(randomPosition)
-    local a = math.sin(positionRad) * 60
-    local b = math.cos(positionRad) * 60
-    self:moveTo(200 + a, -y + 130 - b)
-    self:setZIndex(401)
-    self:setImage(gfx.image.new("images/upgrades/crescentBeams/moonIndicator.png"))
-    self:add()
-end
 
-function MoonCheck:update()
-    MoonCheck.super.update(self)
-    local image = self.currentAnimation:image()
-    self:setImage(image)
-end
-function CrescentBeamsAbility:add(y)
-    function checkSuccess()
-        if self.moonCheckObject ~= nil then
-        end
-    end
-    pd.timer.new(1500, checkSuccess)
-    self.moonCheckObject = MoonCheck(y)
-
-end
 
 function CrescentBeamsAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonDown) and self.channelingStarted == false and self.cd == true then
         GAME_OBJECT:stopNormalControls()
-        Star()
+        self.star = Star()
         local x , y = gfx.getDrawOffset()
-        MoonCircle(y)
-        MoonIndicator(y)
-        -- function addChecks(y)
-        --     self:add(y)
-        -- end
-        -- self.timerTests = playdate.timer.keyRepeatTimerWithDelay(1500,1500, addChecks, y)
+        self.moonCircle = MoonCircle(y)
+        self.planet = MoonIndicator(y)
+        function addChecks(y)
+            self:addCheck(y)
+        end
+        function checkWrapper()
+            self.checkTimer = pd.timer.keyRepeatTimerWithDelay(1500,1500, addChecks, y)
+        end
+        pd.timer.new(1000, checkWrapper)
         self:executeAbility()
         self.channelingStarted = true
-        function activate()
+        function enable()
+            self.crescentAnimation.frame = self.crescentAnimation.startFrame
+            self.currentAnimation = self.crescentAnimation
             self.cd = true
             self.isReadyMovement = true
-            self.channelingStarted = false
-            self:setVisible(true)
+            self.success = 0
         end
-        pd.timer.new(self.cdTime, activate)
+        function endAbility()
+            GAME_OBJECT:startNormalControls()
+            GAME_OBJECT.hero.currentAnimation = GAME_OBJECT.hero.standAnimation
+            self.currentCheck = 0
+            self.planet:remove()
+            self.moonCircle:remove()
+            self.star:remove()
+            self.checkTimer:remove()
+            self.currentAnimation = self.idleAnimation
+            self.channelingStarted = false
+        end
+        pd.timer.new(self.cdTime, enable)
+        pd.timer.new(self.fullTime, endAbility)
         self.cd = false
     end
 end
 
 function CrescentBeamsAbility:executeAbility()
-    self.crescentAnimation.frame = self.crescentAnimation.startFrame
-    self.currentAnimation = self.crescentAnimation
     castAnimation.frame = castAnimation.startFrame
     function changeHeroAnimation()
         GAME_OBJECT.hero.currentAnimation = channelAnimation
     end
-    pd.timer.new(self.castTimer, changeHeroAnimation)
+    pd.timer.new(self.castTime, changeHeroAnimation)
     GAME_OBJECT.hero.currentAnimation = castAnimation
 end
 
@@ -186,9 +184,8 @@ function MoonIndicator:init(y)
     MoonIndicator.super.init(self)
     self.currentAnimation = starAnimation
     self.yOffest = -y
-    -- self:moveTo(200, -y + 130)
     self:setZIndex(402)
-    self:setImage(gfx.image.new("images/upgrades/crescentBeams/moonIndicator.png"))
+    self:setImage(gfx.image.new("images/upgrades/crescentBeams/planet.png"))
     self:add()
 end
 
@@ -198,7 +195,6 @@ function MoonIndicator:update()
     local crankRad = math.rad(crankPosition)
     local a = math.sin(crankRad) * 60
     local b = math.cos(crankRad) * 60
-    print(a,self.yOffest)
     self:moveTo(200 + a, self.yOffest + 130 - b)
 end
 
@@ -206,6 +202,7 @@ class("MoonCircle").extends(gfx.sprite)
 function MoonCircle:init(y)
     MoonCircle.super.init(self)
     self:setImage(gfx.image.new("images/upgrades/crescentBeams/moonCircle.png"))
+    self.yOffest = y
     self:moveTo(200,-y + 130)
     self:setZIndex(400)
     self:add()
@@ -213,4 +210,141 @@ end
 
 function MoonCircle:update()
     MoonCircle.super.update(self)
+    self:moveTo(200,-self.yOffest + 130)
+end
+
+class("MoonCheck").extends(gfx.sprite)
+function MoonCheck:init(y, angle)
+    MoonCheck.super.init(self)
+    if angle > 360 then
+        angle = angle - 360
+    end
+    local positionRad = math.rad(angle)
+    local a = math.sin(positionRad) * 53
+    local b = math.cos(positionRad) * 53
+    self:moveTo(200 + a, -y + 130 - b)
+    self:setZIndex(401)
+    self:setImage(gfx.image.new("images/upgrades/crescentBeams/fullmoon.png"))
+    self:add()
+end
+
+function MoonCheck:update()
+    MoonCheck.super.update(self)
+end
+function CrescentBeamsAbility:addCheck(y)
+    function checkSuccess()
+        if self.moonCheckObject ~= nil then
+            if self.moonCheckObject.x - 15 < self.planet.x and 
+            self.moonCheckObject.x + 15 > self.planet.x and
+            self.moonCheckObject.y - 15 < self.planet.y and 
+            self.moonCheckObject.y + 15 > self.planet.y then
+                self.success = self.success + 1
+            end
+            self.moonCheckObject:remove()
+        end
+    end
+    local randomAngle = math.random(0,360)
+    if self.randomAngle ~= nil then
+        randomAngle = self:checkHowClose(randomAngle)
+    end
+    self.currentCheck = self.currentCheck + 1
+    if self.currentCheck > self.checks then
+        local space = self.area / self.success
+        for i=1, self.success do
+            function createBeam(i)
+                Beam(i, space, self.x - self.area)
+            end
+            pd.timer.new(300 * i, createBeam, i)
+        end
+        return
+    end
+    pd.timer.new(1200, checkSuccess)
+    self.randomAngle = randomAngle
+    self.moonCheckObject = MoonCheck(y, randomAngle)
+end
+
+function CrescentBeamsAbility:checkHowClose(randomAngle)
+    absDif = math.abs(randomAngle - self.randomAngle)
+    if absDif > 100 then
+        return randomAngle
+        
+    end
+    absDif = randomAngle + 120
+    return absDif
+end
+
+class("Beam").extends(gfx.sprite)
+function Beam:init(x, space, moonPos)
+    Beam.super.init(self)
+    self:setGroups(COLLISION_GROUPS.arrow)
+    self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
+    self.hit = false
+    self.bang = false
+    self:setTag(1)
+    self:setSize(2,2)
+    self:setCollideRect(-1,-1,2,2)
+    self.randomEnd = math.floor(tonumber(space/2))
+    print(self.randomEnd)
+    self.pos = space + x + math.random(1, self.randomEnd)
+    self.currentAnimation = nil
+    local lineSegment = pd.geometry.lineSegment.new(self.pos, 0, self.pos, 380)
+    local overlappingSprites = gfx.sprite.querySpritesAlongLine(lineSegment)
+    for i = 1, #overlappingSprites do
+        if overlappingSprites[i]:getTag() == 2 and self.bang == false then
+            self.bang = true
+            self:moveTo(overlappingSprites[i].x, overlappingSprites[i].y)
+            BeamLine(self.pos, 0, self.pos, overlappingSprites[i].y, 6)
+        end
+    end
+    if self.bang == false then
+        self:moveTo(self.pos, 380)
+        BeamLine(self.pos, 0, self.pos, 380, 6)
+    end
+    self.currentAnimation = beamExplosionFull
+    self:add()
+end
+
+function Beam:update()
+    Beam.super.update(self)
+    if self.currentAnimation ~= nil then
+        self:setImage(self.currentAnimation:image())
+        if self.explode == false then
+        self.explode = true
+        self.explosionAnimation.frame = self.explosionAnimation.startFrame
+        self.currentAnimation = self.explosionAnimation
+        end
+    end
+end
+function Beam:removeOnHit()
+    local function removeWithDelay()
+        self:remove()
+    end
+    self.hit = true
+    pd.timer.new(5, removeWithDelay)
+end
+
+class('BeamLine').extends(gfx.sprite)
+function BeamLine:init(sX, sY, x, y, thick)
+    BeamLine.super.init(self)
+    self.setAlwaysRedraw(true)
+    self:setBounds(70,0,400,400)
+    self.sX = sX
+    self.sY = sY
+    self.x = x
+    self.y = y
+    self.lineThickness = thick
+    function selfRemove()
+        self.setAlwaysRedraw(false)
+        self:remove()
+    end
+    pd.timer.new(500, selfRemove)
+    self:add()
+end
+
+function BeamLine:draw()
+    self.lineThickness = self.lineThickness - 0.3
+    gfx.setLineCapStyle(gfx.kLineCapStyleButt)
+    gfx.setLineWidth(self.lineThickness)
+    gfx.setColor(gfx.kColorWhite)
+    gfx.drawLine(self.sX, self.sY, self.x, self.y)
 end

@@ -267,7 +267,7 @@ function Bullet:init(x, y)
         if overlappingSprites[i]:getTag() == 2 and self.bang == false then
             self.bang = true
             self:moveTo(overlappingSprites[i].x, overlappingSprites[i].y)
-            BulletLine(self.sX, self.sY, overlappingSprites[i].x, overlappingSprites[i].y)
+            BulletLine(self.sX, self.sY, overlappingSprites[i].x, overlappingSprites[i].y, 5)
         end
     end
     self:add()
@@ -282,14 +282,14 @@ function Bullet:update()
 
 end
 class('BulletLine').extends(gfx.sprite)
-function BulletLine:init(sX, sY, x, y)
+function BulletLine:init(sX, sY, x, y, thick)
     BulletLine.super.init(self)
     self:setBounds(0,0,300,360)
     self.sX = sX
     self.sY = sY
     self.x = x
     self.y = y
-    self.lineThickness = 5
+    self.lineThickness = thick
     function selfRemove()
         self:remove()
     end
