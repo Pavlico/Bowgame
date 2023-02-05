@@ -42,6 +42,7 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.chargeBlinker = nil
     self.charge = 150
     self.buzzinRange = 30
+    self.dmg = 2
     self.xSpeed = 10/speed
     local currentAnimator = self:generateBuzzinMovingPattern()
     self.currentAnimator = currentAnimator

@@ -69,7 +69,6 @@ function BulletStorm:init(active, lvl)
 end
 
 function BulletStorm:apply()
-    print(self.ability)
     if self.ability == nil then
         self.ability = BulletStormAbility()
         self.hookShooter = HookShooter(GAME_OBJECT.hero.y)
@@ -79,8 +78,7 @@ function BulletStorm:apply()
     self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown - math.floor(self.modifiers[self.lvl] * 1.5)
     self.ability.shootingTime = self.ability.shootDelay * self.modifiers[self.lvl] + 400
     self.ability.timeBeforeBack = self.ability.jumpTime + self.ability.jumpDelay + self.ability.shootingTime
-    self.ability.jumpTimeSum = self.ability.timeBeforeBack + self.ability.jumpBackTime + self.ability.jumpBackDelay
-    
+    self.ability.jumpTimeSum = self.ability.timeBeforeBack + self.ability.jumpBackTime + self.ability.jumpBackDelay 
 end
 
 class('BulletStormAbility').extends(gfx.sprite)
@@ -238,9 +236,10 @@ end
 class('Bullet').extends(gfx.sprite)
 function Bullet:init(x, y)
     Bullet.super.init(self)
+    self:setZIndex(100)
     self:setSize(1,1)
     self:setCollideRect(-2.5,-2.5,5,5)
-    self:setTag(1)
+    self:setTag(HERO_PROJECTILE_TAG)
     crankPosition = pd.getCrankPosition()
     if crankPosition < 55 or crankPosition >= 270 then
         crankPosition = 50
@@ -262,21 +261,25 @@ function Bullet:init(x, y)
     self.bang = false
     self.hit = false
     local lineSegment = pd.geometry.lineSegment.new(self.sX, self.sY, self.endX, self.endY)
-    local overlappingSprites = gfx.sprite.querySpritesAlongLine(lineSegment)
-    for i = 1, #overlappingSprites do
-        if overlappingSprites[i]:getTag() == 2 and self.bang == false then
-            self.bang = true
-            self:moveTo(overlappingSprites[i].x, overlappingSprites[i].y)
-            BulletLine(self.sX, self.sY, overlappingSprites[i].x, overlappingSprites[i].y, 5)
+    local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
+    if overlappingInfo ~= {} then
+        for i = 1, #overlappingInfo do
+            if overlappingInfo[i].sprite:getTag() == ENEMY_TAG and self.bang == false then
+                xM, yM = overlappingInfo[i].entryPoint:unpack()
+                self.bang = true
+                self:moveTo(overlappingInfo[i].entryPoint)
+                BulletLine(self.sX, self.sY, xM, yM, 5)
+            end
         end
     end
+    
     self:add()
 end
 
 function Bullet:update()
     Bullet.super.update(self)
     if self.bang == false then
-        BulletLine(self.sX, self.sY, self.endX, self.endY)
+        BulletLine(self.sX, self.sY, self.endX, self.endY, 5)
     end
     self:remove()
 
@@ -284,12 +287,13 @@ end
 class('BulletLine').extends(gfx.sprite)
 function BulletLine:init(sX, sY, x, y, thick)
     BulletLine.super.init(self)
-    self:setBounds(0,0,300,360)
+    self:setBounds(0,0,300,385)
     self.sX = sX
     self.sY = sY
     self.x = x
     self.y = y
     self.lineThickness = thick
+    self:setZIndex(100)
     function selfRemove()
         self:remove()
     end
@@ -298,7 +302,7 @@ function BulletLine:init(sX, sY, x, y, thick)
 end
 
 function BulletLine:draw()
-    self.lineThickness = self.lineThickness -1
+    self.lineThickness = self.lineThickness - 1
     gfx.setLineCapStyle(gfx.kLineCapStyleButt)
     gfx.setLineWidth(self.lineThickness)
     gfx.setColor(gfx.kColorWhite)
@@ -316,6 +320,7 @@ end
 class('AimTarget').extends(gfx.sprite)
 function AimTarget:init(time)
     AimTarget.super.init(self)
+    self:setZIndex(100)
     self.img = gfx.image.new("images/upgrades/bulletStorm/aimTarget.png")
     self:setImage(self.img)
     self.distance = 70
@@ -352,6 +357,7 @@ end
 class('Hook').extends(gfx.sprite)
 function Hook:init()
     Hook.super.init(self)
+    self:setZIndex(100)
     self.hookImg = gfx.image.new("images/upgrades/bulletStorm/hook.png")
     self.landedImg = gfx.image.new("images/upgrades/bulletStorm/hookLanded.png")
     self:setImage(self.hookImg)
@@ -399,6 +405,7 @@ end
 class('HookShooter').extends(gfx.sprite)
 function HookShooter:init(y)
     HookShooter.super.init(self)
+    self:setZIndex(100)
     self.loadedHook = gfx.image.new("images/upgrades/bulletStorm/loadedHook.png")
     self.emptyHook = gfx.image.new("images/upgrades/bulletStorm/emptyHook.png")
     self.loadedHookAnimation = loadedHookAnimation
@@ -442,6 +449,7 @@ end
 class("Rope").extends(gfx.sprite)
 function Rope:init()
     Rope.super.init(self)
+    self:setZIndex(100)
     self.yStartRope = GAME_OBJECT.ladder.y - 19
     self.yEndRope = GAME_OBJECT.hero.y - 28
     self:setBounds(0, 0, 150, 380)
@@ -451,10 +459,10 @@ end
 function Rope:fire()
     self.yStartRope = GAME_OBJECT.ladder.y - 19
     self.yEndRope = GAME_OBJECT.hero.y - 29
-    self.setAlwaysRedraw(true)
+    -- self.setAlwaysRedraw(true)
     self:setVisible(true)
     function hide()
-        self.setAlwaysRedraw(false)
+        -- self.setAlwaysRedraw(false)
         self:setVisible(false)
     end
     pd.timer.new(bulletStormAbility.jumpTimeSum, hide)
@@ -479,6 +487,7 @@ end
 class("CrankCircle").extends(gfx.sprite)
 function CrankCircle:init(y)
     CrankCircle.super.init(self)
+    self:setZIndex(100)
     self.img = gfx.image.new("images/upgrades/bulletStorm/crankCircleEmpty")
     self:setImage(self.img)
     self.currentAnimation = circleAnimation
@@ -497,6 +506,7 @@ end
 class("CrankIndicatorBullet").extends(gfx.sprite)
 function CrankIndicatorBullet:init(y)
     CrankIndicatorBullet.super.init(self)
+    self:setZIndex(100)
     self.img = gfx.image.new("images/upgrades/bulletStorm/crankIndicator")
     self.active = false
     self.currentAnimation = indicatorAnimation

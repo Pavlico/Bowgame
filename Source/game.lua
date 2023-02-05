@@ -20,14 +20,6 @@ import "upgrades/abilities/aeonShield"
 local gfx = playdate.graphics
 local pd = playdate
 
--- monster = Fly(2,330, "arc", 2, 2, 6)
--- monster2 = Fly(3,368, "arc", 2, 2, 3)
--- -- monster = Buzzin(2,200, _, 1,2,4)
--- -- monster = Buzzin(1,250, _, 1,2,4)
--- monster = Buzzin(3,120, _, 1,2,4)
--- monster = Buzzin(3,360, _, 1,2,4)
--- monster2 = Fly(3,269, "line", 2, 2, 6)
-
 class('Game').extends()
 function Game:init(difficulty, lvl, score, spriteCount)
   self.state = "Menu"
@@ -63,11 +55,18 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.pause = false
   self.upgradeMenuActive = false
   self.lastLvl = 20
-  self.streakValue = 1
+  self.streakValue = 0
+  self.currentCoins = 0
+  self.enemiesStop = false
+  self.enemiesDontAttack = false
+  self.gameEnded = false
   self:startLvl()
 end
 
 function Game:startLvl()
+  if self.gameEnded == true then
+    return
+  end
     self.currentLvl = self.currentLvl+1
     self.lvlEnded = false
     self.pause = false
@@ -83,16 +82,13 @@ function Game:endLvl()
 end
 
 function Game:updateCombo()
-  if self.streakValue < 7 then
+  if self.streakValue <= 10 then
     self.streakValue = self.streakValue + 1
-  end
-  if self.streakValue == 7 then
-    self.streakValue = 10
   end
 end
 
 function Game:endCombo()
-    self.streakValue = 1
+    self.streakValue = 0
 end
 
 function Game:spawnEnemies()
@@ -100,12 +96,12 @@ function Game:spawnEnemies()
       self:generateEnemies(Fly, self.flyCount)
       self.flyCount = self.flyCount + math.random(0,1)
   end
-  if 0 < self.currentLvl then
-      self:generateEnemies(Buzzin, self.buzzinCount)
-      if math.random(0,1) == 1 then
-        self.buzzinCount = self.buzzinCount + 1
-      end
-  end
+  -- if 0 < self.currentLvl then
+  --     self:generateEnemies(Buzzin, self.buzzinCount)
+  --     if math.random(0,1) == 1 then
+  --       self.buzzinCount = self.buzzinCount + 1
+  --     end
+  -- end
   if 0 < self.currentLvl then
     self:generateEnemies(Hopper, self.hopperCount)
     if math.random(0,2) == 1 then
@@ -159,15 +155,6 @@ function Game:spawnEnemies()
   -- end
 end
 
-function Game:manageSharedContent()
-    local ladderCrank = pd.getCrankTicks(90)
-    self.ladder.crank = ladderCrank
-    self.hero.crank = ladderCrank
-    self.hero.position = self.ladder.position + 10 -- prevents from offset when loading arrow on fast movement
-    self.line.positionY = self.ladder.position - 45    
-    screen.manageOffset()
-end
-
 function Game:spawnFlyies(count)
 end
 
@@ -183,6 +170,9 @@ function Game:generateEnemies(enemy, spawnAmount)
       timer:remove()
     end
     local function spawn()
+      if self.gameEnded == true then
+        return
+      end
       count = count + 1
       if count <= spawnAmount then
         local randY = math.random(1,24)
@@ -227,4 +217,24 @@ function Game:startNormalControls()
   self:startCrankMovement()
   self:startHeroArrowShoot()
   self.hero.inAbility = false
+end
+
+function Game:stopEnemiesMovement()
+  self.enemiesStop = true
+end
+
+function Game:stopEnemiesFire()
+  self.enemiesDontAttack = true
+end
+
+function Game:startEnemiesMovement()
+  self.enemiesStop = false
+end
+
+function Game:startEnemiesFire()
+  self.enemiesDontAttack = false
+end
+
+function Game:endGame()
+  self.gameEnded = true
 end

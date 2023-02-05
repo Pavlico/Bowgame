@@ -14,11 +14,15 @@ import "upgrades/arrows/meduzaArrows"
 import "upgrades/supporter/callDown"
 import "upgrades/supporter/heavensGrace"
 import "upgrades/supporter/willowWisp"
+import "upgrades/abilities/crescentBeams"
 import "upgrades/abilities/aeonShield"
 import "upgrades/abilities/bulletStorm"
 import "upgrades/tower/sentry"
 import "upgrades/tower/repairTeam"
 import "upgrades/tower/vanguard"
+import "upgrades/hero/elvenQuiver"
+import "upgrades/hero/bookOfSpells"
+import "upgrades/hero/quickeningSliver"
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -37,24 +41,44 @@ end
 function Upgrade:apply()
 end
 
+class('UpgradeAbility').extends(gfx.sprite)
+function UpgradeAbility:init()
+    UpgradeAbility.super.init(self)
+    self:add()
+end
+
+function UpgradeAbility:stopEnemies()
+    GAME_OBJECT:stopEnemiesMovement()
+    GAME_OBJECT:stopEnemiesFire()
+end
+function UpgradeAbility:resumeEnemies()
+    GAME_OBJECT:startEnemiesMovement()
+    GAME_OBJECT:startEnemiesFire()
+end
+
 class('Upgrades').extends()
 function Upgrades:init()
     self.all = {
-        RazorWisp(false, 1),
+        CrescentBeams(false, 1),
         BulletStorm(false, 1),
+        RazorWisp(false, 1),
         AeonShield(false, 1),
         MeduzaArrows(false, 1),
         CallDown(false, 1),
-        
-        -- RepairTeam(false, 1),
-        -- Vanguard(false, 1),
-        -- Sentry(false, 1)
+        RepairTeam(false, 1),
+        Vanguard(false, 1),
+        Sentry(false, 1),
+        BookOfSpells(false, 2),
+        ElvenQuiver(false, 1),
+        QuickeningSliver(false, 1),
     }
 
     self.counter = 4
     self.list = {}
     self.currentMenu = {}
     self.activeList = {}
+    self.endList = {}
+    
     self:generateKeyList()
     self:setRandomUpgrades()
 end

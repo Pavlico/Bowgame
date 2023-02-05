@@ -80,6 +80,7 @@ function BgMenu:init()
     self:setImage(menuBg)
     self:setZIndex(-32768)
     self:moveTo(200,120)
+    gridview.needsDisplay = true
     self:add()
 end
 
@@ -97,7 +98,7 @@ function MenuGrid:update()
     elseif pd.buttonJustPressed(pd.kButtonA) then
         local _, row, _ = gridview:getSelection()
         if row == NEW_GAME then
-            screen.refreshScreen(15, pd.start)
+            screen.refreshScreen(1, pd.start)
         end
     end
     if gridview.needsDisplay then

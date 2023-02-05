@@ -24,29 +24,6 @@ local deathAnimation = gfx.animation.loop.new(100, deathImageTable)
 deathAnimation.shouldLoop = false
 HopperLocationX = 100
 HopperLocationY = 100
--- chargeAnimation.shouldLoop = false
-
-class('BombBody').extends(gfx.sprite)
-function BombBody:init(x, y)
-    BombBody.super.init(self)
-    self.x = x
-    self.y = y
-    self.currentAnimation = nil
-    self.projectEndX = 10
-    self:setGroups(COLLISION_GROUPS.projectiles)
-    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})
-    self:setCollideRect(-15, -22, 30, 44)
-    self:add()
-
-end
-
-function BombBody:update()
-    BombBody.super.update(self)
-    if self.x < 10 then
-        self:remove()
-    end
-    self:moveTo(HopperLocationX, HopperLocationY)
-end
 
 class('Hopper').extends(DefaultEnemy)
 function Hopper:init(speed, y, pattern, health, attackSpeed, attackReload)
@@ -73,17 +50,19 @@ function Hopper:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.upMultiplayer = 0
     self.cycle = 4000 + 10000 * self.speedModifier
     self.flyTime = 700
-    self.bomb = BombBody(self.x, self.y)
     self.exploded = false
-    self.scoreValue = 10
+    self.scoreValue = 2
+    self.hit = false
+    self.dmg = 5
+    self:setGroups(COLLISION_GROUPS.enemies)
+    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower, COLLISION_GROUPS.arrow})
     self:add()
+    self:setTag(ENEMY_BODY_DMG_TAG)
+    self.endingX = -20
 end
 function Hopper:update()
     Hopper.super.update(self)
-    if self.health <= 0 then
-        self.bomb:remove()
-    end
-    if self.health > 0 and self.x > 20 then
+    if self.health > 0 and self.x > self.endingX then
         if self.moveCycleBlinker == nil then
             self.moveCycleBlinker = gfx.animation.blinker.new()
             self.moveCycleBlinker.loop = false
@@ -117,20 +96,24 @@ function Hopper:update()
         end
         HopperLocationX = self.x
         HopperLocationY = self.y
-        -- if self.x < 30 then
-        --     self.health = 0
-        -- end
     end
-    if self.x <= 20 and self.exploded == false then
-        self.health = 0
-        self.damaged = false
-        self.exploded = true
-        self.currentAnimation = self.deathAnimation
-        self.currentAnimation.frame = self.currentAnimation.startFrame
-        if GAME_OBJECT ~= nil then
-            GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
+end
+
+function Hopper:watchForMoveStop()
+    if GAME_OBJECT.enemiesStop == true then
+        if self.moveCycleBlinker ~= nil then
+            self.moveCycleBlinker:remove()
+            self.moveCycleBlinker = nil
+            self.stopped = true
         end
-    end 
+        
+    end
+end
+
+function Hopper:watchForResumingMove()
+    if GAME_OBJECT.enemiesStop == false then
+        self.stopped = false
+    end
 end
 
 function Hopper:startCharge()
@@ -142,6 +125,10 @@ function Hopper:startCharge()
     self.chargeAnimation.paused = false
     self.currentAnimation = self:initChargeAnimation()
     function startJump()
+        if self.stopped == true then
+            self.currentAnimation = self.standAnimation
+            return
+        end
         self:startJump()
     end
     pd.timer.new(chargeTime, startJump)

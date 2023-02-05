@@ -21,7 +21,7 @@ local buttonShieldHideAnimation = gfx.animation.loop.new(100, buttonShieldHideTa
 local shieldTable, result = gfx.imagetable.new("images/upgrades/aeonShield/shieldActive")
 local shieldAnimation = gfx.animation.loop.new(75, shieldTable)
 local shieldDmg, result = gfx.imagetable.new("images/upgrades/aeonShield/shieldDmg")
-local shieldDmgAnimation = gfx.animation.loop.new(50, shieldDmg)
+local shieldDmgAnimation = gfx.animation.loop.new(40, shieldDmg)
 
 buttonShieldShowAnimation.shouldLoop = false
 buttonShieldHideAnimation.shouldLoop = false

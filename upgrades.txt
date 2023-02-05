@@ -5,17 +5,17 @@ aeon technology shield lasts 6sec, cd 50:
  - create fire device thats fires projectiles up, if arrow crosses them gets hyper speed active >8/>5
  - add 3/6/9 sec
  bullet storm starts with 3 shoots cd 50:
- - range +75
+ - range +100
  - hit 3 shoots in a row to get 1 coin + active only when streak >5
  - +1 +2 shoots
  - hook deals 2dmg
- - during fireing enemies moves to the middle with speed 10/20/30 >5
+ - when casted fireing enemies moves to the middle with speed 10/20/30 >5
  razorwisp 2 slices cd 50
  - last blow of blade heals 1hp to tower for each enemy killed / 2 hp >5
  - plus 1/2 blows
  - hitting 3/5/7 units gives 10/15/20% cd cut >5
  - when blow ends razor fires single blow up and down
- - when not active wisp absorbs dmg in 30 area >5
+ - +50 range
  crescent beams - when moon is crescent ability is active cd 50 up to 3 beams starting area 100
  - leaves trail behind that when touched deal 1dmg trails lasts 2/4 >5
  - area 30/50/70 under moon will make enemies have -1 hp status (cant kill) when activated ability is disabled >5

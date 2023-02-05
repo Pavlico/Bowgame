@@ -34,7 +34,7 @@ function Ladder:init()
     local width, height = self:getSize()
     self:setCollideRect(0, 5, width, height - 5)
     self:setGroups(COLLISION_GROUPS.ladder)
-    self:setCollidesWithGroups(COLLISION_GROUPS.projectiles)
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies})
     self:add()
     self.canMove = true
     self.position = 240
@@ -42,10 +42,12 @@ function Ladder:init()
     self.maxDown = 355
     self.maxSpeed = 5
     self.positionX = 30
-    self.crank = 0
     self.hit = false
     self.inAbility = false
+    -- gfx.setDrawOffset(0, -160)
+    self:setTag(LADDER_TAG)
     self:setZIndex(-10)
+    self:moveCamera()
     
 end
 function Ladder:update()
@@ -61,7 +63,7 @@ function Ladder:update()
 
 end
 function Ladder:moveLadder()
-    local ladderCrank = self.crank
+    local ladderCrank = pd.getCrankTicks(90)
     if math.abs(ladderCrank) > self.maxSpeed then
         if math.abs(ladderCrank) ~= ladderCrank then
             ladderCrank =  -self.maxSpeed
@@ -79,8 +81,8 @@ function Ladder:moveLadder()
 end
 function Ladder:moveCamera()
     local x , y = gfx.getDrawOffset()
-    local offsetY = - self.position + 80
-    if offsetY <= 0.0 and offsetY >= -160.0 then
+    local offsetY = -self.position + 80
+    if offsetY <= 0.0 and offsetY >= -160 then
         gfx.setDrawOffset(x, offsetY)
     end
 end
@@ -88,15 +90,16 @@ end
 function Ladder:onHit()
     local function reverseBackImage()
         self:setImage(self:getImage():invertedImage())
-        self.hit = false
     end
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        local currentClass = overlappingSprites[i].className
-        if currentClass == PROJECTILE_CLASS and self.hit == false then
+        local tag = overlappingSprites[i]:getTag()
+        if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
+           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
             pd.timer.new(150, reverseBackImage)
             self:setImage(self:getImage():invertedImage())
-            self.hit = true
+            GAME_OBJECT.tower:dealDmg(overlappingSprites[i].dmg)
+            overlappingSprites[i].hit = true
         end
     end
 end
@@ -104,10 +107,9 @@ end
 class('Line').extends(gfx.sprite)
 function Line:init()
     Line.super.init(self)
-    self:setBounds(0,0,40,370)
-
-    self:moveTo(49, 200)
-    self:setZIndex(-100)
+    self:setBounds(0,0,60,370)
+    self:moveTo(59, 200)
+    self:setZIndex(-12)
     self.positionY = nil
     self:add()
 end
@@ -115,13 +117,5 @@ end
 function Line:draw()
     gfx.setColor(gfx.kColorWhite)
     gfx.setLineWidth(1)
-    -- gfx.pushContext(self:getImage())
-    if self.positionY ~= nil then
-    gfx.drawLine(0, 0, 0, self.positionY)
-    end
-    -- gfx.popContext()
-    -- gfx.pushContext(self:getImage())
-    -- gfx.setColor(gfx.kColorBlack)
-    --     gfx.drawLine(0, 350, 0, self.positionY)
-    -- gfx.popContext()
+    gfx.drawLine(0, 0, 0, GAME_OBJECT.ladder.y - 40)
 end

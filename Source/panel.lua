@@ -14,25 +14,39 @@ function TopPanel:init(Game)
     self.panelImg = gfx.image.new("images/ui/panel.png")
     self.currentArrow = 0
     self.currentLvl = 0
-    self.currentScore = nil
-    self.currentStreak = nil
+    self.defaultScore = 0
+    self.defaultStreak = 0
+    self.defaultCoins = 0
+    self.defaultHealth = 100
+    self.defaultWave = 1
     self.firstRun = true
     self.arrowImg = gfx.image.new("images/ui/arrow.png")
     self.arrowSprite = gfx.sprite.new(self.arrowImg)
-    self.maxArrowNum = 6
+    self.maxArrowNum = 5
     self.arrowList = {}
-    self:setZIndex(1000)
+    self:setZIndex(998)
     self.arrowSprite:setZIndex(1001)
     self:setIgnoresDrawOffset(true)
+    self.wave = 87
+    self.hpX = 155
+    self.coinsX = 200
+    self.streakX = 235
+    PanelIcon(self.hpX, 7, "images/ui/tower.png")
+    PanelIcon(self.coinsX, 7, "images/ui/coin.png")
+    PanelIcon(self.streakX, 8, "images/ui/skull.png")
+    self.healthPanel = PanelText(self.hpX + 6, ": ", self.defaultHealth)
+    self.coinsPanel = PanelText(self.coinsX  + 8, ": ", self.defaultCoins)
+    self.comboPanel = PanelText(self.streakX + 9, ": ", self.defaultStreak)
+    self.lvl = PanelText(self.wave, "wave: ", self.defaultWave)
     self:add()
-    self:maxArrows(6)
+    self:maxArrows(5)
 end
 
 function TopPanel:maxArrows(arrowNum)
     for i = arrowNum, 1, -1 do
         local arrow = self.arrowSprite:copy()
         arrow:setIgnoresDrawOffset(true)
-        arrow:moveTo(325 - i*10, 8)
+        arrow:moveTo(320 - i*10, 8)
         arrow:add()
         table.insert(self.arrowList, arrow)
     end
@@ -48,25 +62,20 @@ end
 -- 	gfx.unlockFocus()
 -- 	self:setImage(self.panelImg)
 -- end
-
-function TopPanel:score(score)
-	gfx.lockFocus(self.panelImg)
-	local font = gfx.font.new("fonts/antiquity-print-10")
-    gfx.setFont(font)
-    local fontHeight = font:getHeight()
-    gfx.fillRect(30, 0, self.width/2 - 30, 30)
-	gfx.drawTextAligned("score:" .. score , 35, self.height/2 - 5, kTextAlignment.left)
-	gfx.unlockFocus()
-	self:setImage(self.panelImg)
-end
+-- function TopPanel:draw()
+--     TopPanel.super.draw(self)
+-- 	self:combo()
+--     self:score()
+-- end
 
 function TopPanel:combo(combo)
 	gfx.lockFocus(self.panelImg)
 	local font = gfx.font.new("fonts/antiquity-print-10")
     gfx.setFont(font)
     local fontHeight = font:getHeight()
+    gfx.setColor(gfx.kColorBlack)
     gfx.fillRect(self.width/2 - 10, 0, 70, 30)
-	gfx.drawTextAligned("streak:" .. combo ,self.width/2 - 10, self.height/2 - 5, kTextAlignment.left)
+	gfx.drawTextAligned(":" .. combo ,self.width/2 - 10, self.height/2 - 5, kTextAlignment.left)
 	gfx.unlockFocus()
 	self:setImage(self.panelImg)
 end
@@ -83,17 +92,40 @@ function TopPanel:update()
         end
     end
     self.currentArrow = self.hero.quiverCurrent
-    -- if self.game.currentLvl ~= self.currentLvl then
-    --     self.currentLvl = self.game.currentLvl
-    --     self:lvl(self.currentLvl)
-    -- end
-    if self.game.score ~= self.currentScore then
-        self.currentScore = self.game.score
-        self:score(self.currentScore)  
-    end
-    if self.game.streakValue ~= self.currentStreak then
-        self.currentStreak = self.game.streakValue
-        self:combo(self.currentStreak)
-    end
+    self.lvl.value = self.game.currentLvl
+    self.healthPanel.value = self.game.tower.hp
+    self.comboPanel.value = self.game.streakValue
+    self.coinsPanel.value = self.game.currentCoins
+end
+
+class('PanelIcon').extends(gfx.sprite)
+function PanelIcon:init(x, y, imgPath)
+    PanelIcon.super.init(self)
+    self:setImage(gfx.image.new(imgPath))
+    self:moveTo(x, y)
+    self:setZIndex(999)
+    self:setIgnoresDrawOffset(true)
+    self:add()
+end
+
+class('PanelText').extends(gfx.sprite)
+function PanelText:init(x, text ,value)
+    PanelText.super.init(self)
+    self:setBounds(0,0,400,70)
+    self.x = x
+    self.text = text
+    self.value = value
+    self:setZIndex(999)
+    self:setIgnoresDrawOffset(true)
+    self:setAlwaysRedraw(true)
+    self:add()
+end
+
+function PanelText:draw()
+    local font = gfx.font.new("fonts/antiquity-print-10")
+    gfx.setFont(font)
+    local fontHeight = font:getHeight()
+    gfx.setColor(gfx.kColorBlack)
+	gfx.drawTextAligned(self.text .. self.value , self.x, -font:getHeight()/4, kTextAlignment.left)
 end
 --- Print lvl, do arrow quiver limit, show bonuses, sila zeby nie mozna bylo naparzac na jana
