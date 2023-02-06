@@ -55,15 +55,16 @@ end
 
 function RazorWisp:apply()
     if self.ability == nil then
-        self.ability = RazorWispSprite()
+        self.ability = RazorWispAbility()
     end
     self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
     self.ability.fireTime = self.ability.shootDelay * self.modifiers[self.lvl]
 end
 
-class('RazorWispSprite').extends(gfx.sprite)
-function RazorWispSprite:init()
-    RazorWispSprite.super.init(self)
+class('RazorWispAbility').extends(gfx.sprite)
+function RazorWispAbility:init()
+    RazorWispAbility.super.init(self)
+    self:setZIndex(100)
     self.currentAnimation = razorWispAnimation
     self.xRotation = 0
     self.maxXRotation = 20
@@ -87,7 +88,7 @@ function RazorWispSprite:init()
     self.jumpBackTime = 600
     self.jumpBackDelay = self.jumpBackTime + self.delay
     self.walkWithDelay = self.walkTime + self.delay
-    self.fireLength = 110
+    self.fireLength = 120
     self.razorLine = nil
     self.fullTime = self.fireTime + self.jumpBackDelay, self.walkWithDelay
     self.fireTimerObject = nil
@@ -97,8 +98,8 @@ function RazorWispSprite:init()
     self:add()
 end
 
-function RazorWispSprite:update()
-    RazorWispSprite.super.update(self)
+function RazorWispAbility:update()
+    RazorWispAbility.super.update(self)
     self:setImage(self.currentAnimation:image())
     if self.isReadyMovement == true then
         self:readyMovement()
@@ -113,18 +114,18 @@ function RazorWispSprite:update()
     end
 end
 
-function RazorWispSprite:updatePoint()
+function RazorWispAbility:updatePoint()
     wispLocalization = pd.geometry.point.new(self.x, self.y)
 end
 
-function RazorWispSprite:fireWisp()
+function RazorWispAbility:fireWisp()
     local crankPosition = pd.getCrankPosition()
     local a, b = getSinACosB(crankPosition, self.fireLength)
     RazorLine(self.x, self.y, self.x + a, self.y - b)
     local lineSegment = pd.geometry.lineSegment.new(self.x, self.y, self.x + a, self.y - b)
     local overlappingSprites = gfx.sprite.querySpritesAlongLine(lineSegment)
     for i = 1, #overlappingSprites do
-        if overlappingSprites[i]:getTag() == 2 then
+        if overlappingSprites[i]:getTag() == ENEMY_TAG then
             Marker(overlappingSprites[i].x, overlappingSprites[i].y)
         end
     end
@@ -132,7 +133,7 @@ function RazorWispSprite:fireWisp()
     self:moveTo(self.x + a, self.y - b)
 end
 
-function RazorWispSprite:manageHeroMovement()
+function RazorWispAbility:manageHeroMovement()
     if self.channelingStarted == true then
         self.channelingStarted = false
         function startCast()
@@ -171,10 +172,11 @@ function RazorWispSprite:manageHeroMovement()
         self.fireSpin:remove()
         self.jumpBack = false
         function startNormalControls()
+            self.shade:remove()
             self.hero.currentAnimation = self.hero.standAnimation
             GAME_OBJECT:startNormalControls()
             self.fireTimerObject:remove()
-            self.indicator.setAlwaysRedraw(false)
+            -- self.indicator.setAlwaysRedraw(false)
             self.indicator:remove()
             self:setVisible(false)
         end
@@ -182,7 +184,7 @@ function RazorWispSprite:manageHeroMovement()
     end
 end
 
-function RazorWispSprite:readyMovement()
+function RazorWispAbility:readyMovement()
     self.xRotation = self.xRotation + self.xRotationAddition
     self.yRotation = self.yRotation + self.yRotationAddition
     if self.xRotation == self.maxXRotation or self.xRotation == self.zeroValue then
@@ -194,8 +196,9 @@ function RazorWispSprite:readyMovement()
     self:moveTo(GAME_OBJECT.ladder.x + self.xRotation - 10, GAME_OBJECT.ladder.y - 40 + self.yRotation)
 end
 
-function RazorWispSprite:listenForActivation()
+function RazorWispAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonUp) and self.channelingStarted == false and self.cd == true then
+        self.shade = Shade()
         GAME_OBJECT:stopNormalControls()
         self:executeAbility()
         function activate()
@@ -209,14 +212,14 @@ function RazorWispSprite:listenForActivation()
     end
 end
 
-function RazorWispSprite:executeAbility()
+function RazorWispAbility:executeAbility()
     self.isReadyMovement = false
     self.currentAnimator = gfx.animator.new(2000, pd.geometry.lineSegment.new(self.x, self.y, 70 , self.hero.y - 35, true))
     self:setAnimator(self.currentAnimator)
     self:startChanneling()
 end
 
-function RazorWispSprite:startChanneling()
+function RazorWispAbility:startChanneling()
     walkAnimation.frame = walkAnimation.startFrame
     self.hero.currentAnimation = walkAnimation
     self.channelingStarted = true
@@ -228,6 +231,7 @@ end
 class("LadderUpgrade").extends(gfx.sprite)
 function LadderUpgrade:init()
     LadderUpgrade.super.init(self)
+    self:setZIndex(100)
     self.currentAnimation = ladderAnimation
     self.ladderBackAnimation = ladderBackAnimation
     ladderAnimation.frame = ladderAnimation.startFrame
@@ -248,6 +252,7 @@ function FireSpin:init()
     FireSpin.super.init(self)
     self.currentAnimation = fireSpinAnimation
     self:moveTo(GAME_OBJECT.hero.x , GAME_OBJECT.hero.y - 40)
+    self:setZIndex(100)
     self:add()
 end
 
@@ -263,9 +268,9 @@ function CrankIndicatorWisp:init()
     self:setBounds(0, 0, 700,450)
     self.active = true
     self.currentAnimation = indicatorAnimation
-    self:setZIndex(500)
+    self:setZIndex(101)
     self:setVisible(false)
-    self.setAlwaysRedraw(true)
+    -- self.setAlwaysRedraw(true)
     pd.timer.new(time, remove)
     self:add()
 end
@@ -314,6 +319,7 @@ end
 class('RazorLine').extends(gfx.sprite)
 function RazorLine:init(sX, sY, x, y)
     RazorLine.super.init(self)
+    self:setZIndex(100)
     self:setBounds(0,0,700,800)
     self.sX = sX
     self.sY = sY
@@ -339,8 +345,9 @@ end
 class("Marker").extends(gfx.sprite)
 function Marker:init(x,y)
     Marker.super.init(self)
+    self:setZIndex(100)
     self:setSize(1,1)
-    self:setTag(1)
+    self:setTag(HERO_PROJECTILE_TAG)
     self:setCollideRect(-2,-2,4,4)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.enemies})

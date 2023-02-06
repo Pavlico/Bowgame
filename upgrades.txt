@@ -1,0 +1,34 @@
+aeon technology shield lasts 6sec, cd 50:
+ - first arrow after activation turns enemy into gold 1
+ - when hero max move speed +10/ 20%
+ - restores all arrows on activation
+ - create fire device thats fires projectiles up, if arrow crosses them gets hyper speed active >8/>5
+ - add 3/6/9 sec
+ bullet storm starts with 3 shoots cd 50:
+ - range +100
+ - hit 3 shoots in a row to get 1 coin + active only when streak >5
+ - +1 +2 shoots
+ - hook deals 2dmg
+ - when casted fireing enemies moves to the middle with speed 10/20/30 >5
+ razorwisp 2 slices cd 50
+ - last blow of blade heals 1hp to tower for each enemy killed / 2 hp >5
+ - plus 1/2 blows
+ - hitting 3/5/7 units gives 10/15/20% cd cut >5
+ - when blow ends razor fires single blow up and down
+ - +50 range
+ crescent beams - when moon is crescent ability is active cd 50 up to 3 beams starting area 100
+ - leaves trail behind that when touched deal 1dmg trails lasts 2/4 >5
+ - area 30/50/70 under moon will make enemies have -1 hp status (cant kill) when activated ability is disabled >5
+ - add 1/2/3 beams
+ - killing enemy under the moon will grant you bonus mv speed 10% >5
+
+ generic abilities
+- oak wisp +1 dmg for 7 seconds, shows once every 30 seconds
+- birch wisp +10 ms for 7 seconds, shows once every 30 seconds
+- willow wisp if hit one free reroll of spells in shop shows once every 30 seconds
+- sharp shooter - when unit hited in 400 range +1 dmg not lose streak when arrow falls further then 400 range (screen size)
+- arrow machine - add machine that hits once every 10 seconds
+- vanguard - block 50% of dmg when taken on ladder
+- book of wisdom - 5/10/15 cd cut to abilities
+- elvens bow - reloads 10%20% faster
+- elvens quiver - adds 1/2/3 arrows to quiver

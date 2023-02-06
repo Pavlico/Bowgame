@@ -11,7 +11,7 @@ local pd = playdate
 local standImageTable, result = gfx.imagetable.new("images/hero/heroStand")
 local standAnimator = gfx.animation.loop.new(400, standImageTable)
 local loadImageTable, result = gfx.imagetable.new("images/hero/arrowLoad")
-local loadAnimator = gfx.animation.loop.new(75, loadImageTable)
+local loadAnimator = gfx.animation.loop.new(30, loadImageTable)
 local chargeImageTable, result = gfx.imagetable.new("images/hero/arrowCharge")
 local chargeAnimator = gfx.animation.loop.new(100, chargeImageTable)
 local fireImageTable, result = gfx.imagetable.new("images/hero/arrowFire")
@@ -36,11 +36,10 @@ function Hero:init()
     self.readyToShoot = true
     self.maxSpeedUpgrade = 0
     self.maxSpeed = 5
-    self.crank = 0
     self.availableArrows = 1
     self.arrowSprite = nil
     self.quiverSizeUpgrade = 0
-    self.quiverSize = 6
+    self.quiverSize = 5
     self.quiverCurrent = self.quiverSize
     self.quiverReplenishTimeUpgrade = 0
     self.quiverReplenishTime = 3000
@@ -59,6 +58,7 @@ end
 
 function Hero:update()
     Hero.super.update(self)
+    self.position = GAME_OBJECT.ladder.position + 10
     if self.canShoot == true and pd.buttonJustPressed(pd.kButtonLeft) then
         if self.quiverCurrent > 0 then
             self:resetAnimations()
@@ -83,9 +83,6 @@ function Hero:update()
         self.arrowSprite.currentY = self.position
     end
     self:manageActions()
-    if self.canMove == true then
-        self:moveHero()
-    end
     if self.currentAnimation ~= nil then
         self:setImage(self.currentAnimation:image())
     end
@@ -107,24 +104,6 @@ end
 function Hero:upgradeTimer()
     self.quiverReplenishTime = self.quiverReplenishTime - self.quiverReplenishTimeUpgrade * self.quiverReplenishTime
     Hero:updateQuiverRefillTimer()
-end
-
-function Hero:moveHero()
-    local ladderCrank = self.crank
-    if math.abs(ladderCrank) > self.maxSpeed then
-        if math.abs(ladderCrank) ~= ladderCrank then
-            ladderCrank =  - self.maxSpeed
-        else
-            ladderCrank = self.maxSpeed
-        end
-    end
-    self.position = self.position + ladderCrank
-    if self.position <= self.maxUp then
-        self.position = self.maxUp
-    end
-    if self.position >= self.maxDown then
-        self.position = self.maxDown
-    end
 end
 
 function Hero:manageActions()
@@ -212,7 +191,6 @@ end
 
 function HeroIndicator:update()
     local offsetX, _  = gfx.getDrawOffset()
-    -- self.hero:moveHero()
     if offsetX <= -50.0 then
         self:setVisible(true)
         self:moveTo(math.abs(offsetX)+24, self.hero.position)

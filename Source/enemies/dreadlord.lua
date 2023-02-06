@@ -13,6 +13,7 @@ local moveAnimation = gfx.animation.loop.new(100, moveImageTable)
 local deathImageTable, result = gfx.imagetable.new("images/enemies/smallcreatureExplode")
 local deathAnimation = gfx.animation.loop.new(100, deathImageTable)
 deathAnimation.shouldLoop = false
+
 class('Dreadlord').extends(DefaultEnemy)
 function Dreadlord:init(speed, y, pattern, health)
     Dreadlord.super.init(self, speed, y, health)

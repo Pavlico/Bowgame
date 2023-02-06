@@ -41,12 +41,12 @@ function Arrow:init(y)
     self.animationTimers = {}
     self.grounded = false
     self.fadedAlpha = 1
-    self.groundY = 370
+    self.groundY = 380
     self.hit = false
     self.previousX = -1
     self.previousY = -1
     self:setCollideRect(20, 0, 5, 10)
-    self:setTag(1)
+    self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.buttons})
     self:setVisible(false)

@@ -23,26 +23,37 @@ function Tower:init()
     self.hp = 100
     self:setCollideRect(0, 30, 17, 355)
     self:moveTo(15, 200)
+    self:setTag(TOWER_TAG)
     self:setGroups(COLLISION_GROUPS.tower)
-    self:setCollidesWithGroups(COLLISION_GROUPS.projectiles)
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies})
     self:setVisible(false)
     self:setZIndex(-100)
     self:add()
+end
+
+function Tower:dealDmg(dmg)
+    self.hp = self.hp - dmg
+    if self.hp <= 0 then
+        self.hp = 0
+    end
 end
 
 function Tower:update()
     Tower.super.update(self)
     local function reverseBackImage()
         self:setVisible(false)
-        self.hit = false
     end
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        local currentClass = overlappingSprites[i].className
-        if currentClass == PROJECTILE_CLASS or currentClass == BOMB_BODY and self.hit == false then
-            pd.timer.new(30, reverseBackImage)
+        local tag = overlappingSprites[i]:getTag()
+        print(tag, overlappingSprites[i].hit, GAME_OBJECT.gameEnded)
+        if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
+        tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
+            pd.timer.new(150, reverseBackImage)
             self:setVisible(true)
-            self.hit = true
+            self:dealDmg(overlappingSprites[i].dmg)
+            overlappingSprites[i].hit = true
+            print("am i here")
         end
     end
 end

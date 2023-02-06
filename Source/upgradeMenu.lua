@@ -17,19 +17,19 @@ import "env"
 local gfx = playdate.graphics
 local pd = playdate
 gfx.setBackgroundColor(gfx.kColorClear)
-local gridview = pd.ui.gridview.new(110, 190)
+local gridviewUpgrades = pd.ui.gridview.new(110, 190)
 local font = gfx.font.new("fonts/antiquity-print-10")
 local smallfont = gfx.font.new("fonts/Mini Sans-table-9-10")
 gfx.setColor(gfx.kColorBlack)
-gridview.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
+gridviewUpgrades.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 local selectImage = gfx.nineSlice.new("images/ui/select", 15, 15, 10, 10)
 
 
-gridview:setNumberOfColumns(3)
-gridview:setNumberOfRows(1)
-gridview:setCellPadding(5,5,5,5)
-gridview:setContentInset(10,10,10,10)
-function gridview:drawCell(section, row, column, selected, x, y, width, height)
+gridviewUpgrades:setNumberOfColumns(3)
+gridviewUpgrades:setNumberOfRows(1)
+gridviewUpgrades:setCellPadding(5,5,5,5)
+gridviewUpgrades:setContentInset(10,10,10,10)
+function gridviewUpgrades:drawCell(section, row, column, selected, x, y, width, height)
     local upgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
     if selected then
         selectImage:drawInRect(x, y, width, height)
@@ -53,10 +53,12 @@ function UpgradeMenuGrid:init()
     self:setZIndex(2000)
     self:setIgnoresDrawOffset(true)
     self:setVisible(false)
+    GAME_OBJECT:stopNormalControls()
     function showDelay()
-        GAME_OBJECT:stopNormalControls()
-        self:setVisible(true)
-        gridview.needsDisplay = true
+        if GAME_OBJECT.gameEnded == false then
+            self:setVisible(true)
+            gridviewUpgrades.needsDisplay = true
+        end
     end
     pd.timer.new(1000, showDelay)
     self:add()
@@ -65,27 +67,31 @@ end
 function UpgradeMenuGrid:update()
     UpgradeMenuGrid.super.update(self)
     gfx.setLineWidth(5)
+    if GAME_OBJECT.gameEnded == true then
+        self:remove()
+    end
     if pd.buttonJustPressed(pd.kButtonUp) then
-        gridview:selectPreviousRow(false)
+        gridviewUpgrades:selectPreviousRow(false)
     elseif pd.buttonJustPressed(pd.kButtonDown) then
-        gridview:selectNextRow(false)
+        gridviewUpgrades:selectNextRow(false)
     elseif pd.buttonJustPressed(pd.kButtonLeft) then
-        gridview:selectPreviousColumn(false)
+        gridviewUpgrades:selectPreviousColumn(false)
     elseif pd.buttonJustPressed(pd.kButtonRight) then
-        gridview:selectNextColumn(false)
+        gridviewUpgrades:selectNextColumn(false)
     elseif pd.buttonJustPressed(pd.kButtonA) then
-        local _, _ , column = gridview:getSelection()
+        local _, _ , column = gridviewUpgrades:getSelection()
         local currentUpgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
         GAME_OBJECT.upgrades:updateActiveList(currentUpgrade)
         GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
         GAME_OBJECT.upgrades:setRandomUpgrades()
         GAME_OBJECT:startNormalControls()
+        print(GAME_OBJECT.hero.inAbility)
         self:remove()
     end
-    if gridview.needsDisplay then
+    if gridviewUpgrades.needsDisplay then
         local gridviewImage = gfx.image.new(380,220)
         gfx.pushContext(gridviewImage)
-            gridview:drawInRect(0,0,380,220)
+            gridviewUpgrades:drawInRect(0,0,380,220)
         gfx.popContext()
         self:setImage(gridviewImage)
     end

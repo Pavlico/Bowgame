@@ -20,6 +20,9 @@ function Hellminer:init(speed, y, pattern, health)
     self.deathAnimation = deathAnimation
     self.moveAnimation = moveAnimation
     self.currentAnimation = self.moveAnimation
+    self.dmg = 5
+    self.hit = false
+    self:setTag(ENEMY_TAG)
     self:setCollideRect(0, 5, 25, 19)
     self:setAnimator(self:generateMovingPattern(pattern), false, true)
     self:add()
