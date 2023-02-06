@@ -77,6 +77,9 @@ end
 
 function DefaultEnemy:watchForMoveStop()
     if GAME_OBJECT.enemiesStop == true then
+        if self.standAnimation ~= nil then
+            self.currentAnimation = self.standAnimation
+        end
         self.ySpeed = 0
         self.xSpeed = 0
     end
@@ -87,6 +90,9 @@ end
 
 function DefaultEnemy:watchForResumingMove()
     if GAME_OBJECT.enemiesStop == false then
+        -- if self.standAnimation ~= nil then
+        --     self.currentAnimation = self.moveAnimation
+        -- end
         self.ySpeed = self.ySpeedStorage
         self.xSpeed = self.xSpeedStorage
     end
@@ -124,7 +130,6 @@ function DefaultEnemy:manageDamage()
             else 
                 self.health = 0
             end
-
             overlappingSprites[i].hit = true
             self.health = self.health - 1
             if self.health <= 0 and self.dead == false then
@@ -182,7 +187,7 @@ function DefaultEnemy:manageShooting()
         self.readyToFire = true
     end
     local function fire()
-        if self.readyToFire == true then
+        if self.readyToFire == true and self.attackAnimation ~= nil then
             Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.attackReload, self.dmg)
             self.attackAnimation.frame = self.attackAnimation.startFrame
             self.currentAnimation = self.attackAnimation

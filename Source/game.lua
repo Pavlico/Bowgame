@@ -10,6 +10,7 @@ import "hero"
 import "enemies/fly"
 import "enemies/buzzin"
 import "enemies/hopper"
+import "enemies/warlock"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -102,12 +103,12 @@ function Game:spawnEnemies()
   --       self.buzzinCount = self.buzzinCount + 1
   --     end
   -- end
-  if 0 < self.currentLvl then
-    self:generateEnemies(Hopper, self.hopperCount)
-    if math.random(0,2) == 1 then
-      self.hopperCount = self.hopperCount + 1
-    end
-  end
+  -- if 0 < self.currentLvl then
+  --   self:generateEnemies(Hopper, self.hopperCount)
+  --   if math.random(0,2) == 1 then
+  --     self.hopperCount = self.hopperCount + 1
+  --   end
+  -- end
   -- if 5 < self.currentLvl then
   --   self:generateEnemies(Metalhead, self.metalHeadCount)
   --   if self.currentLvl%2 == 0 then
@@ -126,7 +127,7 @@ function Game:spawnEnemies()
   --     self.phantomCount = self.phantomCount + 1
   --   end
   -- end
-  -- if 11 < self.currentLvl then
+  -- if 0 < self.currentLvl then
   --   self:generateEnemies(Warlock, self.warlockCount)
   --   if math.random(0,3) == 1 then
   --     self.warlockCount = self.warlockCount + 1
