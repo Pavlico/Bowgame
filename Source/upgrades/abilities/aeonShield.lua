@@ -18,15 +18,20 @@ local buttonShieldShowTable, result = gfx.imagetable.new("images/upgrades/aeonSh
 local buttonShieldShowAnimation = gfx.animation.loop.new(100, buttonShieldShowTable)
 local buttonShieldHideTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
 local buttonShieldHideAnimation = gfx.animation.loop.new(100, buttonShieldHideTable)
-local shieldTable, result = gfx.imagetable.new("images/upgrades/aeonShield/shieldActive")
-local shieldAnimation = gfx.animation.loop.new(75, shieldTable)
-local shieldDmg, result = gfx.imagetable.new("images/upgrades/aeonShield/shieldDmg")
-local shieldDmgAnimation = gfx.animation.loop.new(40, shieldDmg)
+local shield = gfx.image.new("images/upgrades/aeonShield/active")
+local fadedShield = shield:fadedImage(0.4, playdate.graphics.image.kDitherTypeBayer8x8)
+local shieldDmg, result = gfx.imagetable.new("images/upgrades/aeonShield/barrier")
+local size = shieldDmg:getLength()
+for i=1,size do 
+    local img = shieldDmg:getImage(i)
+    shieldDmg:setImage(i, img:fadedImage(0.3, playdate.graphics.image.kDitherTypeBayer8x8))
+end
+
 
 buttonShieldShowAnimation.shouldLoop = false
 buttonShieldHideAnimation.shouldLoop = false
 buttonShieldActivateAnimation.shouldLoop = false
-shieldDmgAnimation.shouldLoop = false
+
 local existingButtonSprite = nil
 
 class('AeonShield').extends(Upgrade)
@@ -43,29 +48,29 @@ function AeonShield:init(active, lvl)
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
-    self.modifiers = {6,9,14}
-    self.defaultCooldown = 30
+    self.modifiers = {5,9,14}
+    self.defaultCooldown = 5
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 
 function AeonShield:apply()
-    if existingButtonSprite ~= nil then
-        existingButtonSprite:remove()
+    if existingButtonSprite == nil then
+        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
     end
-    existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+    
 end
 
 class('AeonShieldSprite').extends(gfx.sprite)
 function AeonShieldSprite:init(modifier)
     AeonShieldSprite.super.init(self)
-    self.currentAnimation = shieldAnimation
-    self:setImage(self.currentAnimation:image())
-    self:setCollideRect(100,50,50,380)
-    self:moveTo(0,170)
+    self:setCollideRect(0,0,60,380)
+    self:moveTo(0,0)
     self:setGroups({COLLISION_GROUPS.aeon_shield})
     self:setCollidesWithGroups({COLLISION_GROUPS.projectiles})
     self.modifier = modifier
+    self.activeSprite = AeonActiveSprite()
     function removeSelf()
+        self.activeSprite:remove()
         self:remove()
     end
     pd.timer.new(self.modifier * 1000, removeSelf)
@@ -73,7 +78,6 @@ function AeonShieldSprite:init(modifier)
 end
 
 function AeonShieldSprite:update()
-    self:setImage(self.currentAnimation:image())
     AeonShieldSprite.super.update(self)
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
@@ -86,9 +90,27 @@ function AeonShieldSprite:update()
     end
 end
 
+class('AeonActiveSprite').extends(gfx.sprite)
+function AeonActiveSprite:init()
+    AeonActiveSprite.super.init(self)
+    self:setImage(fadedShield)
+    self:moveTo(25,30)
+    self:add()
+end
+
+function AeonActiveSprite:update()
+    AeonActiveSprite.super.update(self)
+    if self.y > 380 then
+        self:moveTo(25, 30)
+    end
+    self:moveBy(0,6)
+end
+
 class('AeonDmgSprite').extends(gfx.sprite)
 function AeonDmgSprite:init(y)
     AeonShieldSprite.super.init(self)
+    local shieldDmgAnimation = gfx.animation.loop.new(30, shieldDmg)
+    shieldDmgAnimation.shouldLoop = false
     self.currentAnimation = shieldDmgAnimation
     self.currentAnimation.frame = 1
     self.currentAnimation.pause = true
@@ -97,7 +119,7 @@ function AeonDmgSprite:init(y)
     function removeSelf()
         self:remove()
     end
-    pd.timer.new(50*self.currentAnimation.endFrame, removeSelf)
+    pd.timer.new(30*self.currentAnimation.endFrame, removeSelf)
     self:add()
 end
 
