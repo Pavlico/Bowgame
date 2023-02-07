@@ -11,6 +11,7 @@ import "enemies/fly"
 import "enemies/buzzin"
 import "enemies/hopper"
 import "enemies/warlock"
+import "enemies/ghost"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -128,7 +129,7 @@ function Game:spawnEnemies()
   --   end
   -- end
   -- if 0 < self.currentLvl then
-  --   self:generateEnemies(Warlock, self.warlockCount)
+  --   self:generateEnemies(Ghost, self.warlockCount)
   --   if math.random(0,3) == 1 then
   --     self.warlockCount = self.warlockCount + 1
   --   end

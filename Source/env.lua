@@ -9,7 +9,8 @@ COLLISION_GROUPS = {
     enemies_inv = 8,
     trap = 9,
     projectiles = 10,
-    buttons = 11
+    buttons = 11,
+    destroyable_projectiles = 12,
 }
 
 BUTTON_CLASS = "ButtonShield"
@@ -27,6 +28,8 @@ ENEMY_BODY_DMG_TAG = 3
 ENEMY_PROJECTILE_TAG = 4
 LADDER_TAG = 5
 TOWER_TAG = 6
+ARROW_BARRIER_TAG = 7
+ENEMY_DESTROYABLE_PROJECTILE_TAG = 8
 
 STATE_GAME = "game"
 STATE_MENU = "menu"

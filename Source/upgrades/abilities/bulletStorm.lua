@@ -32,20 +32,28 @@ jumpBackAnimation.shouldLoop = false
 fireHookAnimation.shouldLoop = false
 
 local crankAimTable = {}
-crankAimTable[5] = 15
-crankAimTable[10] = 14
-crankAimTable[15] = 13
-crankAimTable[20] = 12
-crankAimTable[25] = 11
-crankAimTable[30] = 10
-crankAimTable[35] = 9
-crankAimTable[40] = 1
-crankAimTable[45] = 2
-crankAimTable[50] = 4
-crankAimTable[55] = 5
-crankAimTable[60] = 6
-crankAimTable[65] = 7
-crankAimTable[70] = 8
+crankAimTable[0] = 22
+crankAimTable[5] = 21
+crankAimTable[10] = 20
+crankAimTable[15] = 19
+crankAimTable[20] = 18
+crankAimTable[25] = 17
+crankAimTable[30] = 16
+crankAimTable[35] = 15
+crankAimTable[40] = 14
+crankAimTable[45] = 13
+crankAimTable[50] = 12
+crankAimTable[55] = 1
+crankAimTable[60] = 2
+crankAimTable[65] = 3
+crankAimTable[70] = 4
+crankAimTable[75] = 5
+crankAimTable[80] = 6
+crankAimTable[85] = 7
+crankAimTable[90] = 8
+crankAimTable[95] = 9
+crankAimTable[100] = 10
+crankAimTable[105] = 11
 local bulletStormAbility = nil
 local hookShooter = nil
 local shootTreshold = 100
@@ -64,8 +72,8 @@ function BulletStorm:init(active, lvl)
     self.image = "images/upgrades/bulletStorm/bulletStormIcon.png"
     self.ability = nil
     self.hookShooter = nil
-    self.modifiers = {3,4,5}
-    self.defaultCooldown = 32 * 1000
+    self.modifiers = {15,4,5}
+    self.defaultCooldown = 4 * 1000
 end
 
 function BulletStorm:apply()
@@ -95,7 +103,7 @@ function BulletStormAbility:init()
     self.shootingTime = 1
     self.handGunAdded = false
     self.handGunObject = HandGun(self.x, self.y)
-    self.aimObject = AimTarget(self.timeBeforeBack)
+    self.aimObject = AimTarget()
     self.gunlessImg = gfx.image.new("images/upgrades/bulletStorm/withoutGun.png")
     self.crankCircleObject = CrankCircle()
     self.crankIndicatorObject = CrankIndicatorBullet()
@@ -197,15 +205,16 @@ function HandGun:init()
 end
 
 function HandGun:getImageNum(crankPos)
-    -- 2 to 8 down by 5 down, 9 15 up by 5
-    if crankPos <= 55 or crankPos >= 270 then
-        return 15
+    -- 2 to 9 down by 5 down, 11 18 up by 5
+    if crankPos <= 45 or crankPos >= 270 then
+        return 22
     end
-    if crankPos > 120 then
-        return 8
+    if crankPos > 145 then
+        return 11
     end
-    crankPos = crankPos - 50
+    crankPos = crankPos - 40
     self.angle = math.floor(crankPos / 5) * 5
+    
     return crankAimTable[self.angle]
 end
 
@@ -222,6 +231,7 @@ function HandGun:update()
             function fire()
                 self.shootCount = self.shootCount + 1
                 Bullet(self.x, self.y)
+                print(self.x, self.y)
             end
             function fireFirstShoot()
                 self.shootingTimer = pd.timer.keyRepeatTimerWithDelay(self.shootDelay, self.shootDelay, fire)
@@ -241,11 +251,11 @@ function Bullet:init(x, y)
     self:setCollideRect(-2.5,-2.5,5,5)
     self:setTag(HERO_PROJECTILE_TAG)
     crankPosition = pd.getCrankPosition()
-    if crankPosition < 55 or crankPosition >= 270 then
-        crankPosition = 50
+    if crankPosition < 40 or crankPosition >= 270 then
+        crankPosition = 35
     end
-    if crankPosition > 120 and crankPosition < 270 then
-        crankPosition = 120
+    if crankPosition > 145 and crankPosition < 270 then
+        crankPosition = 145
     end
     local crankRad = math.rad(crankPosition)
     local a = math.sin(crankRad) * 200
@@ -318,7 +328,7 @@ function Bullet:removeOnHit()
 end
 
 class('AimTarget').extends(gfx.sprite)
-function AimTarget:init(time)
+function AimTarget:init()
     AimTarget.super.init(self)
     self:setZIndex(100)
     self.img = gfx.image.new("images/upgrades/bulletStorm/aimTarget.png")
@@ -333,25 +343,23 @@ end
 function AimTarget:update()
     AimTarget.super.update(self)
     local crankPosition = pd.getCrankPosition()
-    if crankPosition < 55 or crankPosition >= 270 then
-        crankPosition = 50
+    if crankPosition < 40 or crankPosition >= 270 then
+        crankPosition = 35
     end
-    if crankPosition > 120 and crankPosition < 270 then
-        crankPosition = 115
+    if crankPosition > 145 and crankPosition < 270 then
+        crankPosition = 145
+    end
+    if crankPosition > 100 then
+        crankPosition = crankPosition - 3
     end
     local crankRad = math.rad(crankPosition)
     self.a = math.sin(crankRad) * self.distance 
     self.b = math.cos(crankRad) * self.distance
-    self:moveTo(GAME_OBJECT.hero.x + 4, GAME_OBJECT.hero.y - 4, self.a, self.b)
+    self.tX = GAME_OBJECT.hero.x + 4 + self.a
+    self.tY = GAME_OBJECT.hero.y - 4 - self.b
+    print(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 3, "target center")
+    self:moveTo(self.tX, self.tY)
     self:setImage(self.currentAnimation:image())
-end
-
-function AimTarget:moveTo(x, y, a, b)
-    if a == nil then
-        a = 1
-        b = 1
-    end
-    AimTarget.super.moveTo(self, x + a, y - b)
 end
 
 class('Hook').extends(gfx.sprite)
@@ -497,7 +505,7 @@ end
 function CrankCircle:update()
     CrankCircle.super.update(self)
     local crankPosition = pd.getCrankPosition()
-    if crankPosition < 45 or crankPosition > 130 then
+    if crankPosition < 35 or crankPosition > 155 then
         self:setImage(self.currentAnimation:image())
     else 
         self:setImage(self.img)
@@ -517,7 +525,7 @@ end
 function CrankIndicatorBullet:update()
     CrankIndicatorBullet.super.update(self)
     local crankPosition = pd.getCrankPosition()
-    if crankPosition < 45 and self.active == true or crankPosition > 130 and self.active == true then
+    if crankPosition < 35 and self.active == true or crankPosition > 155 and self.active == true then
         self:setImage(self.currentAnimation:image())
         self:setVisible(true)
         local crankRad = math.rad(crankPosition)

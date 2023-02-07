@@ -34,7 +34,7 @@ function Ladder:init()
     local width, height = self:getSize()
     self:setCollideRect(0, 5, width, height - 5)
     self:setGroups(COLLISION_GROUPS.ladder)
-    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies})
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
     self:add()
     self.canMove = true
     self.position = 240
@@ -95,7 +95,8 @@ function Ladder:onHit()
     for i = 1, #overlappingSprites do
         local tag = overlappingSprites[i]:getTag()
         if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
-           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
+           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
+           tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
             pd.timer.new(150, reverseBackImage)
             self:setImage(self:getImage():invertedImage())
             GAME_OBJECT.tower:dealDmg(overlappingSprites[i].dmg)

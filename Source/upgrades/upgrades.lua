@@ -59,9 +59,10 @@ end
 class('Upgrades').extends()
 function Upgrades:init()
     self.all = {
+        BulletStorm(false, 1),
         AeonShield(false, 1),
         CrescentBeams(false, 1),
-        BulletStorm(false, 1),
+        
         RazorWisp(false, 1),
         
         MeduzaArrows(false, 1),

@@ -32,7 +32,7 @@ function Arrow:init(y)
     self.powerNormalizer = 10
     self.fallTime = 1500
     self.fallDistance = 500
-    self.arrowPowerup = 2
+    self.arrowPowerup = 4
     self.arrowPower = 4
     self.minPower = 5
     self.currentY = y - 2
