@@ -16,11 +16,12 @@ function Rotor:init()
     self:add()
     self:setImage(rotorAnimator:image())
     self:setZIndex(-11)
+    self.active = true
     
 end
 function Rotor:update()
     Rotor.super.update(self)
-    if pd.getCrankChange() ~= 0  then
+    if pd.getCrankChange() ~= 0 and self.active == true then
         self:setImage(rotorAnimator:image())
     end
 end
@@ -34,17 +35,24 @@ function Ladder:init()
     local width, height = self:getSize()
     self:setCollideRect(0, 5, width, height - 5)
     self:setGroups(COLLISION_GROUPS.ladder)
-    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies})
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
     self:add()
     self.canMove = true
     self.position = 240
     self.maxUp = 45
     self.maxDown = 355
     self.maxSpeed = 5
+    self.offsetYMax = 0
+    self.offsetYMin = -160
     self.positionX = 30
     self.hit = false
-    self.inAbility = false
-    -- gfx.setDrawOffset(0, -160)
+    self.inAbility = true
+    self.stage = 'midtop'
+    self.targetStage = 'top'
+    self.fullStageMaxDown = 650
+    self.fullStageMaxUp = -240
+    self.fromTop = true
+    self.fromBot = false
     self:setTag(LADDER_TAG)
     self:setZIndex(-10)
     self:moveCamera()
@@ -52,6 +60,7 @@ function Ladder:init()
 end
 function Ladder:update()
     Ladder.super.update(self)
+    self:manageStages()
     if self.canMove == true then
         self:moveLadder()
     end
@@ -62,6 +71,49 @@ function Ladder:update()
     self:onHit()
 
 end
+
+function Ladder:manageStages()
+    function unsetStage()
+        print('unset')
+        self.targetStage = nil
+        self.stage = nil
+    end
+    if self.position <= -160 and self.stage =='midtop' and self.targetStage == 'top' then
+        self.maxUp = -210
+        self.maxDown = -30
+        self.offsetYMax = 240
+        self.offsetYMin = 240
+        unsetStage()
+    end
+    if self.stage =='midtop' then
+        self.maxUp = -210
+        self.maxDown = 355
+        self.offsetYMin = -160
+        self.offsetYMax = 240
+        
+    end
+    if ((self.position >= 80 and self.stage =='midtop') or (self.position <= 370 and self.stage =='midbot')) and self.targetStage == 'mid' then
+        self.maxUp = 45
+        self.maxDown = 355
+        self.offsetYMax = 0
+        self.offsetYMin = -160
+        unsetStage()
+    end
+    if self.stage =='midbot' then
+        self.maxUp = 45
+        self.maxDown = 600
+        self.offsetYMax = 0
+        self.offsetYMin = -400
+    end
+    if self.position >= 480 and self.stage =='midbot' and self.targetStage == 'bot' then
+        self.maxUp = 425
+        self.maxDown = 600
+        self.offsetYMax = -400
+        self.offsetYMin = -400
+        unsetStage()
+    end
+end
+
 function Ladder:moveLadder()
     local ladderCrank = pd.getCrankTicks(90)
     if math.abs(ladderCrank) > self.maxSpeed then
@@ -82,7 +134,8 @@ end
 function Ladder:moveCamera()
     local x , y = gfx.getDrawOffset()
     local offsetY = -self.position + 80
-    if offsetY <= 0.0 and offsetY >= -160 then
+    if offsetY <= self.offsetYMax and offsetY >= self.offsetYMin then
+        print(offsetY)
         gfx.setDrawOffset(x, offsetY)
     end
 end
@@ -95,7 +148,8 @@ function Ladder:onHit()
     for i = 1, #overlappingSprites do
         local tag = overlappingSprites[i]:getTag()
         if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
-           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
+           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
+           tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
             pd.timer.new(150, reverseBackImage)
             self:setImage(self:getImage():invertedImage())
             GAME_OBJECT.tower:dealDmg(overlappingSprites[i].dmg)
@@ -107,8 +161,8 @@ end
 class('Line').extends(gfx.sprite)
 function Line:init()
     Line.super.init(self)
-    self:setBounds(0,0,60,370)
-    self:moveTo(59, 200)
+    self:setBounds(0,0,60,740)
+    self:moveTo(59, 390)
     self:setZIndex(-12)
     self.positionY = nil
     self:add()

@@ -11,6 +11,8 @@ import "enemies/fly"
 import "enemies/buzzin"
 import "enemies/hopper"
 import "enemies/warlock"
+import "enemies/ghost"
+import "enemies/azkavosh"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -93,10 +95,10 @@ function Game:endCombo()
 end
 
 function Game:spawnEnemies()
-  if self.currentLvl >= 0 then
-      self:generateEnemies(Fly, self.flyCount)
-      self.flyCount = self.flyCount + math.random(0,1)
-  end
+  -- if self.currentLvl >= 0 then
+  --     self:generateEnemies(Fly, self.flyCount)
+  --     self.flyCount = self.flyCount + math.random(0,1)
+  -- end
   -- if 0 < self.currentLvl then
   --     self:generateEnemies(Buzzin, self.buzzinCount)
   --     if math.random(0,1) == 1 then
@@ -128,11 +130,17 @@ function Game:spawnEnemies()
   --   end
   -- end
   -- if 0 < self.currentLvl then
-  --   self:generateEnemies(Warlock, self.warlockCount)
+  --   self:generateEnemies(Ghost, self.warlockCount)
   --   if math.random(0,3) == 1 then
   --     self.warlockCount = self.warlockCount + 1
   --   end
   -- end
+  if 0 < self.currentLvl then
+    self:generateEnemies(Azkavosh, self.warlockCount)
+    -- if math.random(0,3) == 1 then
+    --   self.warlockCount = self.warlockCount + 1
+    -- end
+  end
   -- if 13 < self.currentLvl then
   --   self:generateEnemies(Dreadlord, self.dreadlordCount)
   --   if math.random(0,3) == 1 then

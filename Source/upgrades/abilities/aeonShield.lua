@@ -66,7 +66,7 @@ function AeonShieldSprite:init(modifier)
     self:setCollideRect(0,0,60,380)
     self:moveTo(0,0)
     self:setGroups({COLLISION_GROUPS.aeon_shield})
-    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles})
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.destroyable_projectiles})
     self.modifier = modifier
     self.activeSprite = AeonActiveSprite()
     function removeSelf()

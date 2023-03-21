@@ -18,7 +18,10 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self:setTag(ENEMY_TAG)
     self:add()
     self.dmg = 1
-    self.xSpeed = speed/10
+    self.xSpeed = 0
+    if speed > 0 then
+        self.xSpeed = speed/10
+    end
     self.ySpeed = self.xSpeed*2.5
     self.xSpeedStorage = self.xSpeed
     self.ySpeedStorage = self.ySpeed
@@ -27,8 +30,8 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.attackReload = 10/attackReload
     self.startY = startY
     self.startX = 200
-    self.endX = 100 + math.random(1,100)
-    self.endForArc = 100 + math.random(1,100)
+    self.endX = 150 + math.random(1,100)
+    self.endForArc = 150 + math.random(1,100)
     self.endY = nil
     self.health = health
     self.canBeDamaged = true
@@ -52,7 +55,8 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.stopped = false
     self.arc = 50
     self.scoreValue = 1
-    self.endingX = 20
+    self.endingX = 50
+    self.countForEnd = true
     self:setZIndex(100)
     self:moveTo(self.startX, self.startY)
     
@@ -115,7 +119,7 @@ function DefaultEnemy:triggerDeath()
     self.readyToFire = false
     self.currentAnimation = self.deathAnimation
     self.currentAnimation.frame = self.currentAnimation.startFrame
-    if GAME_OBJECT ~= nil then
+    if GAME_OBJECT ~= nil and self.countForEnd == true then
         GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
     end
 end
@@ -313,7 +317,7 @@ function Projectile:generateProjectilePattern(x, y)
 end
 
 function Projectile:update()
-    Projectile.super.init(self)
+    Projectile.super.update(self)
     self:setImage(self.currentAnimation:image())
     self:moveTo(self.currentAnimator:currentValue())
     local function removeWithDelay()

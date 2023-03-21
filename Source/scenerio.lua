@@ -7,7 +7,7 @@ function initBg()
     local backgroundImage = gfx.image.new("images/background/background")
     bgsprite:setCenter(0, 0)
     bgsprite:setImage(backgroundImage)
-    bgsprite:moveTo(0, 0)
+    bgsprite:moveTo(0, -240)
     bgsprite:setZIndex(-32768)
     local offsetX, offsetY  = gfx.getDrawOffset()
     backgroundImage:draw(offsetX, offsetY)
@@ -25,7 +25,7 @@ function Tower:init()
     self:moveTo(15, 200)
     self:setTag(TOWER_TAG)
     self:setGroups(COLLISION_GROUPS.tower)
-    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies})
+    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
     self:setVisible(false)
     self:setZIndex(-100)
     self:add()
@@ -46,14 +46,13 @@ function Tower:update()
     local overlappingSprites =  self:overlappingSprites()
     for i = 1, #overlappingSprites do
         local tag = overlappingSprites[i]:getTag()
-        print(tag, overlappingSprites[i].hit, GAME_OBJECT.gameEnded)
         if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
-        tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
+        tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or
+        tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
             pd.timer.new(150, reverseBackImage)
             self:setVisible(true)
             self:dealDmg(overlappingSprites[i].dmg)
             overlappingSprites[i].hit = true
-            print("am i here")
         end
     end
 end

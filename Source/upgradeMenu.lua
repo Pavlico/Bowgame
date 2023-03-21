@@ -85,7 +85,6 @@ function UpgradeMenuGrid:update()
         GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
         GAME_OBJECT.upgrades:setRandomUpgrades()
         GAME_OBJECT:startNormalControls()
-        print(GAME_OBJECT.hero.inAbility)
         self:remove()
     end
     if gridviewUpgrades.needsDisplay then

@@ -251,7 +251,6 @@ function CrescentBeamsAbility:addCheck(y)
     end
     local randomAngle = self:generateRandomAngle(randomAngle)
     self.currentCheck = self.currentCheck + 1
-    print(self.success)
     if self.currentCheck > self.checks then
         local space = self.area / self.success
         for i=1, self.success do

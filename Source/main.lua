@@ -17,7 +17,7 @@ import "end"
 
 local gfx = playdate.graphics
 local pd = playdate
-pd.display.setRefreshRate(40)
+pd.display.setRefreshRate(30)
 local ended = false
 local finished = false
 
