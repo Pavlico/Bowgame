@@ -32,28 +32,28 @@ jumpBackAnimation.shouldLoop = false
 fireHookAnimation.shouldLoop = false
 
 local crankAimTable = {}
-crankAimTable[0] = 22
-crankAimTable[5] = 21
-crankAimTable[10] = 20
-crankAimTable[15] = 19
-crankAimTable[20] = 18
-crankAimTable[25] = 17
-crankAimTable[30] = 16
-crankAimTable[35] = 15
-crankAimTable[40] = 14
-crankAimTable[45] = 13
-crankAimTable[50] = 12
-crankAimTable[55] = 1
-crankAimTable[60] = 2
-crankAimTable[65] = 3
-crankAimTable[70] = 4
-crankAimTable[75] = 5
-crankAimTable[80] = 6
-crankAimTable[85] = 7
-crankAimTable[90] = 8
-crankAimTable[95] = 9
-crankAimTable[100] = 10
-crankAimTable[105] = 11
+crankAimTable[0] = 20
+crankAimTable[5] = 19
+crankAimTable[10] = 18
+crankAimTable[15] = 17
+crankAimTable[20] = 16
+crankAimTable[25] = 15
+crankAimTable[30] = 14
+crankAimTable[35] = 13
+crankAimTable[40] = 12
+crankAimTable[45] = 1
+crankAimTable[50] = 2
+crankAimTable[55] = 3
+crankAimTable[60] = 4
+crankAimTable[65] = 5
+crankAimTable[70] = 6
+crankAimTable[75] = 7
+crankAimTable[80] = 8
+crankAimTable[85] = 9
+crankAimTable[90] = 10
+crankAimTable[95] = 11
+crankAimTable[100] = 11
+-- crankAimTable[105] = 11
 local bulletStormAbility = nil
 local hookShooter = nil
 local shootTreshold = 100
@@ -212,7 +212,7 @@ function HandGun:getImageNum(crankPos)
     if crankPos > 145 then
         return 11
     end
-    crankPos = crankPos - 40
+    crankPos = crankPos - 45
     self.angle = math.floor(crankPos / 5) * 5
     
     return crankAimTable[self.angle]
@@ -231,7 +231,6 @@ function HandGun:update()
             function fire()
                 self.shootCount = self.shootCount + 1
                 Bullet(self.x, self.y)
-                print(self.x, self.y)
             end
             function fireFirstShoot()
                 self.shootingTimer = pd.timer.keyRepeatTimerWithDelay(self.shootDelay, self.shootDelay, fire)
@@ -264,8 +263,8 @@ function Bullet:init(x, y)
     local bH = math.cos(crankRad) * 17
     self.endX = x+a
     self.endY = y-b
-    self.sX = x -10 + aH
-    self.sY = y  - 1 - bH
+    self.sX = x -11 + aH
+    self.sY = y - 2 - bH
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
     self.bang = false
@@ -357,7 +356,6 @@ function AimTarget:update()
     self.b = math.cos(crankRad) * self.distance
     self.tX = GAME_OBJECT.hero.x + 4 + self.a
     self.tY = GAME_OBJECT.hero.y - 4 - self.b
-    print(GAME_OBJECT.hero.x + 14, GAME_OBJECT.hero.y - 3, "target center")
     self:moveTo(self.tX, self.tY)
     self:setImage(self.currentAnimation:image())
 end

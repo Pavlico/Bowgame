@@ -75,19 +75,23 @@ function Boss:manageDamage()
         self:setImage(self:getImage():invertedImage())
         self.damaged = false
     end
+    if self.damaged then
+        self:setImage(self.currentAnimation:image():invertedImage())
+        pd.timer.new(150, reverseBackImage)
+    end
     if self.damaged == false then
         self:setImage(self.currentAnimation:image())
         
     end
     self:clearItself()
-    if self.damaged then
-        self:setImage(self.currentAnimation:image():invertedImage())
-        pd.timer.new(150, reverseBackImage)
-    end
+    
 end
 
 function Boss:clearItself()
     if self.health <= 0 then
+        if self.abilityTimer ~= nil then
+            self.abilityTimer:remove()
+        end
         function removeWithDelay()
             if self.currentAnimation:isValid() == false then
                 self:remove()
@@ -122,6 +126,7 @@ function BossProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
     self.attackProjectileSpeed = attackProjectileSpeed  + (x / 100)
     local flyAnimator = self:generateProjectilePattern(x, y)
     self.currentAnimator = flyAnimator
+    self:setAnimator(flyAnimator)
     self:setImage(self.currentAnimation:image())
     self:setCollideRect(0, 0, self:getSize())
     self:moveTo(x, y)

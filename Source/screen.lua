@@ -37,6 +37,7 @@ function screen.moveCamera(offsetX, offsetY)
     if offsetX < -300 or offsetX > 0 then
       return false, offsetX, offsetY
     end
+    print(offsetX,offsetY)
     gfx.setDrawOffset(offsetX,offsetY)
     gfx.sprite.redrawBackground()
     return true, offsetX, offsetY

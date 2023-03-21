@@ -22,7 +22,7 @@ local attackAnimation = gfx.animation.loop.new(125, attackImageTable)
 local projectileImageTable, result = gfx.imagetable.new("images/enemies/ghost/ghostprojectile")
 local projectileAnimation = gfx.animation.loop.new(75, projectileImageTable)
 local littleGhostImageTable, result = gfx.imagetable.new("images/enemies/ghost/littleghost")
-local littleGhostAnimation = gfx.animation.loop.new(75, littleGhostImageTable)
+local littleGhostAnimation = gfx.animation.loop.new(125, littleGhostImageTable)
 local littleGhostDeathImageTable, result = gfx.imagetable.new("images/enemies/ghost/littleghostdeath")
 local littleGhosDeathtAnimation = gfx.animation.loop.new(75, littleGhostDeathImageTable)
 vanishAnimation.shouldLoop = false
@@ -59,6 +59,7 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.fullhp = health
     self.tptimer = 3000
     self.littleGhostSpeed = 7000
+    self.ghostFireTime = 3000
     function teleport()
         if self.inAbility == false then
             self.hit = false
@@ -92,12 +93,19 @@ function Ghost:update()
         self.lvl = 2
         self.tptimer = 2500
         self.littleGhostSpeed = 6000
+        self.ghostFireTime = 3500
     end
     if self.health < self.fullhp/3 then
         self.lvl = 3
         self.tptimer = 2000
         self.littleGhostSpeed = 5000
     end
+    if self.health < self.fullhp/4 then
+        self.lvl = 4
+        self.tptimer = 1800
+        self.littleGhostSpeed = 5000
+    end
+    
     if self.ghostsSpecialtAttack ~= nil and self.ghostsSpecialtAttack:ended() then
         self:setVisible(false)
         self:clearCollideRect()
@@ -190,7 +198,7 @@ function Ghost:fireGhosts()
         self.currentAnimation = self.attackAnimation
         local x = 370 + math.random(0,30)
         local lineSegment = pd.geometry.lineSegment.new(x, 0, x, 350)
-        self.ghostsSpecialtAttack = gfx.animator.new(3000, lineSegment)
+        self.ghostsSpecialtAttack = gfx.animator.new(self.ghostFireTime, lineSegment)
         self:setCollideRect(20, 20, 25, 40)
         function spawn(x)
             GhostsProjectile(self.y, x, self.littleGhostSpeed, self.lvl)
@@ -215,7 +223,7 @@ function GhostsProjectile:init(y, x, timeSpeed, lvl)
     self:setTag(ENEMY_DESTROYABLE_PROJECTILE_TAG)
     local lineSegment = pd.geometry.lineSegment.new(x - 30, y, -30, y)
     moveAnimator = gfx.animator.new(timeSpeed, lineSegment)
-    if lvl == 1 then
+    if lvl == 3 then
         moveAnimator = self:generateArcMovingPattern()
     end
     self:setAnimator(moveAnimator)
@@ -226,7 +234,7 @@ function GhostsProjectile:init(y, x, timeSpeed, lvl)
     self.hit = false
     self:setGroups(COLLISION_GROUPS.destroyable_projectiles)
     self:setCollidesWithGroups({COLLISION_GROUPS.arrow, COLLISION_GROUPS.tower, COLLISION_GROUPS.ladder, COLLISION_GROUPS.aeon_shield})
-    self:setCollideRect(13,10,35,25)
+    self:setCollideRect(6,5,20,23)
     self.dmg = 2
     self.removed = false
     
@@ -241,7 +249,7 @@ function GhostsProjectile:update()
         tag = overlappingSprites[i]:getTag()
         if tag == HERO_PROJECTILE_TAG and self.hit == false then
             self.hit = true
-            overlappingSprites[i]:remove()
+            -- overlappingSprites[i]:remove()
         end
     end
     if self.hit == true and self.removed == false then
@@ -266,7 +274,7 @@ function GhostsProjectile:generateArcMovingPattern()
             direction = false
         end
         local newX = self.startX - 30 - i * 2*self.arc 
-        table.insert(durations, 900)
+        table.insert(durations, 1000)
         table.insert(easingFunctions, pd.easingFunctions.linear)
         table.insert(segments, pd.geometry.arc.new(newX, self.startY, self.arc, 90, 270, direction))
     end

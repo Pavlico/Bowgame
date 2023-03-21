@@ -56,6 +56,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.arc = 50
     self.scoreValue = 1
     self.endingX = 50
+    self.countForEnd = true
     self:setZIndex(100)
     self:moveTo(self.startX, self.startY)
     
@@ -118,7 +119,7 @@ function DefaultEnemy:triggerDeath()
     self.readyToFire = false
     self.currentAnimation = self.deathAnimation
     self.currentAnimation.frame = self.currentAnimation.startFrame
-    if GAME_OBJECT ~= nil then
+    if GAME_OBJECT ~= nil and self.countForEnd == true then
         GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
     end
 end
