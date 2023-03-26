@@ -15,11 +15,11 @@ function Arrow:init(y)
     self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
-    self.posOneCollideRect = {18, 10, 6, 7}
+    self.posOneCollideRect = {13, 10, 11, 7}
     self.posOneCollidePath = "images/hero/arrow30.png"
-    self.posTwoCollideRect = {16, 10, 6, 7}
+    self.posTwoCollideRect = {13, 10, 9, 7}
     self.posTwoCollidePath = "images/hero/arrow45.png"
-    self.posThreeCollideRect = {-2, 20, 14, 5}
+    self.posThreeCollideRect = {-2, 10, 14, 15}
     self.posThreeCollidePath = "images/hero/arrow90.png"
     self.minPower = 10
     self.maxPower = 70
@@ -45,7 +45,7 @@ function Arrow:init(y)
     self.hit = false
     self.previousX = -1
     self.previousY = -1
-    self:setCollideRect(20, 0, 5, 10)
+    self:setCollideRect(10, 0, 15, 10)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.buttons})

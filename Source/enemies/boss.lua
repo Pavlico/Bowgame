@@ -119,7 +119,7 @@ class('BossProjectile').extends(gfx.sprite)
 function BossProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
     BossProjectile.super.init(self)
     self.currentAnimation = animation
-    self.projectEndX = 10
+    self.projectEndX = -20
     self.dmg = 5
     self.hit = false
     self:setTag(ENEMY_PROJECTILE_TAG)

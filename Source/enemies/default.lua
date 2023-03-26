@@ -292,7 +292,7 @@ class('Projectile').extends(gfx.sprite)
 function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload, dmg)
     Projectile.super.init(self)
     self.currentAnimation = animation
-    self.projectEndX = 10
+    self.projectEndX = -5
     self.dmg = 1
     self.hit = false
     self:setTag(ENEMY_PROJECTILE_TAG)
@@ -323,12 +323,8 @@ function Projectile:update()
     local function removeWithDelay()
         self:remove()
     end
-    local overlappingSprites =  self:overlappingSprites()
-    for i = 1, #overlappingSprites do
-        local currentClass = overlappingSprites[i].className
-        if currentClass == TOWER_CLASS or currentClass == LADDER_CLASS then
-            pd.timer.new(100, removeWithDelay)
-        end
+    if self.hit == true or self.x < 0 then
+        self:remove()
     end
     
     if self.currentAnimator:ended() then

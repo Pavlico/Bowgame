@@ -53,14 +53,14 @@ function UpgradeMenuGrid:init()
     self:setZIndex(2000)
     self:setIgnoresDrawOffset(true)
     self:setVisible(false)
-    GAME_OBJECT:stopNormalControls()
     function showDelay()
         if GAME_OBJECT.gameEnded == false then
             self:setVisible(true)
             gridviewUpgrades.needsDisplay = true
         end
+        GAME_OBJECT:stopNormalControls()
     end
-    pd.timer.new(1000, showDelay)
+    pd.timer.new(3000, showDelay)
     self:add()
 end
 
