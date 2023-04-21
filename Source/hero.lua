@@ -23,7 +23,7 @@ class('Hero').extends(gfx.sprite)
 function Hero:init()
     Hero.super.init(self)
     self.load = false
-    self.charge = false
+    self.charged = false
     self.release = false
     self.canMove = true
     self.canShoot = true
@@ -59,22 +59,25 @@ end
 function Hero:update()
     Hero.super.update(self)
     self.position = GAME_OBJECT.ladder.position + 10
-    if self.canShoot == true and pd.buttonJustPressed(pd.kButtonLeft) then
+    if self.canShoot == true and pd.buttonJustPressed(pd.kButtonLeft) and GAME_OBJECT.pause == false then
         if self.quiverCurrent > 0 then
             self:resetAnimations()
             self.load = true
+            if self.arrowSprite ~= nil and self.arrowSprite.arrowPower < 5 then
+                self.arrowSprite:remove()
+            end
             self.arrowSprite = Arrow(self.position)
             self.arrowSprite:add()
         end
         
     end
-    if pd.buttonJustReleased(pd.kButtonLeft) then
-        if self.arrowSprite ~= nil and self.quiverCurrent > 0 and self.load == true or self.charge == true  then
+    if pd.buttonJustReleased(pd.kButtonLeft) and (self.load == true or self.charged == true) then
+        if self.arrowSprite ~= nil and self.quiverCurrent > 0 then
             if self.load == false then
                 self.release = true
             end
             self.load = false
-            self.charge = false
+            self.charged = false
             -- self.arrowSprite.currentY = self.position
         end
         
@@ -107,18 +110,19 @@ function Hero:upgradeTimer()
 end
 
 function Hero:manageActions()
-    if self.load == false and self.charge == false and self.release == false and self.inAbility == false then
-        self.currentAnimation = standAnimator
-    end
     if self.load == true then
         self:loadArrow()
     end
-    if self.charge == true then
+    if self.charged == true then
         self:powerUpArrow()
     end
     if self.release == true then
         self:releaseArrow()
     end
+    if self.load == false and self.charged == false and self.release == false and self.inAbility == false then
+        self.currentAnimation = standAnimator
+    end
+    
 end
 
 function updateQuiverRefillTimer()
@@ -143,7 +147,7 @@ function Hero:loadArrow()
     loadAnimator:draw(self.positionX, self.position)
     if loadAnimator.frame == 8 then
         self.load = false
-        self.charge = true
+        self.charged = true
     end
 end
 
@@ -153,18 +157,11 @@ function Hero:powerUpArrow()
 end
 
 function Hero:releaseArrow()
-    self.currentAnimation = fireAnimator
-    if fireAnimator.paused == true then
-        fireAnimator.paused = false
-    end
+    self.quiverCurrent = self.quiverCurrent - 1
+    self.load = false
+    self.charged = false
+    self.release = false
     fireAnimator:draw(self.positionX, self.position)
-    if fireAnimator.frame == 3 then
-        self.currentAnimation = standAnimator
-        self.quiverCurrent = self.quiverCurrent - 1
-        self.load = false
-        self.charge = false
-        self.release = false
-    end
 end
 
 function Hero:resetAnimations()

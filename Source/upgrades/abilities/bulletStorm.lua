@@ -72,7 +72,7 @@ function BulletStorm:init(active, lvl)
     self.image = "images/upgrades/bulletStorm/bulletStormIcon.png"
     self.ability = nil
     self.hookShooter = nil
-    self.modifiers = {15,4,5}
+    self.modifiers = {3,4,5}
     self.defaultCooldown = 4 * 1000
 end
 
@@ -99,8 +99,7 @@ function BulletStormAbility:init()
     self.jumpDelay = 400
     self.jumpBackTime = 700
     self.jumpBackDelay = 1000
-    self.shootDelay = 1000
-    self.shootingTime = 1
+    self.shootDelay = 500 -- change in bullet
     self.handGunAdded = false
     self.handGunObject = HandGun(self.x, self.y)
     self.aimObject = AimTarget()
@@ -113,7 +112,7 @@ end
 
 function BulletStormAbility:update()
     BulletStormAbility.super.update(self)
-    if self.cd == true and GAME_OBJECT.hero.inAbility == false then
+    if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
         if pd.buttonJustPressed(pd.kButtonRight) and self.cd == true and hookShooter.y > shootTreshold then
             self.jumpStarted = true
             local heroY = GAME_OBJECT.hero.y
@@ -124,12 +123,12 @@ function BulletStormAbility:update()
             self.hook:fire()
             self.hook.rope:fire(self.hook.y)
             GAME_OBJECT:stopNormalControls()
-            self:startJump()
             self:setHeroAnimator(heroY)
             function activate()
                 self.cd = true
                 self:setVisible(true)
             end
+            self:startJump()
             pd.timer.new(self.cdTime, activate)
             self.cd = false
         end
@@ -176,7 +175,6 @@ end
 function BulletStormAbility:startJump()
     jumpAnimation.frame = jumpAnimation.startFrame
     GAME_OBJECT.hero.currentAnimation = jumpAnimation
-    GAME_OBJECT.hero.inAbility = true
 end
 
 function BulletStormAbility:startJumpBack()
@@ -196,7 +194,7 @@ function HandGun:init()
     self:setVisible(false)
     self.aiming = false
     self:setZIndex(90)
-    self.shootDelay = 1000
+    self.shootDelay = 500
     self.angle = nil
     self.shootingTimer = nil
     self.startFireing = false

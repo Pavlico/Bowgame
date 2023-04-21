@@ -32,7 +32,7 @@ class('Azkavosh').extends(Boss)
 function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.startY = 200
     self.startX = 900
-    health = 1
+    health = 20
     self.fullhp = health
     Azkavosh.super.init(self, speed, self.startX, self.startY, health)
     self.deathAnimation = deathAnimation
@@ -105,6 +105,19 @@ function Azkavosh:lvlManage()
         self.flySpawn = 1500
         self.timeBetweenSpells = self.timeBetweenSpells - 1000
     end
+    -- safety removal in case
+    if self.health == 0 then
+        function removeWithDelay()
+            print("Check if this ever triggered")
+            self:remove()
+        end
+        pd.timer.new(self.deathAnimation.endFrame * 100, removeWithDelay)
+    end
+end
+
+function Azkavosh:triggerDeath()
+    Azkavosh.super.triggerDeath(self)
+    GAME_OBJECT.ladder:setStage('midtop', 'mid')
 end
 
 function Azkavosh:remove()

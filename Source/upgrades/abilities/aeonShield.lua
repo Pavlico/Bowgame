@@ -40,7 +40,7 @@ function AeonShield:init(active, lvl)
     self.upgradeType = "abilites"
     self.lvl = lvl
     self.lvlShop  = lvl
-    self.longDescription = "Create barrier that blocks dmg for 3/5/8 sec. Activates on hitting button that shows down."
+    self.longDescription = "Create barrier that blocks dmg for 7 sec. Activate with button under the tower. Cd 40 sec"
     self.active = active
     self.name = "Aeon Shield"
     self.descriptionLvlOne = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
@@ -48,8 +48,8 @@ function AeonShield:init(active, lvl)
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
-    self.modifiers = {5,9,14}
-    self.defaultCooldown = 5
+    self.modifiers = {7}
+    self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 

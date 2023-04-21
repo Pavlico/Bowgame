@@ -68,7 +68,7 @@ function CrescentBeamsAbility:init()
     self.currentCheck = 0
     self.maxXRotation = 350
     self.xRotation = 101
-    self.xRotationAddition = 0.3
+    self.xRotationAddition = 0.7
     self.yRotation = 31
     self.yRotationAddition = 0.1
     self.zeroXValue = 100
@@ -89,16 +89,18 @@ end
 
 function CrescentBeamsAbility:update()
     CrescentBeamsAbility.super.update(self)
-    if self.crescentAnimation.frame == self.crescentAnimation.endFrame then
-        self.crescentAnimation.frame = 13
+    if GAME_OBJECT.pause == false then
+        if self.crescentAnimation.frame == self.crescentAnimation.endFrame then
+            self.crescentAnimation.frame = 13
+        end
+        if self.channelingStarted == false then
+            self:readyMovement()
+        end
+        if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
+            self:listenForActivation()
+        end
+        self:setImage(self.currentAnimation:image())
     end
-    if self.channelingStarted == false then
-        self:readyMovement()
-    end
-    if self.cd == true and GAME_OBJECT.hero.inAbility == false then
-        self:listenForActivation()
-    end
-    self:setImage(self.currentAnimation:image())
 end
 
 function CrescentBeamsAbility:readyMovement()
@@ -117,7 +119,6 @@ end
 function CrescentBeamsAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonDown) and self.channelingStarted == false and self.cd == true then
         GAME_OBJECT:stopNormalControls()
-        GAME_OBJECT.hero.inAbility = true
         self.star = Star()
         local x , y = gfx.getDrawOffset()
         self.moonCircle = MoonCircle(y)

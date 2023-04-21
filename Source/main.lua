@@ -23,7 +23,7 @@ local finished = false
 
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
-  GAME_OBJECT = Game(_, 0, 0, spriteCount)
+  GAME_OBJECT = Game(_, 1, 0, spriteCount)
   ended = false
   finished = false
   initBg()
@@ -41,8 +41,9 @@ function pd.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
-  screen.manageOffset()
+
   if GAME_OBJECT ~= nil then
+    screen.manageOffset()
     if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp == 0 then
       ended = true
       EndGame(GAME_OBJECT.tower.hp)
@@ -50,14 +51,15 @@ function pd.update()
     if GAME_OBJECT.spawningStopped and GAME_OBJECT.spawnedEnemiesCount == 0 then
       GAME_OBJECT.spawningStopped = false
       if GAME_OBJECT.pause == false then
-        UpgradeMenuGrid()
-        GAME_OBJECT:startLvl()
+        UpgradesGridFacade()
+        -- GAME_OBJECT:startLvl()
       end
     end
     -- FOR TESTING ABILITES
-    -- if pd.buttonJustPressed(pd.kButtonUp) then
-    --   local razr = AeonShield(true, 1)
-    --   razr:apply()
-    -- end
+    if pd.buttonJustPressed(pd.kButtonDown) then
+      -- local razr = RazorWisp(true, 1)
+      -- razr:apply()
+      -- UpgradesGridFacade()
+    end
   end
 end

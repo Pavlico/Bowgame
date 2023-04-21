@@ -45,6 +45,7 @@ function Arrow:init(y)
     self.hit = false
     self.previousX = -1
     self.previousY = -1
+    self.charged = false
     self:setCollideRect(10, 0, 15, 10)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
@@ -92,12 +93,15 @@ end
 
 function Arrow:update()
     Arrow.super.update(self)
-    if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charge == true then
-        self:charge()   
+    if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charged == true and GAME_OBJECT.pause == false then
+        self:charge()
+        self.charged = true
+        
     end
-    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
+    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false and self.charged == true then
         self.arrowFired = true
         self.arrowTiming = true
+        self.charged = false
         if self.arrowPower >= self.minPower then
             self:fire()
         end

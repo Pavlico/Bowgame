@@ -100,17 +100,19 @@ end
 
 function RazorWispAbility:update()
     RazorWispAbility.super.update(self)
-    self:setImage(self.currentAnimation:image())
-    if self.isReadyMovement == true then
-        self:readyMovement()
-    end
-    if castAnimation.frame == castAnimation.endFrame then
-        castAnimation.frame = 4
-    end
-    self:updatePoint()
-    self:manageHeroMovement()
-    if self.cd == true and self.hero.inAbility == false then
-        self:listenForActivation()
+    if GAME_OBJECT.pause == false then
+        self:setImage(self.currentAnimation:image())
+        if self.isReadyMovement == true then
+            self:readyMovement()
+        end
+        if castAnimation.frame == castAnimation.endFrame then
+            castAnimation.frame = 4
+        end
+        self:updatePoint()
+        self:manageHeroMovement()
+        if self.cd == true and self.hero.inAbility == false then
+            self:listenForActivation()
+        end
     end
 end
 
@@ -176,7 +178,6 @@ function RazorWispAbility:manageHeroMovement()
             self.hero.currentAnimation = self.hero.standAnimation
             GAME_OBJECT:startNormalControls()
             self.fireTimerObject:remove()
-            -- self.indicator.setAlwaysRedraw(false)
             self.indicator:remove()
             self:setVisible(false)
         end

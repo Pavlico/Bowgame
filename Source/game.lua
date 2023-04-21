@@ -95,10 +95,19 @@ function Game:endCombo()
 end
 
 function Game:spawnEnemies()
-  -- if self.currentLvl >= 0 then
-  --     self:generateEnemies(Fly, self.flyCount)
-  --     self.flyCount = self.flyCount + math.random(0,1)
-  -- end
+
+  --BOSS LVLS COME FIRST 
+  if 12 == self.currentLvl then
+    self:generateEnemies(Azkavosh, self.warlockCount)
+    self.ladder:setStage('midtop', 'top')
+    return --skips small monsters
+    -- GO up
+  end
+  print('lvl', self.currentLvl)
+  if self.currentLvl >= 0 then
+      self:generateEnemies(Fly, self.flyCount)
+      self.flyCount = self.flyCount + math.random(0,1)
+  end
   -- if 0 < self.currentLvl then
   --     self:generateEnemies(Buzzin, self.buzzinCount)
   --     if math.random(0,1) == 1 then
@@ -135,12 +144,7 @@ function Game:spawnEnemies()
   --     self.warlockCount = self.warlockCount + 1
   --   end
   -- end
-  if 0 < self.currentLvl then
-    self:generateEnemies(Azkavosh, self.warlockCount)
-    -- if math.random(0,3) == 1 then
-    --   self.warlockCount = self.warlockCount + 1
-    -- end
-  end
+  
   -- if 13 < self.currentLvl then
   --   self:generateEnemies(Dreadlord, self.dreadlordCount)
   --   if math.random(0,3) == 1 then

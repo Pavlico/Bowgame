@@ -62,9 +62,7 @@ function Upgrades:init()
         BulletStorm(false, 1),
         AeonShield(false, 1),
         CrescentBeams(false, 1),
-        
         RazorWisp(false, 1),
-        
         MeduzaArrows(false, 1),
         CallDown(false, 1),
         RepairTeam(false, 1),
@@ -74,10 +72,16 @@ function Upgrades:init()
         ElvenQuiver(false, 1),
         QuickeningSliver(false, 1),
     }
-
+    self.mainUpgrades = {
+        BulletStorm(true, 1),
+        AeonShield(true, 1),
+        CrescentBeams(true, 1),
+        RazorWisp(true, 1),
+    }
     self.counter = 4
     self.list = {}
     self.currentMenu = {}
+    self.currentMainMenu = {}
     self.activeList = {}
     self.endList = {}
     
@@ -159,7 +163,14 @@ function Upgrades:setRandomUpgrades()
     local randOne = 1 --getRandomNumber(count,1,0,0)
     local randTwo = 1--getRandomNumber(count,1,randOne,0)
     local randThree = 1--getRandomNumber(count,1,randOne,randTwo)
+    local randOne = getRandomNumber(4,1,0,0)
+    local randTwo = getRandomNumber(3,1,0,0)
+    local randThree = getRandomNumber(4,1,0,0)
     local upgrades = {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
     self:setCurrentMenuUpgrades(upgrades)
     return upgrades
+end
+
+function Upgrades:getMainUpgrades(column)
+    return self.mainUpgrades[column]
 end

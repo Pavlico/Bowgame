@@ -28,3 +28,32 @@ Enemies ideas
 
 Possible performance issues
 a lot of sprites, mb do without inheriting sprites?
+
+Dziennik pokladowy
+#0
+Nie trafiona strzala odejmuje 1 z licznika dusz
+Licznik dusz pozwala uzywac umiejetnosci
+Pudlo odeujmuje jedna dusze (nie resetuje do 0)
+Zmiana y 0 dla strzal w podziemiach
+Ogarnac upgrady
+ - 4 glowne potem po 3 zwykle
+ - dodawanie do zwyklych w zaleznosci od wybranego upgrada
+ - dodanie upgradeow
+Ogarnac poziomowanie
+
+do ruszania 
+function gotop()
+        self.stage = 'midtop'
+        self.targetStage = 'top'
+    end
+    function gomid()
+        self.stage = 'midtop'
+        self.targetStage = 'mid'
+    end
+    function gobot()
+        self.stage = 'midbot'
+        self.targetStage = 'bot'
+    end
+    pd.timer.new(7000, gotop)
+    pd.timer.new(15000, gomid)
+    pd.timer.new(20000, gobot)

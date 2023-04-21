@@ -55,27 +55,24 @@ function Ladder:init()
     self.positionX = 30
     self.hit = false
     self.inAbility = true
-    self.stage = 'midtop'
-    self.targetStage = 'top'
+    self.stage = 'mid'
+    self.targetStage = 'mid'
     self.fromTop = true
     self.fromBot = false
     self.hideHelicopter = false
     self.showHelicopter = false
     self.helicopter = nil
+    self.correct = false
     self:setTag(LADDER_TAG)
     self:setZIndex(-10)
     self:moveCamera()
-    function gobot()
-        self.stage = 'midtop'
-        self.targetStage = 'mid'
-    end
-    pd.timer.new(7000, gobot)
+    
 end
 
 function Ladder:update()
     Ladder.super.update(self)
     self:manageStages()
-    if self.canMove == true then
+    if self.canMove == true and GAME_OBJECT.pause == false then
         self:moveLadder()
     end
     self:moveTo(self.positionX, self.position)
@@ -89,8 +86,15 @@ function Ladder:update()
     end
     if self.stage == 'midtop' and self.targetStage == 'mid' and self.position >= 10 and self.hideHelicopter == false then
         self.hideHelicopter = true
-        self.helicopter:removeWithDelay()
+        if self.helicopter ~= nil then
+            self.helicopter:removeWithDelay()
+        end
     end
+end
+
+function Ladder:setStage(currentStage, target)
+    self.stage = currentStage
+    self.targetStage = target
 end
 
 function Ladder:manageStages()
@@ -113,7 +117,6 @@ function Ladder:manageStages()
         self.maxDown = 355
         self.offsetYMin = -160
         self.offsetYMax = 240
-        
     end
     if ((self.position >= 80 and self.stage =='midtop') or (self.position <= 370 and self.stage =='midbot')) and self.targetStage == 'mid' then
         self.maxUp = 45
@@ -159,7 +162,16 @@ end
 function Ladder:moveCamera()
     local x , y = gfx.getDrawOffset()
     local offsetY = -self.position + 80
-    print(offsetY, self.y, self.offsetYMax, self.offsetYMin)
+    local diff = y - offsetY
+    if math.abs(diff) > 10 and (self.stage == 'midtop' or self.stage == 'midbot') then
+        if diff < 0 then
+            absOffsetY = y + 12
+        else
+            absOffsetY = y - 12
+        end
+        offsetY = absOffsetY
+
+    end
     if offsetY <= self.offsetYMax and offsetY >= self.offsetYMin then
         gfx.setDrawOffset(x, offsetY)
     elseif self.edge == true then
