@@ -6,6 +6,7 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'screen'
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -114,6 +115,7 @@ function BulletStormAbility:update()
     BulletStormAbility.super.update(self)
     if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
         if pd.buttonJustPressed(pd.kButtonRight) and self.cd == true and hookShooter.y > shootTreshold then
+            self.shade = Shade()
             self.jumpStarted = true
             local heroY = GAME_OBJECT.hero.y
             hookShooter:changeAnimation()
@@ -152,6 +154,7 @@ function BulletStormAbility:setHeroAnimator(y)
         GAME_OBJECT.hero:setAnimator(jumpBackAnimator)
     end
     function startNormalControls()
+        self.shade:remove()
         GAME_OBJECT:startNormalControls()
     end
     function startShooting()
@@ -245,7 +248,7 @@ function Bullet:init(x, y)
     Bullet.super.init(self)
     self:setZIndex(100)
     self:setSize(1,1)
-    self:setCollideRect(-2.5,-2.5,5,5)
+    self:setCollideRect(-3.5,-3.5,7,7)
     self:setTag(HERO_PROJECTILE_TAG)
     crankPosition = pd.getCrankPosition()
     if crankPosition < 40 or crankPosition >= 270 then
@@ -476,7 +479,7 @@ function Rope:draw()
     if self:isVisible() == true then
         gfx.setLineCapStyle(gfx.kLineCapStyleRound)
         gfx.setLineWidth(1)
-        gfx.setColor(gfx.kColorXOR)
+        gfx.setColor(gfx.kColorWhite)
         local yHand = GAME_OBJECT.hero.y - 10 
         local heroX = GAME_OBJECT.hero.x - 10
         if yHand < self.yStartRope  or heroX < 50 then

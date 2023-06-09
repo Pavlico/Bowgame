@@ -58,7 +58,7 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     }
     self.currentSpell = 0
     self:setCollideRect(45,34,30,30)
-    self:setZIndex(0)
+    self:setZIndex(100)
     self:moveTo(self.startX, self.startY)
     local segment = pd.geometry.lineSegment.new(self.startX, self.startY, 250, self.startY)
     local travelTime = 1000 -- docelowo wiekszy

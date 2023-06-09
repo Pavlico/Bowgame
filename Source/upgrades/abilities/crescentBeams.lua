@@ -6,6 +6,7 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'screen'
 local gfx = playdate.graphics
 local pd = playdate
 
@@ -119,6 +120,7 @@ end
 function CrescentBeamsAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonDown) and self.channelingStarted == false and self.cd == true then
         GAME_OBJECT:stopNormalControls()
+        self.shade = Shade()
         self.star = Star()
         local x , y = gfx.getDrawOffset()
         self.moonCircle = MoonCircle(y)
@@ -141,6 +143,7 @@ function CrescentBeamsAbility:listenForActivation()
             GAME_OBJECT.hero.inAbility = false
         end
         function endAbility()
+            self.shade:remove()
             GAME_OBJECT:startNormalControls()
             GAME_OBJECT.hero.currentAnimation = GAME_OBJECT.hero.standAnimation
             self.currentCheck = 0
@@ -285,7 +288,7 @@ function Beam:init(x, space, moonPos)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setSize(2,2)
     self:setZIndex(100)
-    self:setCollideRect(-2.5,-2.5,5,5)
+    self:setCollideRect(-3.5,-3.5,7,7)
     self.randomEnd = math.floor(tonumber(space/2))
     self.pos = moonPos + space * x + math.random(1, self.randomEnd)
     self.currentAnimation = nil

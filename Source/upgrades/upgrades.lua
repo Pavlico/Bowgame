@@ -10,19 +10,12 @@ import "hero"
 import "screen"
 import "scenerio"
 import "elevator"
-import "upgrades/arrows/meduzaArrows"
-import "upgrades/supporter/callDown"
-import "upgrades/supporter/heavensGrace"
-import "upgrades/supporter/willowWisp"
 import "upgrades/abilities/crescentBeams"
 import "upgrades/abilities/aeonShield"
 import "upgrades/abilities/bulletStorm"
-import "upgrades/tower/sentry"
-import "upgrades/tower/repairTeam"
-import "upgrades/tower/vanguard"
-import "upgrades/hero/elvenQuiver"
-import "upgrades/hero/bookOfSpells"
-import "upgrades/hero/quickeningSliver"
+import "upgrades/abilities/razorWisp"
+import "upgrades/shieldUpgrades/aeonArrow"
+
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -58,25 +51,20 @@ end
 
 class('Upgrades').extends()
 function Upgrades:init()
-    self.all = {
-        BulletStorm(false, 1),
-        AeonShield(false, 1),
-        CrescentBeams(false, 1),
-        RazorWisp(false, 1),
-        MeduzaArrows(false, 1),
-        CallDown(false, 1),
-        RepairTeam(false, 1),
-        Vanguard(false, 1),
-        Sentry(false, 1),
-        BookOfSpells(false, 2),
-        ElvenQuiver(false, 1),
-        QuickeningSliver(false, 1),
+    self.available = {
+        BulletStorm(true, 1),
+        AeonShield(true, 1),
+        CrescentBeams(true, 1),
+        RazorWisp(true, 1),
     }
     self.mainUpgrades = {
         BulletStorm(true, 1),
         AeonShield(true, 1),
         CrescentBeams(true, 1),
         RazorWisp(true, 1),
+    }
+    self.shieldUpgrades = {
+        AeonArrow(true, 1)
     }
     self.counter = 4
     self.list = {}
@@ -105,16 +93,16 @@ function Upgrades:updateAvailableLvl(id)
 end
 
 function Upgrades:removeFromAvailableList(id)
-    for i = 1, #self.all do
-        if self.all[i] ~= nil and id == self.all[i].id then
-            table.remove(self.all, i)
+    for i = 1, #self.available do
+        if self.available[i] ~= nil and id == self.available[i].id then
+            table.remove(self.available, i)
         end
     end
 end
 
 function Upgrades:generateKeyList()
-    for i = 1, #self.all do
-        local upgrade = self.all[i]
+    for i = 1, #self.available do
+        local upgrade = self.available[i]
         self.list[upgrade.id] = upgrade
     end
 end
@@ -157,8 +145,8 @@ local function getRandomNumber(max,min, ...)
 end
 
 function Upgrades:setRandomUpgrades()
-    local allUpgrades = self.all
-    local count = #self.all
+    local allUpgrades = self.available
+    local count = #self.available
     local nums = {}
     local randOne = 1 --getRandomNumber(count,1,0,0)
     local randTwo = 1--getRandomNumber(count,1,randOne,0)

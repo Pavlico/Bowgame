@@ -1,6 +1,6 @@
 
 sourcePath='./Source'
-libraryPath='/home/deck/Documents/playdate/playdate-sdk/src/playdate-sdk-1.12.2/CoreLibs'
+libraryPath='/home/deck/Documents/playdate/PlaydateSDK-2.0.0-beta.2/CoreLibs'
 
 cp -R $libraryPath $sourcePath
 

@@ -43,19 +43,16 @@ function AeonShield:init(active, lvl)
     self.longDescription = "Create barrier that blocks dmg for 7 sec. Activate with button under the tower. Cd 40 sec"
     self.active = active
     self.name = "Aeon Shield"
-    self.descriptionLvlOne = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
-    self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
-    self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
-    self.description = self.descriptionLvlOne
+    self.description = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
     self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
-    self.modifiers = {7}
+    self.modifiers = 7 -- time in s
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 
 function AeonShield:apply()
     if existingButtonSprite == nil then
-        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+        existingButtonSprite = ButtonShield(self.modifiers, self.cooldown)
     end
     
 end

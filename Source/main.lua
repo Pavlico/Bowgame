@@ -6,7 +6,6 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
-import "upgrades/abilities/razorWisp"
 import "upgrades/abilities/crescentBeams"
 import "enemies/buzzin"
 import "screen"
@@ -57,8 +56,14 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
-      -- local razr = RazorWisp(true, 1)
-      -- razr:apply()
+      local razr = BulletStorm(true, 1)
+      razr:apply()
+      GAME_OBJECT.enemiesStop = true;
+      -- UpgradesGridFacade()
+    end
+    -- FOR TESTING ABILITES
+    if pd.buttonJustPressed(pd.kButtonUp) then
+      GAME_OBJECT.enemiesStop = false;
       -- UpgradesGridFacade()
     end
   end

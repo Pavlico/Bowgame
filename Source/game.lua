@@ -13,6 +13,8 @@ import "enemies/hopper"
 import "enemies/warlock"
 import "enemies/ghost"
 import "enemies/azkavosh"
+import "enemies/krobelus"
+import "enemies/dreadlord"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -106,7 +108,12 @@ function Game:spawnEnemies()
   print('lvl', self.currentLvl)
   if self.currentLvl >= 0 then
       self:generateEnemies(Fly, self.flyCount)
-      self.flyCount = self.flyCount + math.random(0,1)
+      self:generateEnemies(Buzzin, self.flyCount)
+      self:generateEnemies(Hopper, self.flyCount)
+      self:generateEnemies(Warlock, self.flyCount)
+      self:generateEnemies(Krobelus, self.flyCount)
+      self:generateEnemies(Fly, self.flyCount)
+      -- self.flyCount = self.flyCount + math.random(0,1)
   end
   -- if 0 < self.currentLvl then
   --     self:generateEnemies(Buzzin, self.buzzinCount)

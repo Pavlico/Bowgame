@@ -24,6 +24,7 @@ function Boss:init(speed, startX, startY, health)
     self.scoreValue = 1
     self.canBeDamaged = true
     self.attackProjectileSpeed = 7
+    self.frameStart = 1
     
 end
 function Boss:update()
@@ -106,7 +107,7 @@ function Boss:manageShooting()
         self.fire = false
         self.attackAnimation.frame = self.attackAnimation.startFrame
         self.currentAnimation = self.attackAnimation
-        BossProjectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.dmg)
+        BossProjectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.dmg, self.frameStart)
     end
 end
 
@@ -116,15 +117,14 @@ end
 
 --- PROJECTILE LOGIC
 class('BossProjectile').extends(gfx.sprite)
-function BossProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
+function BossProjectile:init(x, y, animation, attackProjectileSpeed, dmg, frameStart)
     BossProjectile.super.init(self)
     self.currentAnimation = animation
-    self.projectEndX = -20
     self.dmg = 5
     self.hit = false
     self:setTag(ENEMY_PROJECTILE_TAG)
     self.attackProjectileSpeed = attackProjectileSpeed  + (x / 100)
-    local flyAnimator = self:generateProjectilePattern(x, y)
+    local flyAnimator = self:generateProjectilePattern(x  + 15, y - 10)
     self.currentAnimator = flyAnimator
     self:setAnimator(flyAnimator)
     self:setImage(self.currentAnimation:image())
@@ -132,12 +132,15 @@ function BossProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
     self:moveTo(x, y)
     self:setGroups(COLLISION_GROUPS.projectiles)
     self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})
-    self:add()
+    function add()
+        self:add()
+    end
+    pd.timer.new(80*frameStart, add)
 end
 
 function BossProjectile:generateProjectilePattern(x, y)
-    local segment = pd.geometry.lineSegment.new(x, y, self.projectEndX, y + math.random(10,40))
-    local travelTime = 200 * self.attackProjectileSpeed
+    local segment = pd.geometry.lineSegment.new(x, y, y - 400, y + math.random(10,40))
+    local travelTime = 400 * self.attackProjectileSpeed
     local easingFunc = pd.easingFunctions.linear
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
     return animatorFly

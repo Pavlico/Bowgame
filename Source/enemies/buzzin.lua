@@ -37,92 +37,56 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.moveAnimation = moveAnimation
     self.buzzAnimation = buzzAnimation
     self.chargeAnimation = chargeAnimation
-    self.currentAnimation = self.moveAnimation
-    self.buzzBlinker = nil
-    self.chargeBlinker = nil
-    self.charge = 150
-    self.buzzinRange = 30
-    self.dmg = 2
-    self.xSpeed = 10/speed
-    local currentAnimator = self:generateBuzzinMovingPattern()
-    self.currentAnimator = currentAnimator
-    self.animationTimers= {
-        self.currentAnimator.durations[1], -- charge
-        self.currentAnimator.durations[2], -- fly
-        self.currentAnimator.durations[3] -- buzz
-    }
-    self.animationCycle = self.currentAnimator.durationTotals[2]
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
+    self.currentAnimation = self.moveAnimation
+    self.charge = 150
+    self.buzzinRange = 40
+    self.dmg = 1
+    self.xSpeed = 10/speed
+    self.timers = {}
     self:setCollideRect(0, 10, 25, 15)
-    self:setAnimator(currentAnimator, false, true)
-    self:manageAnimations()
+    -- self:startCycle()
     self.scoreValue = 2
     self:add()
 end
 function Buzzin:update()
     Buzzin.super.update(self)
-    local ended = self.currentAnimator:ended()
-    if ended == false and self.health > 0 and self.currentState == StateOfMovement[1] then
-        if self.buzzBlinker.on == true then
-            self.currentAnimation = self.buzzAnimation
-        end
-        if self.chargeBlinker.on == false and self.buzzBlinker.on == false then
-            self.currentAnimation = self.moveAnimation
-        end
-        if self.chargeBlinker.on == true then
-            self.currentAnimation = self.chargeAnimation
-        end
+    if self:watchForTimeStop() then
+        return
     end
-    if ended == true and self.health > 0 and self.currentState == StateOfMovement[1] then
+    -- local ended = self.currentAnimator:ended()
+    if self.once == false and self.readyToFire == false and self.health > 0 and self.endX > self.x then
+        self.once = true
         self.readyToFire = true
         self.currentAnimation = self.moveAnimation
     end
-end
-
-function Buzzin:manageAnimations()
-    self.buzzBlinker = gfx.animation.blinker.new()
-    self.buzzBlinker.cycles = 10
-    self.buzzBlinker.onDuration = self.currentAnimator.durations[3]
-    self.buzzBlinker.offDuration = self.currentAnimator.durations[1] + self.currentAnimator.durations[2]
-    self.buzzBlinker.on = false
-    self.buzzBlinker:start()
-    self.chargeBlinker = gfx.animation.blinker.new()
-    self.chargeBlinker.cycles = 10
-    self.chargeBlinker.onDuration = self.currentAnimator.durations[1]
-    self.chargeBlinker.offDuration = self.currentAnimator.durations[2] + self.currentAnimator.durations[3]
-    self.chargeBlinker:start()
-end
-
-function Buzzin:generateBuzzinMovingPattern()
-    local durations = {}
-    local easingFunctions = {}
-    local segments = {}
-    local cycles = (self.startX - self.endX) / self.charge
-    for i = 0, cycles, 1 do
-        local newX = self.startX - i * self.charge
-        table.insert(durations, 450*self.xSpeed)
-        table.insert(easingFunctions, pd.easingFunctions.linear)
-        table.insert(segments, pd.geometry.lineSegment.new(newX + self.charge, self.startY, newX, self.startY))
-        local flyDuration, flyEasing, flySegment = self:fly(newX)
-        table.insert(durations, flyDuration)
-        table.insert(easingFunctions, flyEasing)
-        table.insert(segments, flySegment)
-        local buzzDuration, buzzEasing, buzzSegment = self:buzz(newX)
-        table.insert(durations, buzzDuration)
-        table.insert(easingFunctions, buzzEasing)
-        table.insert(segments, buzzSegment)
+    if self.endX > self.x then
+        self.currentState = StateOfMovement[1]
     end
-    local animatorFly = gfx.animator.new(durations, segments, easingFunctions)
-    return animatorFly
 end
 
-function Buzzin:buzz(newX)
-    local oldY = self.startY
-    self.startY = self.startY - self.buzzDistanceY
-    return 600*self.xSpeed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, oldY, newX + self.buzzDistanceX, self.startY)
+function Buzzin:startCycle()
+    function startCharge()
+        local duration,segment = self:buzz()
+        pd.gfx.animator.new(duration, segment)
+        self.currentAnimation = self.chargeAnimation
+    end
+    function startBuzz()
+        local duration,segment = self:buzz()
+        self:setAnimator(pd.gfx.animator.new(duration, segment))
+        self.currentAnimation = self.buzzAnimation
+    end
+    function startFly()
+        self.currentAnimation = self.moveAnimation
+    end
+    local chargeTimer = pd.timer.new(600*self.xSpeed, startBuzz)
+    local chargeTimer = pd.timer.new(1400*self.xSpeed, startBuzz)
 end
 
-function Buzzin:fly(newX)
-    return 1400*self.xSpeed, pd.easingFunctions.linear, pd.geometry.lineSegment.new(newX, self.startY, newX + 1, self.startY)
+function Buzzin:buzz()
+    return 600*self.xSpeed, pd.geometry.lineSegment.new(self.x, self.buzzDistanceY + self.y, self.x + self.buzzDistanceX, self.startY)
+end
+function Buzzin:charge()
+    return 1000*self.xSpeed, pd.geometry.lineSegment.new(newX, self.startY, newX + 1, self.startY)
 end

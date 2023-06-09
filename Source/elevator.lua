@@ -23,7 +23,7 @@ function Rotor:init()
     self:moveTo(15, 15)
     self:add()
     self:setImage(rotorAnimator:image())
-    self:setZIndex(-11)
+    self:setZIndex(5)
     self.active = true
     
 end
@@ -64,7 +64,7 @@ function Ladder:init()
     self.helicopter = nil
     self.correct = false
     self:setTag(LADDER_TAG)
-    self:setZIndex(-10)
+    self:setZIndex(5)
     self:moveCamera()
     
 end
@@ -203,7 +203,7 @@ function Line:init()
     Line.super.init(self)
     self:setBounds(0,0,60,740)
     self:moveTo(59, 390)
-    self:setZIndex(-12)
+    self:setZIndex(5)
     self.positionY = nil
     self:add()
 end

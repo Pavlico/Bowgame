@@ -18,9 +18,11 @@ local vanishAnimation = gfx.animation.loop.new(100, vanishImageTable)
 local deathImageTable, result = gfx.imagetable.new("images/enemies/ghost/ghostdeath")
 local deathAnimation = gfx.animation.loop.new(100, deathImageTable)
 local attackImageTable, result = gfx.imagetable.new("images/enemies/ghost/ghostattack")
-local attackAnimation = gfx.animation.loop.new(125, attackImageTable)
+local attackAnimation = gfx.animation.loop.new(80, attackImageTable)
 local projectileImageTable, result = gfx.imagetable.new("images/enemies/ghost/ghostprojectile")
 local projectileAnimation = gfx.animation.loop.new(75, projectileImageTable)
+local ghostspawnImageTable, result = gfx.imagetable.new("images/enemies/ghost/ghostspawn")
+local ghostspawnAnimation = gfx.animation.loop.new(100, ghostspawnImageTable)
 local littleGhostImageTable, result = gfx.imagetable.new("images/enemies/ghost/littleghost")
 local littleGhostAnimation = gfx.animation.loop.new(125, littleGhostImageTable)
 local littleGhostDeathImageTable, result = gfx.imagetable.new("images/enemies/ghost/littleghostdeath")
@@ -34,7 +36,7 @@ class('Ghost').extends(Boss)
 function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.startY = y
     self.startX = 150 + math.random(1,100)
-    health = 25
+    health = 10
     Ghost.super.init(self, speed, self.startX, self.startY, health)
     self.deathAnimation = deathAnimation
     self.appearAnimation = appearAnimation
@@ -47,6 +49,7 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.movingPattern = pattern
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
+    self.frameStart = 3
     self.stopped = true
     self.xMod = -1
     self.yMod = -1
@@ -59,7 +62,9 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.fullhp = health
     self.tptimer = 3000
     self.littleGhostSpeed = 7000
-    self.ghostFireTime = 3000
+    self.ghostFireTime = 5000
+    self.ghostAttackTimer = nil
+    self.teleportTimer = nil
     function teleport()
         if self.inAbility == false then
             self.hit = false
@@ -71,10 +76,10 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
         self:fireGhosts()
     end
     function fireGhostsDelay()
-        pd.timer.keyRepeatTimerWithDelay(25000, 25000, fireGhosts)
+        self.ghostAttackTimer = pd.timer.keyRepeatTimerWithDelay(25000, 25000, fireGhosts)
     end
     function teleportDelay()
-        pd.timer.keyRepeatTimerWithDelay(5500, 5500, teleport)
+        self.teleportTimer = pd.timer.keyRepeatTimerWithDelay(5500, 5500, teleport)
     end
 
     function idle()
@@ -87,18 +92,28 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     
     self:add()
 end
+
+function Ghost:triggerDeath()
+    Ghost.super.triggerDeath(self)
+    self.ghostsProjectileTimer:remove()
+    self.ghostsProjectileTimer = nil
+    self.ghostAttackTimer:remove()
+    self.teleportTimer:remove()
+    self.ghostAttackTimer = nil
+    self.teleportTimer = nil
+end
+
 function Ghost:update()
     Ghost.super.update(self)
     if self.health < self.fullhp/2 then
         self.lvl = 2
         self.tptimer = 2500
-        self.littleGhostSpeed = 6000
-        self.ghostFireTime = 3500
+        self.littleGhostSpeed = 6500
     end
     if self.health < self.fullhp/3 then
         self.lvl = 3
         self.tptimer = 2000
-        self.littleGhostSpeed = 5000
+        self.littleGhostSpeed = 5500
     end
     if self.health < self.fullhp/4 then
         self.lvl = 4
@@ -195,20 +210,25 @@ function Ghost:fireGhosts()
     end
     
     function fire()
-        self.currentAnimation = self.attackAnimation
-        local x = 370 + math.random(0,30)
+        self.currentAnimation = ghostspawnAnimation
+        local x = 360 + math.random(0,30)
         local lineSegment = pd.geometry.lineSegment.new(x, 0, x, 350)
         self.ghostsSpecialtAttack = gfx.animator.new(self.ghostFireTime, lineSegment)
         self:setCollideRect(20, 20, 25, 40)
+        local count = 0
         function spawn(x)
-            GhostsProjectile(self.y, x, self.littleGhostSpeed, self.lvl)
+            if count < 4 then
+                GhostsProjectile(self.y, x, self.littleGhostSpeed, self.lvl)
+            end
+            count = count + 1
         end
         function startSpawning()
-            self.ghostsProjectileTimer = pd.timer.keyRepeatTimerWithDelay(600,600, spawn, x)
+            self.ghostsProjectileTimer = pd.timer.keyRepeatTimerWithDelay(1500,1500, spawn, x)
         end
-        pd.timer.new(800, startSpawning)
+        pd.timer.new(1500, startSpawning)
         self:setAnimator(self.ghostsSpecialtAttack)
     end
+    
     pd.timer.new(500, fire)
     
     
@@ -221,9 +241,9 @@ function GhostsProjectile:init(y, x, timeSpeed, lvl)
     self.startY = y
     self.arc = 25
     self:setTag(ENEMY_DESTROYABLE_PROJECTILE_TAG)
-    local lineSegment = pd.geometry.lineSegment.new(x - 30, y, -30, y)
+    local lineSegment = pd.geometry.lineSegment.new(x - 25, y, -30, y)
     moveAnimator = gfx.animator.new(timeSpeed, lineSegment)
-    if lvl == 3 then
+    if lvl > 2 then
         moveAnimator = self:generateArcMovingPattern()
     end
     self:setAnimator(moveAnimator)

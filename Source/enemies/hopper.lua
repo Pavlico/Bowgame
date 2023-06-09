@@ -60,8 +60,19 @@ function Hopper:init(speed, y, pattern, health, attackSpeed, attackReload)
     self:setTag(ENEMY_BODY_DMG_TAG)
     self.endingX = -20
 end
+
 function Hopper:update()
     Hopper.super.update(self)
+    if self:watchForTimeStop() then
+        if self.stop == false then
+            self.stop = true
+            self.moveCycleBlinker:stop()
+            self.chargeBlinker:stop()
+            self.moveCycleBlinker = nil
+        end
+        
+        return
+    end
     if self.health > 0 and self.x > self.endingX then
         if self.moveCycleBlinker == nil then
             self.moveCycleBlinker = gfx.animation.blinker.new()

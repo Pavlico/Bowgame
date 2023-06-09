@@ -17,18 +17,29 @@ aeon technology shield lasts 6sec, cd 50:
  - when blow ends razor fires single blow up and down
  - +50 range
  crescent beams - when moon is crescent ability is active cd 50 up to 3 beams starting area 100
- - leaves trail behind that when touched deal 1dmg trails lasts 2/4 >5
+ - when fell on ground, plants seed that will grow to a tree that will last 10 sec 20 sec 50 range 100 range up
  - area 30/50/70 under moon will make enemies have -1 hp status (cant kill) when activated ability is disabled >5
  - add 1/2/3 beams
- - killing enemy under the moon will grant you bonus mv speed 10% >5
+ - killing enemy under the moon will grant you bonus max mv speed 5% for each enemy for 10s >5
 
  generic abilities
-- oak wisp +1 dmg for 7 seconds, shows once every 30 seconds
-- birch wisp +10 ms for 7 seconds, shows once every 30 seconds
-- willow wisp if hit one free reroll of spells in shop shows once every 30 seconds
-- sharp shooter - when unit hited in 400 range +1 dmg not lose streak when arrow falls further then 400 range (screen size)
+- oak wisp +1 dmg for 10 seconds, shows once every 30 seconds
+- birch wisp +10 ms for 10 seconds, shows once every 30 seconds
+- willow wisp if hit one free reroll of spells in shop shows once every 2 lvls
+- sharp shooter - give +1 soul for each kill
 - arrow machine - add machine that hits once every 10 seconds
 - vanguard - block 50% of dmg when taken on ladder
 - book of wisdom - 5/10/15 cd cut to abilities
 - elvens bow - reloads 10%20% faster
 - elvens quiver - adds 1/2/3 arrows to quiver
+- alchemists bargain - 4 cost speels cost 1 less
+- knowledge foresight cheaper reroll -1
+- bomb shot - once every 40 sec you will have bomb arrow, explode od impact area 50 dealing dmg to nerby
+Total upgrades:
+17
++9 
+26 upgrades
+12 lvl new giga spell
+20 end game
+35
+player will buy 18 spells from 35 list
