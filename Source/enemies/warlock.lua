@@ -58,6 +58,7 @@ function WarlockShield:init(x)
     self:setTag(ARROW_BARRIER_TAG)
     self.warlockX = 0
     self.warlockY = 0
+    self:setZIndex(101)
     self:add()
 end
 
@@ -67,8 +68,11 @@ function WarlockShield:update()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
         if tag == HERO_PROJECTILE_TAG then
-            WarlockAbsorb(overlappingSprites[i].x, overlappingSprites[i].y, self.warlockX, self.warlockY)
-            overlappingSprites[i]:remove()
+            if overlappingSprites[i].hit == false then
+                overlappingSprites[i].hit = true
+                WarlockAbsorb(overlappingSprites[i].x, overlappingSprites[i].y, self.warlockX, self.warlockY)
+                overlappingSprites[i]:remove()
+            end
         end
     end
 end
@@ -76,6 +80,7 @@ end
 class('WarlockAbsorb').extends(gfx.sprite)
 function WarlockAbsorb:init(x, y, wx, wy)
     WarlockAbsorb.super.init(self)
+    -- print("testing 11")
     self:moveTo(x,y)
     absorbAnimation.shouldLoop = false
     absorbAnimation.frame = 1
@@ -88,6 +93,7 @@ function WarlockAbsorb:init(x, y, wx, wy)
     end
     pd.timer.new(flyTime, remove)
     self:setAnimator(moveAnimator)
+    self:setZIndex(101)
     self:add()
 end
 

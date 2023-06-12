@@ -61,6 +61,16 @@ function RazorWisp:apply()
     self.ability.fireTime = self.ability.shootDelay * self.modifiers[self.lvl]
 end
 
+function RazorWisp:disable()
+    self.ability.disable = true
+    self.ability:setVisible(false)
+end
+
+function RazorWisp:enable()
+    self.ability.disable = false
+    self.ability:setVisible(true)
+end
+
 class('RazorWispAbility').extends(gfx.sprite)
 function RazorWispAbility:init()
     RazorWispAbility.super.init(self)
@@ -95,24 +105,27 @@ function RazorWispAbility:init()
     self.indicator = nil
     self.cd = true
     self.cdTime = nil
+    self.disable = false
     self:add()
 end
 
 function RazorWispAbility:update()
     RazorWispAbility.super.update(self)
-    if GAME_OBJECT.pause == false then
-        self:setImage(self.currentAnimation:image())
-        if self.isReadyMovement == true then
-            self:readyMovement()
-        end
-        if castAnimation.frame == castAnimation.endFrame then
-            castAnimation.frame = 4
-        end
-        self:updatePoint()
-        self:manageHeroMovement()
-        if self.cd == true and self.hero.inAbility == false then
-            self:listenForActivation()
-        end
+    if self.disable == true or GAME_OBJECT.pause == true then
+        return
+    end
+    
+    self:setImage(self.currentAnimation:image())
+    if self.isReadyMovement == true then
+        self:readyMovement()
+    end
+    if castAnimation.frame == castAnimation.endFrame then
+        castAnimation.frame = 4
+    end
+    self:updatePoint()
+    self:manageHeroMovement()
+    if self.cd == true and self.hero.inAbility == false then
+        self:listenForActivation()
     end
 end
 
@@ -125,10 +138,13 @@ function RazorWispAbility:fireWisp()
     local a, b = getSinACosB(crankPosition, self.fireLength)
     RazorLine(self.x, self.y, self.x + a, self.y - b)
     local lineSegment = pd.geometry.lineSegment.new(self.x, self.y, self.x + a, self.y - b)
-    local overlappingSprites = gfx.sprite.querySpritesAlongLine(lineSegment)
-    for i = 1, #overlappingSprites do
-        if overlappingSprites[i]:getTag() == ENEMY_TAG then
-            Marker(overlappingSprites[i].x, overlappingSprites[i].y)
+    local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
+    if overlappingInfo ~= {} then
+        for i = 1, #overlappingInfo do
+            if overlappingInfo[i].sprite:getTag() == ENEMY_TAG or overlappingInfo[i].sprite:getTag() ==  ENEMY_BODY_DMG_TAG then
+                xM, yM = overlappingInfo[i].entryPoint:unpack()
+                Marker(xM, yM)
+            end
         end
     end
     
@@ -348,17 +364,17 @@ function Marker:init(x,y)
     Marker.super.init(self)
     self:setZIndex(100)
     self:setSize(1,1)
-    self:setTag(HERO_PROJECTILE_TAG)
+    self:setTag(HERO_SPECIAL_PROJECTILE_TAG)
     self:setCollideRect(-2,-2,4,4)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
     self:moveTo(x,y)
     self.hit = false
-    self:add()
-end
-function Marker:removeOnHit()
     local function removeWithDelay()
         self:remove()
     end
-    pd.timer.new(3, removeWithDelay)
+    pd.timer.new(50, removeWithDelay)
+    self:add()
+end
+function Marker:removeOnHit()
 end

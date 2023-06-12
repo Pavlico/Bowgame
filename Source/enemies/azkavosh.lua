@@ -108,7 +108,7 @@ function Azkavosh:lvlManage()
     -- safety removal in case
     if self.health == 0 then
         function removeWithDelay()
-            print("Check if this ever triggered")
+            -- print("Check if this ever triggered")
             self:remove()
         end
         pd.timer.new(self.deathAnimation.endFrame * 100, removeWithDelay)
@@ -190,7 +190,7 @@ function Azkavosh:update()
             else
                 spellNum = math.random(1,3)
             end
-            print(spellNum)
+            -- print(spellNum)
             if spellNum == 1 then
                 self:initBreath()
             end
@@ -274,7 +274,7 @@ function Azkavosh:breath()
     function fire()
         self.attackAnimation.frame = 1
         self.currentAnimation = self.attackAnimation
-        AzkavoshProjectile(self.x - 20, self.y + 5, projectileAnimation, 2, 5)
+        AzkavoshProjectile(self.x - 20, self.y + 5, projectileAnimation, 2, 5, 1)
     end
     function startFireing()
         self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(800, 800, fire)
@@ -287,8 +287,8 @@ function Azkavosh:death()
 end
 
 class("AzkavoshProjectile").extends(BossProjectile)
-function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
-    AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg)
+function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg, frameStart)
+    AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg, frameStart)
     self.attackProjectileSpeed = 2
     self:setCollideRect(0, 15, 30, 10)
     self:add()
@@ -352,7 +352,7 @@ function Skull:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.demon.health > 0 then
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.demon.health > 0 then
             if tag == HERO_PROJECTILE_TAG then
                 overlappingSprites[i]:removeOnHit()
             end

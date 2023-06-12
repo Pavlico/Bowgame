@@ -19,6 +19,10 @@ local pd = playdate
 pd.display.setRefreshRate(30)
 local ended = false
 local finished = false
+local one
+local two
+local three
+local four
 
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
@@ -56,14 +60,34 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
-      local razr = BulletStorm(true, 1)
-      razr:apply()
-      GAME_OBJECT.enemiesStop = true;
+      one = BulletStorm(true, 1)
+      one:apply()
+      two = RazorWisp(true, 1)
+      two:apply()
+      three = CrescentBeams(true, 1)
+      three:apply()
+      four = AeonShield(true, 1)
+      four:apply()
+      -- GAME_OBJECT.enemiesStop = true;
       -- UpgradesGridFacade()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonUp) then
-      GAME_OBJECT.enemiesStop = false;
+      -- GAME_OBJECT.enemiesStop = false;
+      -- UpgradesGridFacade()
+    end
+    if pd.buttonJustPressed(pd.kButtonB) then
+      one:enable()
+      two:enable()
+      three:enable()
+      four:enable()
+      -- UpgradesGridFacade()
+    end
+    if pd.buttonJustPressed(pd.kButtonA) then
+      one:disable()
+      two:disable()
+      three:disable()
+      four:disable()
       -- UpgradesGridFacade()
     end
   end

@@ -267,7 +267,7 @@ function GhostsProjectile:update()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == HERO_PROJECTILE_TAG and self.hit == false then
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and self.hit == false then
             self.hit = true
             -- overlappingSprites[i]:remove()
         end

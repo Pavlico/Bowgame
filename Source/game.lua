@@ -99,7 +99,7 @@ end
 function Game:spawnEnemies()
 
   --BOSS LVLS COME FIRST 
-  if 12 == self.currentLvl then
+  if self.currentLvl == 12 then
     self:generateEnemies(Azkavosh, self.warlockCount)
     self.ladder:setStage('midtop', 'top')
     return --skips small monsters
@@ -107,12 +107,17 @@ function Game:spawnEnemies()
   end
   print('lvl', self.currentLvl)
   if self.currentLvl >= 0 then
-      self:generateEnemies(Fly, self.flyCount)
+      -- self:generateEnemies(Fly, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
       self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Hopper, self.flyCount)
-      self:generateEnemies(Warlock, self.flyCount)
-      self:generateEnemies(Krobelus, self.flyCount)
-      self:generateEnemies(Fly, self.flyCount)
+      -- self:generateEnemies(Hopper, self.flyCount)
+      -- self:generateEnemies(Warlock, self.flyCount)
+      -- self:generateEnemies(Krobelus, self.flyCount)
+      -- self:generateEnemies(Fly, self.flyCount)
       -- self.flyCount = self.flyCount + math.random(0,1)
   end
   -- if 0 < self.currentLvl then
@@ -231,28 +236,14 @@ function Game:stopNormalControls()
   self:stopCrankMovement()
   self:stopHeroArrowShoot()
   self.hero.inAbility = true
+  self.enemiesStop = true
 end
 
 function Game:startNormalControls()
   self:startCrankMovement()
   self:startHeroArrowShoot()
   self.hero.inAbility = false
-end
-
-function Game:stopEnemiesMovement()
-  self.enemiesStop = true
-end
-
-function Game:stopEnemiesFire()
-  self.enemiesDontAttack = true
-end
-
-function Game:startEnemiesMovement()
   self.enemiesStop = false
-end
-
-function Game:startEnemiesFire()
-  self.enemiesDontAttack = false
 end
 
 function Game:endGame()

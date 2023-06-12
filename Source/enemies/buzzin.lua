@@ -31,7 +31,7 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     end
     Buzzin.super.init(self, speed, y, health, attackSpeed, attackReload)
     self.readyToFire = false
-    self.buzzDistanceY = 20
+    self.buzzDistanceY = 30
     self.buzzDistanceX = 20
     self.deathAnimation = deathAnimation
     self.moveAnimation = moveAnimation
@@ -41,13 +41,18 @@ function Buzzin:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.projectileAnimation = projectileAnimation
     self.currentAnimation = self.moveAnimation
     self.charge = 150
+    self.endX = 250 + math.random(1,50)
     self.buzzinRange = 40
     self.dmg = 1
     self.xSpeed = 10/speed
     self.timers = {}
     self:setCollideRect(0, 10, 25, 15)
-    -- self:startCycle()
+    self:startCycle()
     self.scoreValue = 2
+    self.canResume = false
+    self.xMoveBy = 0
+    self.yMoveBy = 0
+    self.cycleX = 0
     self:add()
 end
 function Buzzin:update()
@@ -55,38 +60,46 @@ function Buzzin:update()
     if self:watchForTimeStop() then
         return
     end
-    -- local ended = self.currentAnimator:ended()
-    if self.once == false and self.readyToFire == false and self.health > 0 and self.endX > self.x then
-        self.once = true
-        self.readyToFire = true
-        self.currentAnimation = self.moveAnimation
+    if self.health > 0 then
+        self:moveBy(self.xMoveBy, self.yMoveBy)
+        -- local ended = self.currentAnimator:ended()
+        
+        if self.endX > self.x then
+            self.cycleTimer:pause()
+            self.cycleTimer:remove()
+            self.currentState = StateOfMovement[1]
+        end
+        if (self.currentAnimation == self.chargeAnimation and self.cycleX >= self.x) or self.endX > self.x then
+            self.xMoveBy = 0
+            self.yMoveBy = 0
+            self.currentAnimation = self.moveAnimation
+        end
+        if self.once == false and self.readyToFire == false and self.currentAnimation == self.moveAnimation and self.endX > self.x then
+            self.once = true
+            self.readyToFire = true
+            self.xMoveBy = 0
+            self.yMoveBy = 0
+        end
+        if self.attackAnimation:isValid() == false then
+            self.currentAnimation = self.moveAnimation
+        end
     end
-    if self.endX > self.x then
-        self.currentState = StateOfMovement[1]
-    end
+    
 end
 
 function Buzzin:startCycle()
-    function startCharge()
-        local duration,segment = self:buzz()
-        pd.gfx.animator.new(duration, segment)
-        self.currentAnimation = self.chargeAnimation
-    end
-    function startBuzz()
-        local duration,segment = self:buzz()
-        self:setAnimator(pd.gfx.animator.new(duration, segment))
+    function cycle()
+        local duration,segment
+        function startCharge()
+            self.cycleX = self.x - 120
+            self.xMoveBy = -4
+            self.yMoveBy = 0
+            self.currentAnimation = self.chargeAnimation
+        end
+        self.xMoveBy = 0.4
+        self.yMoveBy = -0.2
         self.currentAnimation = self.buzzAnimation
+        local chargeTimer = pd.timer.new(2000, startCharge)
     end
-    function startFly()
-        self.currentAnimation = self.moveAnimation
-    end
-    local chargeTimer = pd.timer.new(600*self.xSpeed, startBuzz)
-    local chargeTimer = pd.timer.new(1400*self.xSpeed, startBuzz)
-end
-
-function Buzzin:buzz()
-    return 600*self.xSpeed, pd.geometry.lineSegment.new(self.x, self.buzzDistanceY + self.y, self.x + self.buzzDistanceX, self.startY)
-end
-function Buzzin:charge()
-    return 1000*self.xSpeed, pd.geometry.lineSegment.new(newX, self.startY, newX + 1, self.startY)
+    self.cycleTimer = pd.timer.keyRepeatTimerWithDelay(6000, 6000, cycle)
 end

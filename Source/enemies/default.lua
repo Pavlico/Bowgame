@@ -29,9 +29,10 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.attackProjectileSpeed = 10/attackSpeed
     self.attackReload = 10/attackReload
     self.startY = startY
-    self.startX = 200
-    self.endX = 150 + math.random(1,100)
-    self.endForArc = 150 + math.random(1,100)
+    self.startX = 330
+    self.endX = 150 + math.random(1,150)
+    self.endX = 150 + 150
+    self.endForArc = 150 + math.random(1,150)
     self.endY = nil
     self.health = health
     self.canBeDamaged = true
@@ -61,13 +62,20 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.countForEnd = true
     self.stop = false
     self.once = false
+    self.resumeFire = false
     self:setZIndex(100)
+    -- print(self.startX, self.startY, self.endx)
+    -- print("testing 2")
     self:moveTo(self.startX, self.startY)
     
 end
 function DefaultEnemy:watchForTimeStop()
     if GAME_OBJECT.enemiesStop == true then
+        if self.readyToFire == true then
+            self.resumeFire = true
+        end
         self.readyToFire = false
+
         return true
     end
     return false
@@ -76,11 +84,22 @@ end
 function DefaultEnemy:update()
     DefaultEnemy.super.update(self)
     self:manageDamage()
+    if self.health < 1 then
+        self:setImage(self.currentAnimation:image())
+    end
     if self:watchForTimeStop() then
         return
     end
-    
-    self:setImage(self.currentAnimation:image())
+    if self.resumeFire == true then
+        self.resumeFire = false
+        self.readyToFire = true
+    end
+
+    if self.damaged then
+        self:setImage(self.currentAnimation:image():invertedImage())
+    else
+        self:setImage(self.currentAnimation:image())
+    end
     self:setVisible(true)
     if self.currentState == StateOfMovement[1] then
         if self.movingPattern == self.movingPatterns[1] then
@@ -91,35 +110,7 @@ function DefaultEnemy:update()
         end
     end
     self:manageShooting()
-    self:watchForMoveStop()
-    self:watchForResumingMove()
     self:watchForEndGame()
-end
-
-function DefaultEnemy:watchForMoveStop()
-    if GAME_OBJECT.enemiesStop == true and self.xSpeed ~= 0 then
-        if self.standAnimation ~= nil then
-            self.currentAnimation = self.standAnimation
-        end
-        self.ySpeed = 0
-        self.xSpeed = 0
-    end
-    if GAME_OBJECT.enemiesDontAttack == true then
-        self.readyToFire = false
-    end
-end
-
-function DefaultEnemy:watchForResumingMove()
-    if GAME_OBJECT.enemiesStop == false then
-        -- if self.standAnimation ~= nil then
-        --     self.currentAnimation = self.moveAnimation
-        -- end
-        self.ySpeed = self.ySpeedStorage
-        self.xSpeed = self.xSpeedStorage
-    end
-    if GAME_OBJECT.enemiesDontAttack == false and self.stopped == true then
-        self.readyToFire = true
-    end
 end
 
 function DefaultEnemy:watchForEndGame()
@@ -134,6 +125,7 @@ end
 
 function DefaultEnemy:triggerDeath()
     self.readyToFire = false
+    self:clearCollideRect()
     self.currentAnimation = self.deathAnimation
     self.currentAnimation.frame = self.currentAnimation.startFrame
     if GAME_OBJECT ~= nil and self.countForEnd == true then
@@ -145,8 +137,8 @@ function DefaultEnemy:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == TOWER_TAG or tag == LADDER_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
-            if tag == HERO_PROJECTILE_TAG then
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == TOWER_TAG or tag == LADDER_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
+            if tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG then
                 overlappingSprites[i]:removeOnHit()
             else 
                 self.health = 0
@@ -176,13 +168,11 @@ function DefaultEnemy:manageDamage()
         pd.timer.new(400, damageUpdate)
     end
     local function reverseBackImage()
-        self:setImage(self:getImage():invertedImage())
         self.damaged = false
     end
     self:clearItself()
     if self.damaged then
-        self:setImage(self.currentAnimation:image():invertedImage())
-        -- pd.timer.new(200, reverseBackImage)
+        pd.timer.new(200, reverseBackImage)
     end
 end
 function DefaultEnemy:clearItself()
@@ -316,6 +306,7 @@ function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload, d
     self.currentAnimator = flyAnimator
     self:setImage(self.currentAnimation:image())
     self:setCollideRect(0, 0, self:getSize())
+    -- print("testing 1")
     self:moveTo(x, y)
     self:setGroups(COLLISION_GROUPS.projectiles)
     self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})
@@ -336,6 +327,7 @@ end
 function Projectile:update()
     Projectile.super.update(self)
     self:setImage(self.currentAnimation:image())
+    -- print("testing 3")
     self:moveTo(self.currentAnimator:currentValue())
     local function removeWithDelay()
         self:remove()

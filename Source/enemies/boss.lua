@@ -45,7 +45,7 @@ function Boss:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
             if tag == HERO_PROJECTILE_TAG then
                 overlappingSprites[i]:removeOnHit()
             end

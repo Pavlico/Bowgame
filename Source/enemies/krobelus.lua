@@ -44,12 +44,15 @@ function Krobelus:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.movingPattern = pattern
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
+    self.spawn = false
     self.roses = {}
     function spawnRose()
-        if #self.roses > 4 then
-            self.roseTimer:remove()
+        if self.spawn == true then
+            if #self.roses > 4 then
+                self.roseTimer:remove()
+            end
+            table.insert(self.roses, Rose(self.x, self.y, self.endX, self))
         end
-        table.insert(self.roses, Rose(self.x, self.y, self.endX, self))
     end
     self.roseTimer = pd.timer.keyRepeatTimerWithDelay(6100, 6100, spawnRose)
     self:add()
@@ -57,9 +60,11 @@ end
 function Krobelus:update()
     Krobelus.super.update(self)
     if self:watchForTimeStop() then
-        self.roseTimer:pause()
-        self.canResumeSpawn = false
+        self.spawn = false
         return
+    end
+    if self.spawn == false then
+        self.spawn = true
     end
     krobelusX = self.x
     krobelusY = self.y + 3
@@ -69,7 +74,6 @@ function Krobelus:update()
         end
         self:endMove()
     end
-    
 end
 
 function Krobelus:endMove()
@@ -88,6 +92,7 @@ end
 function Krobelus:triggerDeath()
     for i=1, #self.roses do
         roseDeathAnimation.frame = 1
+        self.roses[i].hit = true
         self.roses[i].animation = roseDeathAnimation
     end
     self.roseTimer:remove()
@@ -106,9 +111,10 @@ function Rose:init(x,y,endX, krobelus)
     self.hit = false
     self.krobelus = krobelus
     self:setGroups(COLLISION_GROUPS.enemies)
-    self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
+    self:setCollidesWithGroups({COLLISION_GROUPS.arrow})
     self:setTag(ENEMY_TAG)
     self:setCollideRect(1,0,23,20)
+    self:setZIndex(101)
     self:add()
 end
 
@@ -122,20 +128,26 @@ end
 function Rose:update()
     Rose.super.update(self)
     self:watchForDestroy()
+    if self.hit == true then
+        self:setImage(self.animation:image())
+    end
     if self:watchForTimeStop() then
         return
     end
-    self:setImage(self.animation:image())
     if self.currentState == 'attack' then
         if self.endTriggered == false then
             self.stopY = self.y
         end
+    end
+    if self.hit == false then
+        self:setImage(self.animation:image())
     end
     if self.animation == roseDeathAnimation and self.animation.endFrame == self.animation.frame then
         self:remove()
     end
     local x = krobelusX + self.radius * math.cos(self.angle)
     local y = krobelusY + self.radius * math.sin(self.angle)
+    -- print("testing 9")
     self:moveTo(x,y)
     self.angle = self.angle + 0.06
     
@@ -144,15 +156,14 @@ function Rose:watchForDestroy()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == TOWER_TAG or tag == LADDER_TAG or tag == HERO_PROJECTILE_TAG and self.hit == false then
+        if (tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG) and self.hit == false then
             roseDeathAnimation.frame = 1
+            self:clearCollideRect()
             self.krobelus.health = self.krobelus.health + 1
             AbsorbKrobelus(self.x, self.y, self.krobelus.x, self.krobelus.y)
             self.animation = roseDeathAnimation
             self.hit = true
-            if tag == HERO_PROJECTILE_TAG then
-                overlappingSprites[i]:removeOnHit()
-            end
+            overlappingSprites[i]:removeOnHit()
             overlappingSprites[i].hit = true
         end
     end
@@ -162,6 +173,7 @@ function AbsorbKrobelus:init(x,y, kx, ky)
     kx = kx - 10
     ky = ky - 2
     self:setImage(absorbAnimation:image())
+    -- print("testing 10")
     self:moveTo(x,y)
     local lineSegment = pd.geometry.lineSegment.new(x, y, kx, ky)
     local flyTime = 600

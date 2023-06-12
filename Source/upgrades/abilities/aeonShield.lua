@@ -54,7 +54,14 @@ function AeonShield:apply()
     if existingButtonSprite == nil then
         existingButtonSprite = ButtonShield(self.modifiers, self.cooldown)
     end
-    
+end
+
+function AeonShield:disable()
+    existingButtonSprite:disable()
+end
+
+function AeonShield:enable()
+    existingButtonSprite:enable()
 end
 
 class('AeonShieldSprite').extends(gfx.sprite)
@@ -105,7 +112,7 @@ end
 
 class('AeonDmgSprite').extends(gfx.sprite)
 function AeonDmgSprite:init(y)
-    AeonShieldSprite.super.init(self)
+    AeonDmgSprite.super.init(self)
     local shieldDmgAnimation = gfx.animation.loop.new(30, shieldDmg)
     shieldDmgAnimation.shouldLoop = false
     self.currentAnimation = shieldDmgAnimation
@@ -148,6 +155,15 @@ end
 
 function ButtonShield:resetAnimations()
     self.showAnimation.frame = self.showAnimation.startFrame
+    self.hideAnimation.frame = self.hideAnimation.startFrame
+end
+
+function ButtonShield:enable()
+    ButtonShield(self.modifier, self.cooldown)
+end
+function ButtonShield:disable()
+    self:clearCollideRect()
+    self.currentAnimation = self.hideAnimation
     self.hideAnimation.frame = self.hideAnimation.startFrame
 end
 

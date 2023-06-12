@@ -43,3 +43,8 @@ Total upgrades:
 20 end game
 35
 player will buy 18 spells from 35 list
+
+
+
+to fix buzz flying casualy to tower
+check if time stop works on bosses -- all bosses -- disable special abilities

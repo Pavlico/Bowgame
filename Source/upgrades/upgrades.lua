@@ -40,14 +40,14 @@ function UpgradeAbility:init()
     self:add()
 end
 
-function UpgradeAbility:stopEnemies()
-    GAME_OBJECT:stopEnemiesMovement()
-    GAME_OBJECT:stopEnemiesFire()
-end
-function UpgradeAbility:resumeEnemies()
-    GAME_OBJECT:startEnemiesMovement()
-    GAME_OBJECT:startEnemiesFire()
-end
+-- function UpgradeAbility:stopEnemies()
+--     GAME_OBJECT:stopEnemiesMovement()
+--     GAME_OBJECT:stopEnemiesFire()
+-- end
+-- function UpgradeAbility:resumeEnemies()
+--     GAME_OBJECT:startEnemiesMovement()
+--     GAME_OBJECT:startEnemiesFire()
+-- end
 
 class('Upgrades').extends()
 function Upgrades:init()
@@ -161,4 +161,10 @@ end
 
 function Upgrades:getMainUpgrades(column)
     return self.mainUpgrades[column]
+end
+
+function Upgrades:disableMainUpgrades()
+    for i=1, #self.mainUpgrades do
+        self.mainUpgrades[i]:disable()
+    end
 end

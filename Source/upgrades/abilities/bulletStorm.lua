@@ -90,6 +90,16 @@ function BulletStorm:apply()
     self.ability.jumpTimeSum = self.ability.timeBeforeBack + self.ability.jumpBackTime + self.ability.jumpBackDelay 
 end
 
+function BulletStorm:disable()
+    self.hookShooter.disable = true
+    self.ability.disable = true
+end
+
+function BulletStorm:enable()
+    self.hookShooter.disable = false
+    self.ability.disable = false
+end
+
 class('BulletStormAbility').extends(gfx.sprite)
 function BulletStormAbility:init()
     BulletStormAbility.super.init(self)
@@ -108,11 +118,15 @@ function BulletStormAbility:init()
     self.crankCircleObject = CrankCircle()
     self.crankIndicatorObject = CrankIndicatorBullet()
     self.cd = true
+    self.disable = false
     self:add()
 end
 
 function BulletStormAbility:update()
     BulletStormAbility.super.update(self)
+    if self.disable == true then
+        return
+    end
     if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
         if pd.buttonJustPressed(pd.kButtonRight) and self.cd == true and hookShooter.y > shootTreshold then
             self.shade = Shade()
@@ -247,9 +261,9 @@ class('Bullet').extends(gfx.sprite)
 function Bullet:init(x, y)
     Bullet.super.init(self)
     self:setZIndex(100)
-    self:setSize(1,1)
+    self:setSize(2,2)
     self:setCollideRect(-3.5,-3.5,7,7)
-    self:setTag(HERO_PROJECTILE_TAG)
+    self:setTag(HERO_SPECIAL_PROJECTILE_TAG)
     crankPosition = pd.getCrankPosition()
     if crankPosition < 40 or crankPosition >= 270 then
         crankPosition = 35
@@ -274,7 +288,7 @@ function Bullet:init(x, y)
     local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
     if overlappingInfo ~= {} then
         for i = 1, #overlappingInfo do
-            if overlappingInfo[i].sprite:getTag() == ENEMY_TAG and self.bang == false then
+            if (overlappingInfo[i].sprite:getTag() == ENEMY_TAG or overlappingInfo[i].sprite:getTag() == ENEMY_BODY_DMG_TAG) and self.bang == false then
                 xM, yM = overlappingInfo[i].entryPoint:unpack()
                 self.bang = true
                 self:moveTo(overlappingInfo[i].entryPoint)
@@ -282,7 +296,10 @@ function Bullet:init(x, y)
             end
         end
     end
-    
+    function selfRemove()
+        self:remove()
+    end
+    pd.timer.new(50, selfRemove)
     self:add()
 end
 
@@ -291,9 +308,8 @@ function Bullet:update()
     if self.bang == false then
         BulletLine(self.sX, self.sY, self.endX, self.endY, 5)
     end
-    self:remove()
-
 end
+
 class('BulletLine').extends(gfx.sprite)
 function BulletLine:init(sX, sY, x, y, thick)
     BulletLine.super.init(self)
@@ -323,8 +339,7 @@ function Bullet:removeOnHit()
     local function removeWithDelay()
         self:remove()
     end
-    self.hit = true
-    pd.timer.new(5, removeWithDelay)
+    pd.timer.new(50, removeWithDelay)
 end
 
 class('AimTarget').extends(gfx.sprite)
@@ -421,6 +436,7 @@ function HookShooter:init(y)
     self.currentAnimation = self.loadedHookAnimation
     self.x = 100
     self.empty = false
+    self.disable = false
     self:add()
 end
 
@@ -431,6 +447,11 @@ function HookShooter:update()
         self:setImage(self.emptyHook)
         return
     end
+    if self.disable == true then
+        self:setImage(self.loadedCantHookAnimation:image())
+        return
+    end
+
     if self.y > shootTreshold  then
         self:setImage(self.currentAnimation:image())
     else
