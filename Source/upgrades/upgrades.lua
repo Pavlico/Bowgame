@@ -15,6 +15,9 @@ import "upgrades/abilities/aeonShield"
 import "upgrades/abilities/bulletStorm"
 import "upgrades/abilities/razorWisp"
 import "upgrades/shieldUpgrades/aeonArrow"
+import "upgrades/generic/SoulMask"
+import "upgrades/generic/ElvenWindow"
+import "upgrades/generic/ElvenQuiver"
 
 
 local gfx = playdate.graphics
@@ -52,16 +55,16 @@ end
 class('Upgrades').extends()
 function Upgrades:init()
     self.available = {
-        BulletStorm(true, 1),
-        AeonShield(true, 1),
-        CrescentBeams(true, 1),
-        RazorWisp(true, 1),
+        SoulMask(false, 1),
+        ElvenWindow(false, 1),
+        ElvenQuiver(false, 1),
+        -- RazorWisp(true, 1),
     }
     self.mainUpgrades = {
-        BulletStorm(true, 1),
-        AeonShield(true, 1),
-        CrescentBeams(true, 1),
-        RazorWisp(true, 1),
+        BulletStorm(),
+        AeonShield(),
+        CrescentBeams(),
+        RazorWisp(),
     }
     self.shieldUpgrades = {
         AeonArrow(true, 1)
@@ -119,6 +122,10 @@ function Upgrades:getCurrentMenuUpgradeByColumn(column)
     return self.currentMenu[column]
 end
 
+function Upgrades:getCurrentMenuMainUpgrade(column)
+    return self.mainUpgrades[column]
+end
+
 function Upgrades:getActiveList()
     return self.activeList
 end
@@ -149,13 +156,14 @@ function Upgrades:setRandomUpgrades()
     local count = #self.available
     local nums = {}
     local randOne = 1 --getRandomNumber(count,1,0,0)
-    local randTwo = 1--getRandomNumber(count,1,randOne,0)
-    local randThree = 1--getRandomNumber(count,1,randOne,randTwo)
-    local randOne = getRandomNumber(4,1,0,0)
-    local randTwo = getRandomNumber(3,1,0,0)
-    local randThree = getRandomNumber(4,1,0,0)
+    local randTwo = 2--getRandomNumber(count,1,randOne,0)
+    local randThree = 3--getRandomNumber(count,1,randOne,randTwo)
+    -- local randOne = getRandomNumber(4,1,0,0)
+    -- local randTwo = getRandomNumber(3,1,0,0)
+    -- local randThree = getRandomNumber(4,1,0,0)
     local upgrades = {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
     self:setCurrentMenuUpgrades(upgrades)
+    printTable(upgrades)
     return upgrades
 end
 

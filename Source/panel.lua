@@ -39,7 +39,7 @@ function TopPanel:init(Game)
     self.comboPanel = PanelText(self.streakX + 9, ": ", self.defaultStreak)
     self.lvl = PanelText(self.wave, "wave: ", self.defaultWave)
     self:add()
-    self:maxArrows(5)
+    self:maxArrows(self.maxArrowNum)
 end
 
 function TopPanel:maxArrows(arrowNum)

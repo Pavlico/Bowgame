@@ -65,6 +65,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.enemiesStop = false
   self.enemiesDontAttack = false
   self.gameEnded = false
+  self.soulAddition = 1
   self:startLvl()
 end
 
@@ -87,8 +88,8 @@ function Game:endLvl()
 end
 
 function Game:updateCombo()
-  if self.streakValue <= 10 then
-    self.streakValue = self.streakValue + 1
+  if self.streakValue <= 12 then
+    self.streakValue = self.streakValue + self.soulAddition
   end
 end
 

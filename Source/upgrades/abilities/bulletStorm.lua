@@ -59,22 +59,18 @@ local bulletStormAbility = nil
 local hookShooter = nil
 local shootTreshold = 100
 class('BulletStorm').extends(Upgrade)
-function BulletStorm:init(active, lvl)
+function BulletStorm:init()
     self.id = "bs"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Bullet Storm"
-    self.descriptionLvlOne = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.descriptionLvlTwo = "Fire 4 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.descriptionLvlThree = "Fire 6 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
+    self.description = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
     self.image = "images/upgrades/bulletStorm/bulletStormIcon.png"
     self.ability = nil
     self.hookShooter = nil
-    self.modifiers = {3,4,5}
-    self.defaultCooldown = 4 * 1000
+    self.active = false
+    self.count = 3
+    self.defaultCooldown = 45 * 1000
 end
 
 function BulletStorm:apply()
@@ -84,8 +80,8 @@ function BulletStorm:apply()
         bulletStormAbility = self.ability
         hookShooter = self.hookShooter
     end
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown - math.floor(self.modifiers[self.lvl] * 1.5)
-    self.ability.shootingTime = self.ability.shootDelay * self.modifiers[self.lvl] + 400
+    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.ability.shootingTime = self.ability.shootDelay * self.count + 400
     self.ability.timeBeforeBack = self.ability.jumpTime + self.ability.jumpDelay + self.ability.shootingTime
     self.ability.jumpTimeSum = self.ability.timeBeforeBack + self.ability.jumpBackTime + self.ability.jumpBackDelay 
 end
@@ -104,7 +100,6 @@ class('BulletStormAbility').extends(gfx.sprite)
 function BulletStormAbility:init()
     BulletStormAbility.super.init(self)
     self.activated = false
-    self.cdTime = cdTime
     self.jumpStarted = false
     self.jumpTime = 1900
     self.jumpDelay = 400

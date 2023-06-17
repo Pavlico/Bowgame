@@ -25,19 +25,17 @@ gfx.setColor(gfx.kColorBlack)
 gridviewUpgrades.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 primaryGridviewUpgrades.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 local selectImage = gfx.nineSlice.new("images/ui/select", 15, 15, 10, 10)
+local coinImg = gfx.image.new("images/ui/coin.png")
 
 class('UpgradesGridFacade').extends()
 function UpgradesGridFacade:init()
     function showDelay()
         if GAME_OBJECT.gameEnded == false then
-            if GAME_OBJECT.currentLvl > 1 then
-                if GAME_OBJECT.currentLvl == 2 or  GAME_OBJECT.currentLvl == 13 then
-                    UpgradeMenuGrid()
-                    -- PrimaryUpgradesGrid()
-                else
-                    UpgradeMenuGrid()
-                end
-            end
+            -- if GAME_OBJECT.currentLvl == 1 or  GAME_OBJECT.currentLvl == 2 then
+            --     PrimaryUpgradesGrid()
+            -- else
+                UpgradeMenuGrid()
+            -- end
         end
     end
     
@@ -50,8 +48,9 @@ gridviewUpgrades:setCellPadding(5,5,5,5)
 gridviewUpgrades:setContentInset(10,10,10,10)
 function gridviewUpgrades:drawCell(section, row, column, selected, x, y, width, height)
     local upgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
+    y = y + 3
     if selected then
-        selectImage:drawInRect(x, y, width, height)
+        selectImage:drawInRect(x, y - 10, width, height)
     else 
         gfx.setImageDrawMode(gfx.kDrawModeCopy)
     end
@@ -61,6 +60,8 @@ function gridviewUpgrades:drawCell(section, row, column, selected, x, y, width, 
     gfx.setFont(font)
     gfx.drawTextInRect(upgrade.name, x, y+65, width, height, nil, nil, kTextAlignment.center)
     gfx.drawTextInRect("lvl " .. upgrade.lvlShop, x, y - 9, width, height, nil, nil, kTextAlignment.center)
+    coinImg:draw(x + 53, y+85)
+    gfx.drawTextInRect("" .. upgrade.cost[upgrade.lvlShop], x - 8, y+82, width, height+30, nil, nil, kTextAlignment.center)
     gfx.setFont(smallfont)
     gfx.drawTextInRect(upgrade.description, x, y+110, width, height+30, nil, nil, kTextAlignment.center)
 end
@@ -188,6 +189,7 @@ function PrimaryUpgradesGrid:init()
     if GAME_OBJECT.gameEnded == false then
         self:setVisible(true)
     end
+    primaryGridviewUpgrades.needsDisplay = true
     self:add()
 end
 
@@ -207,8 +209,10 @@ function PrimaryUpgradesGrid:update()
         primaryGridviewUpgrades:selectNextColumn(false)
     elseif pd.buttonJustPressed(pd.kButtonA) then
         local _, _ , column = primaryGridviewUpgrades:getSelection()
-        local currentUpgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
+        local currentUpgrade = GAME_OBJECT.upgrades:getCurrentMenuMainUpgrade(column)
         if currentUpgrade.active == false then
+            currentUpgrade.active = true
+            currentUpgrade:apply()
             GAME_OBJECT:startLvl()
             GAME_OBJECT.pause = false
             self:remove()

@@ -49,7 +49,7 @@ function Tower:update()
         if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
         tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or
         tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
-            pd.timer.new(150, reverseBackImage)
+            pd.timer.new(80, reverseBackImage)
             self:setVisible(true)
             self:dealDmg(overlappingSprites[i].dmg)
             overlappingSprites[i].hit = true

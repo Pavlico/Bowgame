@@ -26,15 +26,16 @@ aeon technology shield lasts 6sec, cd 50:
 - oak wisp +1 dmg for 10 seconds, shows once every 30 seconds
 - birch wisp +10 ms for 10 seconds, shows once every 30 seconds
 - willow wisp if hit one free reroll of spells in shop shows once every 2 lvls
-- sharp shooter - give +1 soul for each kill
-- arrow machine - add machine that hits once every 10 seconds
+- relode window - creates a window that when moved near fills up your quiver long cd for balance i guess, window on top of the tower
+- soul shoot - give +1 soul for each kill
+- arrow machine - add machine that hits once every 20/10 seconds to ladder
 - vanguard - block 50% of dmg when taken on ladder
-- book of wisdom - 5/10/15 cd cut to abilities
-- elvens bow - reloads 10%20% faster
-- elvens quiver - adds 1/2/3 arrows to quiver
+- book of wisdom - 5/10/15% cd cut to abilities
+- elven bow - reloads 10%20% faster
+- elven quiver - adds 1/2/3 arrows to quiver
 - alchemists bargain - 4 cost speels cost 1 less
 - knowledge foresight cheaper reroll -1
-- bomb shot - once every 40 sec you will have bomb arrow, explode od impact area 50 dealing dmg to nerby
+- bomb shot - once every 40 sec you will have bomb arrow, explode od impact area (50) dealing dmg to nerby
 Total upgrades:
 17
 +9 
@@ -46,5 +47,8 @@ player will buy 18 spells from 35 list
 
 
 
-to fix buzz flying casualy to tower
+to fix buzz flying casualy to tower - fixed
 check if time stop works on bosses -- all bosses -- disable special abilities
+
+ending text
+show after 10 sec ending game over

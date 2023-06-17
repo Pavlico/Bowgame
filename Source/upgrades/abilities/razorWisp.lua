@@ -35,30 +35,25 @@ ladderAnimation.shouldLoop = false
 ladderBackAnimation.shouldLoop = false
 local wispLocalization = nil
 class('RazorWisp').extends(Upgrade)
-function RazorWisp:init(active, lvl)
+function RazorWisp:init()
     self.id = "rw"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Razor Wisp"
-    self.descriptionLvlOne = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves. To use press DOWN. Cooldown: 20sec"
-    self.descriptionLvlTwo = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 3 moves. To use press DOWN. Cooldown: 20sec"
-    self.descriptionLvlThree = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 4 moves To use press DOWN. Cooldown: 20sec"
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves To use press DOWN. Cooldown: 20sec"
+    self.description = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves To use press DOWN. Cooldown: 20sec"
     self.image = "images/upgrades/razorWisp/razorWispIcon.png"
     self.ability = nil
-    self.modifiers = {2,3,4}
-    self.defaultCooldown = 25 * 1000
-    self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.count = 2
+    self.cooldown = 25 * 1000
+    self.active = false
 end
 
 function RazorWisp:apply()
     if self.ability == nil then
         self.ability = RazorWispAbility()
     end
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
-    self.ability.fireTime = self.ability.shootDelay * self.modifiers[self.lvl]
+    self.ability.cdTime = self.cooldown
+    self.ability.fireTime = self.ability.shootDelay * self.count
 end
 
 function RazorWisp:disable()

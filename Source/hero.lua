@@ -39,18 +39,15 @@ function Hero:init()
     self.availableArrows = 1
     self.arrowSprite = nil
     self.quiverSizeUpgrade = 0
-    self.quiverSize = 5
+    self.quiverSize = 2
+    self.quiverDefaultSize = 2
     self.quiverCurrent = self.quiverSize
     self.quiverReplenishTimeUpgrade = 0
     self.quiverReplenishTime = 3000
     self.inAbility = false
-    local function quiverRefill()
-        if self.quiverSize > self.quiverCurrent then
-            self.quiverCurrent = self.quiverCurrent + 1
-        end
-    end
+   
     self.upgrades = {}
-    self.quiverTimer = playdate.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime, self.quiverReplenishTime, quiverRefill)
+    
     Hero:resetAnimations()
     self:setZIndex(100)
     self:add()
@@ -68,8 +65,21 @@ function Hero:update()
             end
             self.arrowSprite = Arrow(self.position)
             self.arrowSprite:add()
+        end  
+    end
+    if self.quiverCurrent == self.quiverSize and self.quiverTimer ~= nil then
+        self.quiverTimer:remove()
+        self.quiverTimer = nil
+    elseif self.quiverTimer == nil then
+        local function quiverRefill()
+            local function add()
+                if self.quiverSize > self.quiverCurrent then
+                    self.quiverCurrent = self.quiverCurrent + 1
+                end
+            end
+            self.quiverTimer = pd.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime, self.quiverReplenishTime, add)
         end
-        
+        self.quiverTimer = pd.timer.new(self.quiverReplenishTime, quiverRefill)
     end
     if pd.buttonJustReleased(pd.kButtonLeft) and (self.load == true or self.charged == true) then
         if self.arrowSprite ~= nil and self.quiverCurrent > 0 then
@@ -79,8 +89,7 @@ function Hero:update()
             self.load = false
             self.charged = false
             -- self.arrowSprite.currentY = self.position
-        end
-        
+        end 
     end
     if self.arrowSprite ~= nil then
         self.arrowSprite.currentY = self.position
@@ -101,7 +110,7 @@ function Hero:upgradeSpeed()
 end
 
 function Hero:upgradeQuiver()
-    self.quiverSize = self.quiverSize + self.quiverSizeUpgrade
+    self.quiverSize = self.quiverDefaultSize + self.quiverSizeUpgrade
 end
 
 function Hero:upgradeTimer()

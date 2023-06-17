@@ -50,7 +50,7 @@ function GameOver:init()
     self:moveTo(200,120)
     self:setImage(endBackGround)
     self:setSize(240,150)
-    self:setZIndex(1000)
+    self:setZIndex(3000)
     resultValues = {"", GAME_OBJECT.currentLvl, GAME_OBJECT.score, GAME_OBJECT.tower.hp, GAME_OBJECT.upgrades.activeList}
     self.upgradesCount = #GAME_OBJECT.upgrades.activeList
     resultTitles[1] = gameOverText
@@ -120,6 +120,6 @@ function EndGame(hp)
     function printGameover()
         GameOver()
     end
-    pd.timer.new(3000, printGameover)
+    pd.timer.new(5000, printGameover)
     
 end

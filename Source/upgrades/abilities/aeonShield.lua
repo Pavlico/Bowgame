@@ -35,19 +35,17 @@ buttonShieldActivateAnimation.shouldLoop = false
 local existingButtonSprite = nil
 
 class('AeonShield').extends(Upgrade)
-function AeonShield:init(active, lvl)
+function AeonShield:init()
     self.id = "as"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
     self.longDescription = "Create barrier that blocks dmg for 7 sec. Activate with button under the tower. Cd 40 sec"
-    self.active = active
     self.name = "Aeon Shield"
     self.description = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
     self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
     self.modifiers = 7 -- time in s
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.active = false
 end
 
 function AeonShield:apply()
@@ -159,7 +157,9 @@ function ButtonShield:resetAnimations()
 end
 
 function ButtonShield:enable()
-    ButtonShield(self.modifier, self.cooldown)
+    self:setCollideRect(15, 10, 10, 22)
+    self.currentAnimation = self.showAnimation
+    self.showAnimation.frame = self.showAnimation.startFrame
 end
 function ButtonShield:disable()
     self:clearCollideRect()
@@ -177,7 +177,7 @@ function ButtonShield:update()
         self.currentAnimation = self.hideAnimation
     end
     if self.currentAnimation == self.hideAnimation and self.hideAnimation.frame == self.hideAnimation.endFrame then
-        self:remove()
+        self:clearCollideRect()
     end
     self:setImage(self.currentAnimation:image())
     local overlappingSprites =  self:overlappingSprites()
@@ -191,7 +191,7 @@ function ButtonShield:update()
                 AeonShieldSprite(self.modifier)
             end
             function showButton()
-                ButtonShield(self.modifier, self.cooldown)
+                self:setCollideRect(15, 10, 10, 22)
             end
             pd.timer.new(600, startShield)
             pd.timer.new(self.cooldown * 1000, showButton)

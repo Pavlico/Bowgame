@@ -13,6 +13,7 @@ import "game"
 import "menu"
 import "upgradeMenu"
 import "end"
+import "upgrades/generic/ElvenWindow"
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -26,7 +27,7 @@ local four
 
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
-  GAME_OBJECT = Game(_, 1, 0, spriteCount)
+  GAME_OBJECT = Game(_, 0, 0, spriteCount)
   ended = false
   finished = false
   initBg()
@@ -73,8 +74,8 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonUp) then
-      -- GAME_OBJECT.enemiesStop = false;
-      -- UpgradesGridFacade()
+      four = ElvenWindow(true, 1)
+      four:apply()
     end
     if pd.buttonJustPressed(pd.kButtonB) then
       one:enable()
@@ -84,10 +85,10 @@ function pd.update()
       -- UpgradesGridFacade()
     end
     if pd.buttonJustPressed(pd.kButtonA) then
-      one:disable()
-      two:disable()
-      three:disable()
-      four:disable()
+      -- one:disable()
+      -- two:disable()
+      -- three:disable()
+      -- four:disable()
       -- UpgradesGridFacade()
     end
   end

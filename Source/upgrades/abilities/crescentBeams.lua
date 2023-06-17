@@ -29,30 +29,25 @@ local beamExplosionHalfAnimation = gfx.animation.loop.new(30, beamExplosionHalfT
 castAnimation.shouldLoop = false
 
 class('CrescentBeams').extends(Upgrade)
-function CrescentBeams:init(active, lvl)
+function CrescentBeams:init()
     self.id = "eb"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Eclipse Beams"
-    self.descriptionLvlOne = "Invoke 2 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlTwo = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlThree = "Invoke 5 beams from sky, that deal 1 damage. Activates with UP button."
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
+    self.description = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
     self.image = "images/upgrades/crescentBeams/crescenticon"
     self.ability = nil
-    self.modifiers = {6,4,6}
+    self.count = 3
     self.defaultCooldown = 30 * 1000
-    self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.active = false
 end
 
 function CrescentBeams:apply()
     if self.ability == nil then
         self.ability = CrescentBeamsAbility()
     end
-    self.ability.checks = self.modifiers[self.lvl] 
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.ability.checks = self.count
+    self.ability.cdTime = self.defaultCooldown
     self.ability.fullTime = self.ability.castTime + self.ability.checks * self.ability.checkTime 
 end
 

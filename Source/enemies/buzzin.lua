@@ -60,37 +60,44 @@ function Buzzin:update()
     if self:watchForTimeStop() then
         return
     end
-    if self.health > 0 then
-        self:moveBy(self.xMoveBy, self.yMoveBy)
-        -- local ended = self.currentAnimator:ended()
-        
-        if self.endX > self.x then
-            self.cycleTimer:pause()
-            self.cycleTimer:remove()
-            self.currentState = StateOfMovement[1]
-        end
-        if (self.currentAnimation == self.chargeAnimation and self.cycleX >= self.x) or self.endX > self.x then
-            self.xMoveBy = 0
-            self.yMoveBy = 0
-            self.currentAnimation = self.moveAnimation
-        end
-        if self.once == false and self.readyToFire == false and self.currentAnimation == self.moveAnimation and self.endX > self.x then
-            self.once = true
-            self.readyToFire = true
-            self.xMoveBy = 0
-            self.yMoveBy = 0
-        end
-        if self.attackAnimation:isValid() == false then
-            self.currentAnimation = self.moveAnimation
-        end
+    if self.health < 1 then
+        return
+    end
+    self:moveBy(self.xMoveBy, self.yMoveBy)
+    -- local ended = self.currentAnimator:ended()
+    
+    if self.endX > self.x then
+        self.cycleTimer:pause()
+        self.cycleTimer:remove()
+        self.currentState = StateOfMovement[1]
+    end
+    if (self.currentAnimation == self.chargeAnimation and self.cycleX >= self.x) or self.endX > self.x then
+        self.xMoveBy = 0
+        self.yMoveBy = 0
+        self.currentAnimation = self.moveAnimation
+    end
+    if self.once == false and self.readyToFire == false and self.currentAnimation == self.moveAnimation and self.endX > self.x then
+        self.once = true
+        self.readyToFire = true
+        self.xMoveBy = 0
+        self.yMoveBy = 0
+    end
+    if self.attackAnimation:isValid() == false then
+        self.currentAnimation = self.moveAnimation
     end
     
 end
 
 function Buzzin:startCycle()
     function cycle()
+        if self.health < 1 then
+            return
+        end
         local duration,segment
         function startCharge()
+            if self.health < 1 then
+                return
+            end
             self.cycleX = self.x - 120
             self.xMoveBy = -4
             self.yMoveBy = 0
