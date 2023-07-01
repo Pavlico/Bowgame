@@ -10,20 +10,6 @@ import 'upgrades/upgrades'
 local gfx = playdate.graphics
 local pd = playdate
 
-local buttonShieldTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShield")
-local buttonShieldAnimation = gfx.animation.loop.new(500, buttonShieldTable)
-local buttonShieldActivateTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldActivate")
-local buttonShieldActivateAnimation = gfx.animation.loop.new(50, buttonShieldActivateTable)
-local buttonShieldShowTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldShow")
-local buttonShieldShowAnimation = gfx.animation.loop.new(100, buttonShieldShowTable)
-local buttonShieldHideTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
-local buttonShieldHideAnimation = gfx.animation.loop.new(100, buttonShieldHideTable)
-
-
-buttonShieldShowAnimation.shouldLoop = false
-buttonShieldHideAnimation.shouldLoop = false
-buttonShieldActivateAnimation.shouldLoop = false
-
 local existingButtonSprite = nil
 
 class('AeonArrow').extends(Upgrade)

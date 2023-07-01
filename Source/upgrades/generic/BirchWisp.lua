@@ -10,19 +10,9 @@ import 'upgrades/upgrades'
 local gfx = playdate.graphics
 local pd = playdate
 
-local buttonShieldTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShield")
-local buttonShieldAnimation = gfx.animation.loop.new(500, buttonShieldTable)
-local buttonShieldActivateTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldActivate")
-local buttonShieldActivateAnimation = gfx.animation.loop.new(50, buttonShieldActivateTable)
-local buttonShieldShowTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldShow")
-local buttonShieldShowAnimation = gfx.animation.loop.new(100, buttonShieldShowTable)
-local buttonShieldHideTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
-local buttonShieldHideAnimation = gfx.animation.loop.new(100, buttonShieldHideTable)
+local wispTable, result = gfx.imagetable.new("images/upgrades/generic/willowWisp/willowWisp")
+local wispTableAnimation = gfx.animation.loop.new(100, wispTable)
 
-
-buttonShieldShowAnimation.shouldLoop = false
-buttonShieldHideAnimation.shouldLoop = false
-buttonShieldActivateAnimation.shouldLoop = false
 
 local existingButtonSprite = nil
 
@@ -39,7 +29,7 @@ function AeonArrow:init(active, lvl)
     self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
-    self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
+    self.image = "images/upgrades/generic/willowWisp/willowWispIcon.png"
     self.modifiers = {7}
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown

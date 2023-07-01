@@ -24,7 +24,7 @@ function SoulMask:init(active, lvl)
     self.descriptionLvlThree = "Killing enemies gives you 3 additional souls."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/generic/soulMask/SoulMaskIcon.png"
-    self.modifiers = {1, 2, 3}
+    self.modifiers = {2, 3, 4}
     self.cost = {1, 2, 3}
 end
 

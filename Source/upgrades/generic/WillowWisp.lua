@@ -6,28 +6,15 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'upgrades/generic/GenericWisp'
 
 local gfx = playdate.graphics
 local pd = playdate
 
-local buttonShieldTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShield")
-local buttonShieldAnimation = gfx.animation.loop.new(500, buttonShieldTable)
-local buttonShieldActivateTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldActivate")
-local buttonShieldActivateAnimation = gfx.animation.loop.new(50, buttonShieldActivateTable)
-local buttonShieldShowTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldShow")
-local buttonShieldShowAnimation = gfx.animation.loop.new(100, buttonShieldShowTable)
-local buttonShieldHideTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
-local buttonShieldHideAnimation = gfx.animation.loop.new(100, buttonShieldHideTable)
+local willowWispSprite = nil
 
-
-buttonShieldShowAnimation.shouldLoop = false
-buttonShieldHideAnimation.shouldLoop = false
-buttonShieldActivateAnimation.shouldLoop = false
-
-local existingButtonSprite = nil
-
-class('AeonArrow').extends(Upgrade)
-function AeonArrow:init(active, lvl)
+class('WillowWisp').extends(Upgrade)
+function WillowWisp:init(active, lvl)
     self.id = "aa"
     self.upgradeType = "abilites"
     self.lvl = lvl
@@ -45,9 +32,23 @@ function AeonArrow:init(active, lvl)
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
 end
 
-function AeonArrow:apply()
-    if existingButtonSprite == nil then
-        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+function WillowWisp:apply()
+    if willowWispSprite == nil then
+        willowWispSprite = WillowWispAbility(self.modifiers[self.lvl], self.cooldown)
     end
-    
+end
+
+class('WillowWispAbility').extends(GenericWispAbility)
+function WillowWispAbility:init()
+    WillowWispAbility.super.init(self)
+    local willowWispTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
+    local willowWispAnimation = gfx.animation.loop.new(100, willowWispTable) 
+    self.currentAnimation = willowWispAnimation
+    self.topY = 200
+    self.botY = 350
+    self:add()
+end
+
+function WillowWispAbility:update()
+    WillowWispAbility.super.update(self)
 end
