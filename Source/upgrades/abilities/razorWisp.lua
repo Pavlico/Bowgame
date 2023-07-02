@@ -173,7 +173,7 @@ function RazorWispAbility:manageHeroMovement()
         function channel()
             jumpAnimation.frame = jumpAnimation.startFrame
             self.hero.currentAnimation = jumpAnimation
-            self.jumpBackAnimator = gfx.animator.new(self.jumpBackTime, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x - 40, self.hero.y),_, 300)
+            self.jumpBackAnimator = gfx.animator.new(self.jumpBackTime, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x - 40, self.hero.y),pd.easingFunctions.linear, 300)
             self.hero:setAnimator(self.jumpBackAnimator)
             self.jumpBack = true
             self.ladderUpgrade.ladderBackAnimation.frame = self.ladderUpgrade.ladderBackAnimation.startFrame
@@ -185,6 +185,7 @@ function RazorWispAbility:manageHeroMovement()
         self.fireSpin:remove()
         self.jumpBack = false
         function startNormalControls()
+            self.setAlwaysRedraw(false)
             self.shade:remove()
             self.hero.currentAnimation = self.hero.standAnimation
             GAME_OBJECT:startNormalControls()
@@ -211,6 +212,7 @@ end
 function RazorWispAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonUp) and self.channelingStarted == false and self.cd == true then
         self.shade = Shade()
+        self.setAlwaysRedraw(true)
         GAME_OBJECT:stopNormalControls()
         self:executeAbility()
         function activate()
@@ -236,7 +238,7 @@ function RazorWispAbility:startChanneling()
     self.hero.currentAnimation = walkAnimation
     self.channelingStarted = true
     self.ladderUpgrade = LadderUpgrade()
-    local heroAnimator = gfx.animator.new(1500, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x + 40, self.hero.y),_, 300)
+    local heroAnimator = gfx.animator.new(1500, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x + 40, self.hero.y),pd.easingFunctions.linear, 300)
     self.hero:setAnimator(heroAnimator)
 end
 
@@ -282,8 +284,6 @@ function CrankIndicatorWisp:init()
     self.currentAnimation = indicatorAnimation
     self:setZIndex(101)
     self:setVisible(false)
-    -- self.setAlwaysRedraw(true)
-    pd.timer.new(time, remove)
     self:add()
 end
 

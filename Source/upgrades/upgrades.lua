@@ -75,7 +75,7 @@ function Upgrades:init()
     self.currentMainMenu = {}
     self.activeList = {}
     self.endList = {}
-    
+    self.bonusIncome = {}
     self:generateKeyList()
     self:setRandomUpgrades()
 end

@@ -38,8 +38,7 @@ function UpgradesGridFacade:init()
             -- end
         end
     end
-    
-    pd.timer.new(3000, showDelay)
+    pd.timer.new(500, showDelay)
 end
 
 gridviewUpgrades:setNumberOfColumns(3)

@@ -39,7 +39,7 @@ function screen.moveCamera(offsetX, offsetY)
       return false, offsetX, offsetY
     end
     gfx.setDrawOffset(offsetX,offsetY)
-    gfx.sprite.redrawBackground()
+    -- gfx.sprite.redrawBackground()
     return true, offsetX, offsetY
 end
 

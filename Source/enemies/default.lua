@@ -29,7 +29,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.attackProjectileSpeed = 10/attackSpeed
     self.attackReload = 10/attackReload
     self.startY = startY
-    self.startX = 330
+    self.startX = 300
     self.endX = 150 + math.random(1,150)
     self.endX = 150 + 150
     self.endForArc = 150 + math.random(1,150)

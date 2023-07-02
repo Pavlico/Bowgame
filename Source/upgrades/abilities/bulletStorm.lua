@@ -482,10 +482,10 @@ end
 function Rope:fire()
     self.yStartRope = GAME_OBJECT.ladder.y - 19
     self.yEndRope = GAME_OBJECT.hero.y - 29
-    -- self.setAlwaysRedraw(true)
+    self.setAlwaysRedraw(true)
     self:setVisible(true)
     function hide()
-        -- self.setAlwaysRedraw(false)
+        self.setAlwaysRedraw(false)
         self:setVisible(false)
     end
     pd.timer.new(bulletStormAbility.jumpTimeSum, hide)

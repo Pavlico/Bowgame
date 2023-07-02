@@ -46,6 +46,8 @@ function Arrow:init(y)
     self.previousX = -1
     self.previousY = -1
     self.charged = false
+    self.chargeTimer = nil
+    self.fullTime = 1200
     self:setCollideRect(10, 0, 15, 10)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
@@ -94,14 +96,17 @@ end
 function Arrow:update()
     Arrow.super.update(self)
     if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charged == true and GAME_OBJECT.pause == false then
-        self:charge()
+        if self.chargeTimer == nil then
+            self.chargeTimer = pd.timer.new(self.fullTime)
+        end
         self.charged = true
-        
     end
     if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false and self.charged == true then
         self.arrowFired = true
         self.arrowTiming = true
         self.charged = false
+        self:setPower()
+        print('POWER')
         if self.arrowPower >= self.minPower then
             self:fire()
         end
@@ -202,20 +207,10 @@ function Arrow:manageImages()
     end
 end
 
-function PowerUp(power)
-    local ticks = 0.5 * power
-    return ticks
-end
-
-
-function Arrow:charge()
-    local powerCount = PowerUp(self.arrowPowerup)
-    if powerCount > 0 then
-        self.arrowPower = self.arrowPower + powerCount
-        if self.arrowPower >= self.maxPower then
-            self.arrowPower = self.maxPower
-        end
-    end
+function Arrow:setPower()
+    local power = self.chargeTimer.timeLeft
+    local powerLvl = 1 - power/self.fullTime
+    self.arrowPower = powerLvl * self.maxPower
 end
 
 function Arrow:fire()

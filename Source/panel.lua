@@ -82,6 +82,15 @@ end
 
 function TopPanel:update()
     TopPanel.super.update(self)
+    if self.currentArrow ~= self.hero.quiverCurrent or
+        self.lvl.value ~= self.game.currentLvl or
+        self.healthPanel.value ~= self.game.tower.hp or
+        self.comboPanel.value ~= self.game.streakValue or
+        self.coinsPanel.value ~= self.game.currentCoins
+    then
+        self:markDirty()
+    end
+    
     if self.currentArrow ~= self.hero.quiverCurrent then
         for i = self.maxArrowNum, 1, -1 do
             if i <= self.hero.quiverCurrent then
@@ -117,7 +126,6 @@ function PanelText:init(x, text ,value)
     self.value = value
     self:setZIndex(999)
     self:setIgnoresDrawOffset(true)
-    self:setAlwaysRedraw(true)
     self:add()
 end
 
@@ -128,4 +136,3 @@ function PanelText:draw()
     gfx.setColor(gfx.kColorBlack)
 	gfx.drawTextAligned(self.text .. self.value , self.x, -font:getHeight()/4, kTextAlignment.left)
 end
---- Print lvl, do arrow quiver limit, show bonuses, sila zeby nie mozna bylo naparzac na jana

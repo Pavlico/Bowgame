@@ -45,6 +45,7 @@ function gridviewEnd:drawCell(section, row, column, selected, x, y, width, heigh
     gfx.drawTextInRect(values, x + 80, y+2, width, height, nil, nil, kTextAlignment.left)
 end
 
+
 class('GameOver').extends(gfx.sprite)
 function GameOver:init()
     self:moveTo(200,120)

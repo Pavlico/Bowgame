@@ -28,6 +28,7 @@ function Tower:init()
     self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
     self:setVisible(false)
     self:setZIndex(-5)
+    self.prevHp = 100;
     self:add()
 end
 
