@@ -16,7 +16,7 @@ talkCloud.backgroundImage = gfx.nineSlice.new("images/ui/cloud", 12, 6, 10, 6)
 talkCloud:setNumberOfColumns(1)
 talkCloud:setNumberOfRows(1)
 talkCloud:setCellPadding(5,5,1,1)
-talkCloud:setContentInset(8,4,6,8)
+talkCloud:setContentInset(12,8,6,8)
 function talkCloud:drawCell(section, row, column, selected, x, y, width, height)
     local yAdd = 0
     gfx.setFont(smallfont)
@@ -28,13 +28,15 @@ end
 
 class('TalkCloud').extends(gfx.sprite)
 function TalkCloud:init(type,x ,y ,speach)
-    talkCloud.super.init(self)
+    TalkCloud.super.init(self)
     self.parts = {}
+    self.longestLineValue = 0
+    self.longestLine = ""
     linesOfText = self:splitByBreak(speach);
     self.lines = #linesOfText
     self.maxY = self.lines * 13 + 12
-    self.maxX = self.tableWidth + 22
-    self:setSize(self.maxX,self.maxY)
+    self.maxX = self.tableWidth+ 30
+    self:setSize(self.maxX ,self.maxY)
     self:setCenter(0.0, 0.0)
     self:setZIndex(1000)
     self.refreshed = false
@@ -46,8 +48,8 @@ function TalkCloud:init(type,x ,y ,speach)
     self.once = true
     self.activeCover = 1
     if type == 'hero' then
-        x = x + 7
-        y = y - 55
+        x = x + 8
+        y = y - 20 - self.maxY
     end
     self.x = x
     self.y = y
@@ -75,26 +77,25 @@ end
 
 function TalkCloud:initCovers()
     for i = 1, self.lines do
-        table.insert(self.covers, 12)
+        table.insert(self.covers, 0)
     end
 end
 
 function TalkCloud:coverText()
     for i, val in ipairs(self.covers) do
-        print(val,self.maxX, self.activeCover)
-        printTable(self.parts)
         gfx.setColor(gfx.kColorWhite)
+        print(self.parts[i])
         if i == self.activeCover then
-            if val > self.parts[i]-14 then
+            if val > self.parts[i] then
                 self.activeCover = self.activeCover + 1
             end
-            if self.parts[i] - 14 > val then
-                self.covers[i] = val + 3
-                gfx.fillRect(val, i * 9 - 2, self.parts[i] - 4 - val, 9)
+            if self.parts[i] >= val then
+                self.covers[i] = val + 4
+                gfx.fillRect(val + 12, i * 9 - 2, self.parts[i]+12 - val, 9)
             end
         elseif i < self.activeCover then
         else
-            gfx.fillRect(val, i * 9 - 2, self.parts[i] - 4 - val, 9)
+            gfx.fillRect(val + 12, i * 9 - 2, self.parts[i] +12 - val, 9)
         end
     end
 end
@@ -104,18 +105,18 @@ function TalkCloud:splitByBreak(sentence)
     local pattern = "(.-)<br>"
 
     sentence = sentence .. "<br>" -- Append "<br>" at the end to ensure the last part is captured
-    self.longestLineValue = 0
-    self.longestLine = ""
     for part in sentence:gmatch(pattern) do
         part = part:gsub("^%s*(.-)%s*$", "%1")
         table.insert(resultArray, part)
+        gfx.setFont(smallfont)
         if #part > self.longestLineValue then
             self.longestLineValue = #part
             self.longestLine = part
-            self.tableWidth, _ = gfx.drawText(part, 0,-100)
+            self.tableWidth, _ = gfx.drawText(self.longestLine, 0,-100)
         end
         local width, _ = gfx.drawText(part, 0,-100)
         table.insert(self.parts, width)
+        print(width, self.tableWidth)
     end
     gfx.setFont(smallfont)
     

@@ -95,7 +95,7 @@ function pd.update()
       -- UpgradesGridFacade()
     end
     if pd.buttonJustPressed(pd.kButtonA) then
-      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Easy shts<br> brerdawdwadwadwadwadwadwas!<br> brins! <br> bsdawdwadwaers!")
+      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Ea<br> breraaaaaaa111was!<br> 1111111111111111111111 <br> 2!")
       -- one:disable()
       -- two:disable()
       -- three:disable()

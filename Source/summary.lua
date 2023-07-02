@@ -23,7 +23,6 @@ gridviewSummary:setContentInset(7,7,7,7)
 function gridviewSummary:drawCell(section, row, column, selected, x, y, width, height)
     local titles = summaryTitles[row]
     local values = summaryValues[row]
-    printTable(summaryValues)
     local allignment = kTextAlignment.left
     local yAdd = 0
     if row == 1 then
