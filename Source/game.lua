@@ -13,6 +13,8 @@ import "enemies/hopper"
 import "enemies/warlock"
 import "enemies/ghost"
 import "enemies/azkavosh"
+import "enemies/krobelus"
+import "enemies/dreadlord"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -63,6 +65,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.enemiesStop = false
   self.enemiesDontAttack = false
   self.gameEnded = false
+  self.soulAddition = 1
   self:startLvl()
 end
 
@@ -85,8 +88,8 @@ function Game:endLvl()
 end
 
 function Game:updateCombo()
-  if self.streakValue <= 10 then
-    self.streakValue = self.streakValue + 1
+  if self.streakValue <= 12 then
+    self.streakValue = self.streakValue + self.soulAddition
   end
 end
 
@@ -95,10 +98,29 @@ function Game:endCombo()
 end
 
 function Game:spawnEnemies()
-  -- if self.currentLvl >= 0 then
-  --     self:generateEnemies(Fly, self.flyCount)
-  --     self.flyCount = self.flyCount + math.random(0,1)
-  -- end
+
+  --BOSS LVLS COME FIRST 
+  if self.currentLvl == 12 then
+    self:generateEnemies(Azkavosh, self.warlockCount)
+    self.ladder:setStage('midtop', 'top')
+    return --skips small monsters
+    -- GO up
+  end
+  print('lvl', self.currentLvl)
+  if self.currentLvl >= 0 then
+      -- self:generateEnemies(Fly, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Buzzin, self.flyCount)
+      -- self:generateEnemies(Hopper, self.flyCount)
+      -- self:generateEnemies(Warlock, self.flyCount)
+      -- self:generateEnemies(Krobelus, self.flyCount)
+      self:generateEnemies(Fly, self.flyCount)
+      self.flyCount = self.flyCount + math.random(0,1)
+  end
   -- if 0 < self.currentLvl then
   --     self:generateEnemies(Buzzin, self.buzzinCount)
   --     if math.random(0,1) == 1 then
@@ -135,12 +157,7 @@ function Game:spawnEnemies()
   --     self.warlockCount = self.warlockCount + 1
   --   end
   -- end
-  if 0 < self.currentLvl then
-    self:generateEnemies(Azkavosh, self.warlockCount)
-    -- if math.random(0,3) == 1 then
-    --   self.warlockCount = self.warlockCount + 1
-    -- end
-  end
+  
   -- if 13 < self.currentLvl then
   --   self:generateEnemies(Dreadlord, self.dreadlordCount)
   --   if math.random(0,3) == 1 then
@@ -220,28 +237,14 @@ function Game:stopNormalControls()
   self:stopCrankMovement()
   self:stopHeroArrowShoot()
   self.hero.inAbility = true
+  self.enemiesStop = true
 end
 
 function Game:startNormalControls()
   self:startCrankMovement()
   self:startHeroArrowShoot()
   self.hero.inAbility = false
-end
-
-function Game:stopEnemiesMovement()
-  self.enemiesStop = true
-end
-
-function Game:stopEnemiesFire()
-  self.enemiesDontAttack = true
-end
-
-function Game:startEnemiesMovement()
   self.enemiesStop = false
-end
-
-function Game:startEnemiesFire()
-  self.enemiesDontAttack = false
 end
 
 function Game:endGame()

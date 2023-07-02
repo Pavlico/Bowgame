@@ -6,7 +6,6 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
-import "upgrades/abilities/razorWisp"
 import "upgrades/abilities/crescentBeams"
 import "enemies/buzzin"
 import "screen"
@@ -14,19 +13,34 @@ import "game"
 import "menu"
 import "upgradeMenu"
 import "end"
+import "summary"
+import "talk"
+import "upgrades/generic/ElvenWindow"
 
 local gfx = playdate.graphics
 local pd = playdate
-pd.display.setRefreshRate(30)
+pd.display.setRefreshRate(40)
 local ended = false
 local finished = false
-
+local one
+local two
+local three
+local four
 function pd.start()
   local spriteCount = gfx.sprite.spriteCount()
   GAME_OBJECT = Game(_, 0, 0, spriteCount)
   ended = false
   finished = false
+
   initBg()
+end
+
+class('Memory').extends()
+function Memory:init()
+		self.memoryInit = collectgarbage("count")*1024
+		self.memoryUsed = self.memoryInit
+
+		print( string.format("initial memory usage (%d bytes)", self.memoryInit) )
 end
 
 function pd.menuOn()
@@ -41,8 +55,9 @@ function pd.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
-  screen.manageOffset()
+
   if GAME_OBJECT ~= nil then
+    screen.manageOffset()
     if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp == 0 then
       ended = true
       EndGame(GAME_OBJECT.tower.hp)
@@ -50,14 +65,42 @@ function pd.update()
     if GAME_OBJECT.spawningStopped and GAME_OBJECT.spawnedEnemiesCount == 0 then
       GAME_OBJECT.spawningStopped = false
       if GAME_OBJECT.pause == false then
-        UpgradeMenuGrid()
-        GAME_OBJECT:startLvl()
+        LvlSummary()
+        -- GAME_OBJECT:startLvl()
       end
     end
     -- FOR TESTING ABILITES
-    -- if pd.buttonJustPressed(pd.kButtonUp) then
-    --   local razr = AeonShield(true, 1)
-    --   razr:apply()
-    -- end
+    if pd.buttonJustPressed(pd.kButtonDown) then
+      one = BulletStorm(true, 1)
+      one:apply()
+      two = RazorWisp(true, 1)
+      two:apply()
+      three = CrescentBeams(true, 1)
+      three:apply()
+      four = AeonShield(true, 1)
+      four:apply()
+      -- GAME_OBJECT.enemiesStop = true;
+      -- UpgradesGridFacade()
+    end
+    -- FOR TESTING ABILITES
+    if pd.buttonJustPressed(pd.kButtonUp) then
+
+    end
+    if pd.buttonJustPressed(pd.kButtonB) then
+      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "asasas <br> bring it on losers!")
+      -- one:enable()
+      -- two:enable()
+      -- three:enable()
+      -- four:enable()
+      -- UpgradesGridFacade()
+    end
+    if pd.buttonJustPressed(pd.kButtonA) then
+      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Ea<br> breraaaaaaa111was!<br> 1111111111111111111111 <br> 2!")
+      -- one:disable()
+      -- two:disable()
+      -- three:disable()
+      -- four:disable()
+      -- UpgradesGridFacade()
+    end
   end
 end

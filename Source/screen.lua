@@ -3,6 +3,7 @@ import 'CoreLibs/sprites'
 import 'CoreLibs/animation'
 import 'CoreLibs/crank'
 import 'elevator'
+import 'game'
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -14,7 +15,7 @@ local moveCameraTrigger = pd.kButtonB
 
 class("screen").extends()
 function screen.manageOffset()
-    if pd.buttonJustPressed(moveCameraTrigger) then
+    if pd.buttonJustPressed(moveCameraTrigger) and GAME_OBJECT.pause == false then
       if canMoveOffset == true then
         canMoveOffset = false
       else 
@@ -37,9 +38,8 @@ function screen.moveCamera(offsetX, offsetY)
     if offsetX < -300 or offsetX > 0 then
       return false, offsetX, offsetY
     end
-    print(offsetX,offsetY)
     gfx.setDrawOffset(offsetX,offsetY)
-    gfx.sprite.redrawBackground()
+    -- gfx.sprite.redrawBackground()
     return true, offsetX, offsetY
 end
 

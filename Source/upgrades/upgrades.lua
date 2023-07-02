@@ -10,19 +10,15 @@ import "hero"
 import "screen"
 import "scenerio"
 import "elevator"
-import "upgrades/arrows/meduzaArrows"
-import "upgrades/supporter/callDown"
-import "upgrades/supporter/heavensGrace"
-import "upgrades/supporter/willowWisp"
 import "upgrades/abilities/crescentBeams"
 import "upgrades/abilities/aeonShield"
 import "upgrades/abilities/bulletStorm"
-import "upgrades/tower/sentry"
-import "upgrades/tower/repairTeam"
-import "upgrades/tower/vanguard"
-import "upgrades/hero/elvenQuiver"
-import "upgrades/hero/bookOfSpells"
-import "upgrades/hero/quickeningSliver"
+import "upgrades/abilities/razorWisp"
+import "upgrades/shieldUpgrades/aeonArrow"
+import "upgrades/generic/SoulMask"
+import "upgrades/generic/ElvenWindow"
+import "upgrades/generic/ElvenQuiver"
+
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -47,40 +43,39 @@ function UpgradeAbility:init()
     self:add()
 end
 
-function UpgradeAbility:stopEnemies()
-    GAME_OBJECT:stopEnemiesMovement()
-    GAME_OBJECT:stopEnemiesFire()
-end
-function UpgradeAbility:resumeEnemies()
-    GAME_OBJECT:startEnemiesMovement()
-    GAME_OBJECT:startEnemiesFire()
-end
+-- function UpgradeAbility:stopEnemies()
+--     GAME_OBJECT:stopEnemiesMovement()
+--     GAME_OBJECT:stopEnemiesFire()
+-- end
+-- function UpgradeAbility:resumeEnemies()
+--     GAME_OBJECT:startEnemiesMovement()
+--     GAME_OBJECT:startEnemiesFire()
+-- end
 
 class('Upgrades').extends()
 function Upgrades:init()
-    self.all = {
-        BulletStorm(false, 1),
-        AeonShield(false, 1),
-        CrescentBeams(false, 1),
-        
-        RazorWisp(false, 1),
-        
-        MeduzaArrows(false, 1),
-        CallDown(false, 1),
-        RepairTeam(false, 1),
-        Vanguard(false, 1),
-        Sentry(false, 1),
-        BookOfSpells(false, 2),
+    self.available = {
+        SoulMask(false, 1),
+        ElvenWindow(false, 1),
         ElvenQuiver(false, 1),
-        QuickeningSliver(false, 1),
+        -- RazorWisp(true, 1),
     }
-
+    self.mainUpgrades = {
+        BulletStorm(),
+        AeonShield(),
+        CrescentBeams(),
+        RazorWisp(),
+    }
+    self.shieldUpgrades = {
+        AeonArrow(true, 1)
+    }
     self.counter = 4
     self.list = {}
     self.currentMenu = {}
+    self.currentMainMenu = {}
     self.activeList = {}
     self.endList = {}
-    
+    self.bonusIncome = {}
     self:generateKeyList()
     self:setRandomUpgrades()
 end
@@ -101,16 +96,16 @@ function Upgrades:updateAvailableLvl(id)
 end
 
 function Upgrades:removeFromAvailableList(id)
-    for i = 1, #self.all do
-        if self.all[i] ~= nil and id == self.all[i].id then
-            table.remove(self.all, i)
+    for i = 1, #self.available do
+        if self.available[i] ~= nil and id == self.available[i].id then
+            table.remove(self.available, i)
         end
     end
 end
 
 function Upgrades:generateKeyList()
-    for i = 1, #self.all do
-        local upgrade = self.all[i]
+    for i = 1, #self.available do
+        local upgrade = self.available[i]
         self.list[upgrade.id] = upgrade
     end
 end
@@ -125,6 +120,10 @@ end
 
 function Upgrades:getCurrentMenuUpgradeByColumn(column)
     return self.currentMenu[column]
+end
+
+function Upgrades:getCurrentMenuMainUpgrade(column)
+    return self.mainUpgrades[column]
 end
 
 function Upgrades:getActiveList()
@@ -153,13 +152,27 @@ local function getRandomNumber(max,min, ...)
 end
 
 function Upgrades:setRandomUpgrades()
-    local allUpgrades = self.all
-    local count = #self.all
+    local allUpgrades = self.available
+    local count = #self.available
     local nums = {}
     local randOne = 1 --getRandomNumber(count,1,0,0)
-    local randTwo = 1--getRandomNumber(count,1,randOne,0)
-    local randThree = 1--getRandomNumber(count,1,randOne,randTwo)
+    local randTwo = 2--getRandomNumber(count,1,randOne,0)
+    local randThree = 3--getRandomNumber(count,1,randOne,randTwo)
+    -- local randOne = getRandomNumber(4,1,0,0)
+    -- local randTwo = getRandomNumber(3,1,0,0)
+    -- local randThree = getRandomNumber(4,1,0,0)
     local upgrades = {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
     self:setCurrentMenuUpgrades(upgrades)
+    printTable(upgrades)
     return upgrades
+end
+
+function Upgrades:getMainUpgrades(column)
+    return self.mainUpgrades[column]
+end
+
+function Upgrades:disableMainUpgrades()
+    for i=1, #self.mainUpgrades do
+        self.mainUpgrades[i]:disable()
+    end
 end

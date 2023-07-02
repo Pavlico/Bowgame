@@ -6,6 +6,7 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'screen'
 local gfx = playdate.graphics
 local pd = playdate
 
@@ -28,31 +29,36 @@ local beamExplosionHalfAnimation = gfx.animation.loop.new(30, beamExplosionHalfT
 castAnimation.shouldLoop = false
 
 class('CrescentBeams').extends(Upgrade)
-function CrescentBeams:init(active, lvl)
+function CrescentBeams:init()
     self.id = "eb"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Eclipse Beams"
-    self.descriptionLvlOne = "Invoke 2 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlTwo = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlThree = "Invoke 5 beams from sky, that deal 1 damage. Activates with UP button."
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
+    self.description = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
     self.image = "images/upgrades/crescentBeams/crescenticon"
     self.ability = nil
-    self.modifiers = {6,4,6}
+    self.count = 3
     self.defaultCooldown = 30 * 1000
-    self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.active = false
 end
 
 function CrescentBeams:apply()
     if self.ability == nil then
         self.ability = CrescentBeamsAbility()
     end
-    self.ability.checks = self.modifiers[self.lvl] 
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.ability.checks = self.count
+    self.ability.cdTime = self.defaultCooldown
     self.ability.fullTime = self.ability.castTime + self.ability.checks * self.ability.checkTime 
+end
+
+function CrescentBeams:disable()
+    self.ability.disable = true
+    self.ability:setVisible(false)
+end
+
+function CrescentBeams:enable()
+    self.ability.disable = false
+    self.ability:setVisible(true)
 end
 
 class("CrescentBeamsAbility").extends(gfx.sprite)
@@ -68,7 +74,7 @@ function CrescentBeamsAbility:init()
     self.currentCheck = 0
     self.maxXRotation = 350
     self.xRotation = 101
-    self.xRotationAddition = 0.3
+    self.xRotationAddition = 0.7
     self.yRotation = 31
     self.yRotationAddition = 0.1
     self.zeroXValue = 100
@@ -80,7 +86,8 @@ function CrescentBeamsAbility:init()
     self.moonCheckObject = nil
     self.success = 0
     self.area = 140
-    self.fullTime = self.castTime + self.checks * self.checkTime 
+    self.fullTime = self.castTime + self.checks * self.checkTime
+    self.disable = false
     self:setImage(self.currentAnimation:image())
     self:moveTo(300,90)
     self:add()
@@ -89,13 +96,16 @@ end
 
 function CrescentBeamsAbility:update()
     CrescentBeamsAbility.super.update(self)
+    if self.disable == true or GAME_OBJECT.pause == true then
+        return
+    end
     if self.crescentAnimation.frame == self.crescentAnimation.endFrame then
         self.crescentAnimation.frame = 13
     end
     if self.channelingStarted == false then
         self:readyMovement()
     end
-    if self.cd == true and GAME_OBJECT.hero.inAbility == false then
+    if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
         self:listenForActivation()
     end
     self:setImage(self.currentAnimation:image())
@@ -117,7 +127,7 @@ end
 function CrescentBeamsAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonDown) and self.channelingStarted == false and self.cd == true then
         GAME_OBJECT:stopNormalControls()
-        GAME_OBJECT.hero.inAbility = true
+        self.shade = Shade()
         self.star = Star()
         local x , y = gfx.getDrawOffset()
         self.moonCircle = MoonCircle(y)
@@ -140,6 +150,7 @@ function CrescentBeamsAbility:listenForActivation()
             GAME_OBJECT.hero.inAbility = false
         end
         function endAbility()
+            self.shade:remove()
             GAME_OBJECT:startNormalControls()
             GAME_OBJECT.hero.currentAnimation = GAME_OBJECT.hero.standAnimation
             self.currentCheck = 0
@@ -168,7 +179,7 @@ end
 class("Star").extends(gfx.sprite)
 function Star:init()
     Star.super.init(self)
-    self:setZIndex(100)
+    self:setZIndex(300)
     self.currentAnimation = starAnimation
     local starAnimator = gfx.animator.new(1700, pd.geometry.lineSegment.new(GAME_OBJECT.hero.x + 20, GAME_OBJECT.hero.y + 50, GAME_OBJECT.hero.x +20, GAME_OBJECT.hero.y))
     self:setAnimator(starAnimator)
@@ -190,7 +201,7 @@ function MoonIndicator:init(y)
     MoonIndicator.super.init(self)
     self.currentAnimation = starAnimation
     self.yOffest = -y
-    self:setZIndex(102)
+    self:setZIndex(302)
     self:setImage(gfx.image.new("images/upgrades/crescentBeams/planet.png"))
     self:add()
 end
@@ -210,7 +221,7 @@ function MoonCircle:init(y)
     self:setImage(gfx.image.new("images/upgrades/crescentBeams/moonCircle.png"))
     self.yOffest = y
     self:moveTo(200,-y + 130)
-    self:setZIndex(100)
+    self:setZIndex(300)
     self:add()
 end
 
@@ -229,7 +240,7 @@ function MoonCheck:init(y, angle)
     local a = math.sin(positionRad) * 53
     local b = math.cos(positionRad) * 53
     self:moveTo(200 + a, -y + 130 - b)
-    self:setZIndex(101)
+    self:setZIndex(301)
     self:setImage(gfx.image.new("images/upgrades/crescentBeams/fullmoon.png"))
     self:add()
 end
@@ -281,10 +292,10 @@ function Beam:init(x, space, moonPos)
     self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
     self.hit = false
     self.bang = false
-    self:setTag(HERO_PROJECTILE_TAG)
+    self:setTag(HERO_SPECIAL_PROJECTILE_TAG)
     self:setSize(2,2)
     self:setZIndex(100)
-    self:setCollideRect(-2.5,-2.5,5,5)
+    self:setCollideRect(-3.5,-3.5,7,7)
     self.randomEnd = math.floor(tonumber(space/2))
     self.pos = moonPos + space * x + math.random(1, self.randomEnd)
     self.currentAnimation = nil

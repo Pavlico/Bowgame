@@ -35,29 +35,31 @@ buttonShieldActivateAnimation.shouldLoop = false
 local existingButtonSprite = nil
 
 class('AeonShield').extends(Upgrade)
-function AeonShield:init(active, lvl)
+function AeonShield:init()
     self.id = "as"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.longDescription = "Create barrier that blocks dmg for 3/5/8 sec. Activates on hitting button that shows down."
-    self.active = active
+    self.longDescription = "Create barrier that blocks dmg for 7 sec. Activate with button under the tower. Cd 40 sec"
     self.name = "Aeon Shield"
-    self.descriptionLvlOne = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
-    self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
-    self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
-    self.description = self.descriptionLvlOne
+    self.description = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
     self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
-    self.modifiers = {5,9,14}
-    self.defaultCooldown = 5
+    self.modifiers = 7 -- time in s
+    self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.active = false
 end
 
 function AeonShield:apply()
     if existingButtonSprite == nil then
-        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+        existingButtonSprite = ButtonShield(self.modifiers, self.cooldown)
     end
-    
+end
+
+function AeonShield:disable()
+    existingButtonSprite:disable()
+end
+
+function AeonShield:enable()
+    existingButtonSprite:enable()
 end
 
 class('AeonShieldSprite').extends(gfx.sprite)
@@ -108,7 +110,7 @@ end
 
 class('AeonDmgSprite').extends(gfx.sprite)
 function AeonDmgSprite:init(y)
-    AeonShieldSprite.super.init(self)
+    AeonDmgSprite.super.init(self)
     local shieldDmgAnimation = gfx.animation.loop.new(30, shieldDmg)
     shieldDmgAnimation.shouldLoop = false
     self.currentAnimation = shieldDmgAnimation
@@ -154,6 +156,17 @@ function ButtonShield:resetAnimations()
     self.hideAnimation.frame = self.hideAnimation.startFrame
 end
 
+function ButtonShield:enable()
+    self:setCollideRect(15, 10, 10, 22)
+    self.currentAnimation = self.showAnimation
+    self.showAnimation.frame = self.showAnimation.startFrame
+end
+function ButtonShield:disable()
+    self:clearCollideRect()
+    self.currentAnimation = self.hideAnimation
+    self.hideAnimation.frame = self.hideAnimation.startFrame
+end
+
 function ButtonShield:update()
     ButtonShield.super.update(self)
     if self.currentAnimation == self.showAnimation and self.showAnimation.frame == self.showAnimation.endFrame then
@@ -164,7 +177,7 @@ function ButtonShield:update()
         self.currentAnimation = self.hideAnimation
     end
     if self.currentAnimation == self.hideAnimation and self.hideAnimation.frame == self.hideAnimation.endFrame then
-        self:remove()
+        self:clearCollideRect()
     end
     self:setImage(self.currentAnimation:image())
     local overlappingSprites =  self:overlappingSprites()
@@ -178,7 +191,7 @@ function ButtonShield:update()
                 AeonShieldSprite(self.modifier)
             end
             function showButton()
-                ButtonShield(self.modifier, self.cooldown)
+                self:setCollideRect(15, 10, 10, 22)
             end
             pd.timer.new(600, startShield)
             pd.timer.new(self.cooldown * 1000, showButton)

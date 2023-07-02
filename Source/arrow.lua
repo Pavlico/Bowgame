@@ -15,11 +15,11 @@ function Arrow:init(y)
     self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
-    self.posOneCollideRect = {18, 10, 6, 7}
+    self.posOneCollideRect = {13, 10, 11, 7}
     self.posOneCollidePath = "images/hero/arrow30.png"
-    self.posTwoCollideRect = {16, 10, 6, 7}
+    self.posTwoCollideRect = {13, 10, 9, 7}
     self.posTwoCollidePath = "images/hero/arrow45.png"
-    self.posThreeCollideRect = {-2, 20, 14, 5}
+    self.posThreeCollideRect = {-2, 10, 14, 15}
     self.posThreeCollidePath = "images/hero/arrow90.png"
     self.minPower = 10
     self.maxPower = 70
@@ -45,7 +45,10 @@ function Arrow:init(y)
     self.hit = false
     self.previousX = -1
     self.previousY = -1
-    self:setCollideRect(20, 0, 5, 10)
+    self.charged = false
+    self.chargeTimer = nil
+    self.fullTime = 1200
+    self:setCollideRect(10, 0, 15, 10)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.buttons})
@@ -92,12 +95,18 @@ end
 
 function Arrow:update()
     Arrow.super.update(self)
-    if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charge == true then
-        self:charge()   
+    if pd.buttonIsPressed(pd.kButtonLeft) and GAME_OBJECT.hero.charged == true and GAME_OBJECT.pause == false then
+        if self.chargeTimer == nil then
+            self.chargeTimer = pd.timer.new(self.fullTime)
+        end
+        self.charged = true
     end
-    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false then
+    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false and self.charged == true then
         self.arrowFired = true
         self.arrowTiming = true
+        self.charged = false
+        self:setPower()
+        print('POWER')
         if self.arrowPower >= self.minPower then
             self:fire()
         end
@@ -198,20 +207,10 @@ function Arrow:manageImages()
     end
 end
 
-function PowerUp(power)
-    local ticks = 0.5 * power
-    return ticks
-end
-
-
-function Arrow:charge()
-    local powerCount = PowerUp(self.arrowPowerup)
-    if powerCount > 0 then
-        self.arrowPower = self.arrowPower + powerCount
-        if self.arrowPower >= self.maxPower then
-            self.arrowPower = self.maxPower
-        end
-    end
+function Arrow:setPower()
+    local power = self.chargeTimer.timeLeft
+    local powerLvl = 1 - power/self.fullTime
+    self.arrowPower = powerLvl * self.maxPower
 end
 
 function Arrow:fire()

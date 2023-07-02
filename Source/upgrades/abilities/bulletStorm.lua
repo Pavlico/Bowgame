@@ -6,6 +6,7 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'screen'
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -58,22 +59,18 @@ local bulletStormAbility = nil
 local hookShooter = nil
 local shootTreshold = 100
 class('BulletStorm').extends(Upgrade)
-function BulletStorm:init(active, lvl)
+function BulletStorm:init()
     self.id = "bs"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Bullet Storm"
-    self.descriptionLvlOne = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.descriptionLvlTwo = "Fire 4 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.descriptionLvlThree = "Fire 6 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
+    self.description = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
     self.image = "images/upgrades/bulletStorm/bulletStormIcon.png"
     self.ability = nil
     self.hookShooter = nil
-    self.modifiers = {15,4,5}
-    self.defaultCooldown = 4 * 1000
+    self.active = false
+    self.count = 3
+    self.defaultCooldown = 45 * 1000
 end
 
 function BulletStorm:apply()
@@ -83,24 +80,32 @@ function BulletStorm:apply()
         bulletStormAbility = self.ability
         hookShooter = self.hookShooter
     end
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown - math.floor(self.modifiers[self.lvl] * 1.5)
-    self.ability.shootingTime = self.ability.shootDelay * self.modifiers[self.lvl] + 400
+    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.ability.shootingTime = self.ability.shootDelay * self.count + 400
     self.ability.timeBeforeBack = self.ability.jumpTime + self.ability.jumpDelay + self.ability.shootingTime
     self.ability.jumpTimeSum = self.ability.timeBeforeBack + self.ability.jumpBackTime + self.ability.jumpBackDelay 
+end
+
+function BulletStorm:disable()
+    self.hookShooter.disable = true
+    self.ability.disable = true
+end
+
+function BulletStorm:enable()
+    self.hookShooter.disable = false
+    self.ability.disable = false
 end
 
 class('BulletStormAbility').extends(gfx.sprite)
 function BulletStormAbility:init()
     BulletStormAbility.super.init(self)
     self.activated = false
-    self.cdTime = cdTime
     self.jumpStarted = false
     self.jumpTime = 1900
     self.jumpDelay = 400
     self.jumpBackTime = 700
     self.jumpBackDelay = 1000
-    self.shootDelay = 1000
-    self.shootingTime = 1
+    self.shootDelay = 500 -- change in bullet
     self.handGunAdded = false
     self.handGunObject = HandGun(self.x, self.y)
     self.aimObject = AimTarget()
@@ -108,13 +113,18 @@ function BulletStormAbility:init()
     self.crankCircleObject = CrankCircle()
     self.crankIndicatorObject = CrankIndicatorBullet()
     self.cd = true
+    self.disable = false
     self:add()
 end
 
 function BulletStormAbility:update()
     BulletStormAbility.super.update(self)
-    if self.cd == true and GAME_OBJECT.hero.inAbility == false then
+    if self.disable == true then
+        return
+    end
+    if GAME_OBJECT.pause == false and self.cd == true and GAME_OBJECT.hero.inAbility == false then
         if pd.buttonJustPressed(pd.kButtonRight) and self.cd == true and hookShooter.y > shootTreshold then
+            self.shade = Shade()
             self.jumpStarted = true
             local heroY = GAME_OBJECT.hero.y
             hookShooter:changeAnimation()
@@ -124,12 +134,12 @@ function BulletStormAbility:update()
             self.hook:fire()
             self.hook.rope:fire(self.hook.y)
             GAME_OBJECT:stopNormalControls()
-            self:startJump()
             self:setHeroAnimator(heroY)
             function activate()
                 self.cd = true
                 self:setVisible(true)
             end
+            self:startJump()
             pd.timer.new(self.cdTime, activate)
             self.cd = false
         end
@@ -153,6 +163,7 @@ function BulletStormAbility:setHeroAnimator(y)
         GAME_OBJECT.hero:setAnimator(jumpBackAnimator)
     end
     function startNormalControls()
+        self.shade:remove()
         GAME_OBJECT:startNormalControls()
     end
     function startShooting()
@@ -176,7 +187,6 @@ end
 function BulletStormAbility:startJump()
     jumpAnimation.frame = jumpAnimation.startFrame
     GAME_OBJECT.hero.currentAnimation = jumpAnimation
-    GAME_OBJECT.hero.inAbility = true
 end
 
 function BulletStormAbility:startJumpBack()
@@ -196,7 +206,7 @@ function HandGun:init()
     self:setVisible(false)
     self.aiming = false
     self:setZIndex(90)
-    self.shootDelay = 1000
+    self.shootDelay = 500
     self.angle = nil
     self.shootingTimer = nil
     self.startFireing = false
@@ -246,9 +256,9 @@ class('Bullet').extends(gfx.sprite)
 function Bullet:init(x, y)
     Bullet.super.init(self)
     self:setZIndex(100)
-    self:setSize(1,1)
-    self:setCollideRect(-2.5,-2.5,5,5)
-    self:setTag(HERO_PROJECTILE_TAG)
+    self:setSize(2,2)
+    self:setCollideRect(-3.5,-3.5,7,7)
+    self:setTag(HERO_SPECIAL_PROJECTILE_TAG)
     crankPosition = pd.getCrankPosition()
     if crankPosition < 40 or crankPosition >= 270 then
         crankPosition = 35
@@ -273,7 +283,7 @@ function Bullet:init(x, y)
     local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
     if overlappingInfo ~= {} then
         for i = 1, #overlappingInfo do
-            if overlappingInfo[i].sprite:getTag() == ENEMY_TAG and self.bang == false then
+            if (overlappingInfo[i].sprite:getTag() == ENEMY_TAG or overlappingInfo[i].sprite:getTag() == ENEMY_BODY_DMG_TAG) and self.bang == false then
                 xM, yM = overlappingInfo[i].entryPoint:unpack()
                 self.bang = true
                 self:moveTo(overlappingInfo[i].entryPoint)
@@ -281,7 +291,10 @@ function Bullet:init(x, y)
             end
         end
     end
-    
+    function selfRemove()
+        self:remove()
+    end
+    pd.timer.new(50, selfRemove)
     self:add()
 end
 
@@ -290,9 +303,8 @@ function Bullet:update()
     if self.bang == false then
         BulletLine(self.sX, self.sY, self.endX, self.endY, 5)
     end
-    self:remove()
-
 end
+
 class('BulletLine').extends(gfx.sprite)
 function BulletLine:init(sX, sY, x, y, thick)
     BulletLine.super.init(self)
@@ -322,8 +334,7 @@ function Bullet:removeOnHit()
     local function removeWithDelay()
         self:remove()
     end
-    self.hit = true
-    pd.timer.new(5, removeWithDelay)
+    pd.timer.new(50, removeWithDelay)
 end
 
 class('AimTarget').extends(gfx.sprite)
@@ -420,6 +431,7 @@ function HookShooter:init(y)
     self.currentAnimation = self.loadedHookAnimation
     self.x = 100
     self.empty = false
+    self.disable = false
     self:add()
 end
 
@@ -430,6 +442,11 @@ function HookShooter:update()
         self:setImage(self.emptyHook)
         return
     end
+    if self.disable == true then
+        self:setImage(self.loadedCantHookAnimation:image())
+        return
+    end
+
     if self.y > shootTreshold  then
         self:setImage(self.currentAnimation:image())
     else
@@ -465,10 +482,10 @@ end
 function Rope:fire()
     self.yStartRope = GAME_OBJECT.ladder.y - 19
     self.yEndRope = GAME_OBJECT.hero.y - 29
-    -- self.setAlwaysRedraw(true)
+    self.setAlwaysRedraw(true)
     self:setVisible(true)
     function hide()
-        -- self.setAlwaysRedraw(false)
+        self.setAlwaysRedraw(false)
         self:setVisible(false)
     end
     pd.timer.new(bulletStormAbility.jumpTimeSum, hide)
@@ -478,7 +495,7 @@ function Rope:draw()
     if self:isVisible() == true then
         gfx.setLineCapStyle(gfx.kLineCapStyleRound)
         gfx.setLineWidth(1)
-        gfx.setColor(gfx.kColorXOR)
+        gfx.setColor(gfx.kColorWhite)
         local yHand = GAME_OBJECT.hero.y - 10 
         local heroX = GAME_OBJECT.hero.x - 10
         if yHand < self.yStartRope  or heroX < 50 then

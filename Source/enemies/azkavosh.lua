@@ -32,7 +32,7 @@ class('Azkavosh').extends(Boss)
 function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.startY = 200
     self.startX = 900
-    health = 2
+    health = 20
     self.fullhp = health
     Azkavosh.super.init(self, speed, self.startX, self.startY, health)
     self.deathAnimation = deathAnimation
@@ -48,23 +48,41 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.fireSkullModifier = -1
     self.fireSkullCount = 0
     self.abilityTimer = nil
+    self.currentSequence = math.random(1,5)
+    self.randomSequences = {
+        {1,2,3,2,1,3,2,3,1,2,1,3,2},
+        {2,3,1,3,1,2,1,3,2,3,1,2,1},
+        {2,1,3,2,3,1,2,1,3,2,1,3,2},
+        {3,1,2,1,3,2,2,3,1,2,1,3,2},
+        {1,3,1,2,3,2,1,3,1,2,1,3,1}
+    }
+    self.currentSpell = 0
     self:setCollideRect(45,34,30,30)
-    self:setZIndex(0)
+    self:setZIndex(100)
     self:moveTo(self.startX, self.startY)
     local segment = pd.geometry.lineSegment.new(self.startX, self.startY, 250, self.startY)
-    local travelTime = 1000
+    local travelTime = 1000 -- docelowo wiekszy
     local easingFunc = pd.easingFunctions.outQuad
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
     self:setAnimator(animatorFly)
     self.spawnFireSkullTravelTime = 7000
-    self.flySpawn = 3000
+    self.flySpawn = 2500
     self.breathAnimator = nil
-    pd.timer.new(2000,moveOffset)
+    self.flyies = {}
+    function moveToTopArena()
+        local segment = pd.geometry.lineSegment.new(250, self.startY, 250, -170)
+        local travelTime = 3000 -- docelowo wiekszy
+        local easingFunc = pd.easingFunctions.linear
+        local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
+        self:setAnimator(animatorFly)
+    end
+    pd.timer.new(2000, moveToTopArena)
     self.abilityEnded = true
     self.initNewAttack = true
     self.timeBetweenSpells = 4000
     self.battleGroundEdited = false
     self.nextSpellTimer = nil
+    self.fightStarted = false
     self:add()
 end
 
@@ -72,21 +90,34 @@ function Azkavosh:lvlManage()
     if self.health < self.fullhp/2 then
         self.lvl = 2
         self.skull = 6
-        self.flySpawn = 2500
-        self.timeBetweenSpells = self.timeBetweenSpells - 500
+        self.flySpawn = 2000
+        self.timeBetweenSpells = self.timeBetweenSpells - 250
     end
     if self.health < self.fullhp/3 then
         self.lvl = 3
         self.skull = 7
-        self.flySpawn = 2000
-        self.timeBetweenSpells = self.timeBetweenSpells - 1000
+        self.flySpawn = 1700
+        self.timeBetweenSpells = self.timeBetweenSpells - 500
     end
     if self.health < self.fullhp/4 then
         self.lvl = 4
         self.skull = 8
         self.flySpawn = 1500
-        self.timeBetweenSpells = self.timeBetweenSpells - 2000
+        self.timeBetweenSpells = self.timeBetweenSpells - 1000
     end
+    -- safety removal in case
+    if self.health == 0 then
+        function removeWithDelay()
+            -- print("Check if this ever triggered")
+            self:remove()
+        end
+        pd.timer.new(self.deathAnimation.endFrame * 100, removeWithDelay)
+    end
+end
+
+function Azkavosh:triggerDeath()
+    Azkavosh.super.triggerDeath(self)
+    GAME_OBJECT.ladder:setStage('midtop', 'mid')
 end
 
 function Azkavosh:remove()
@@ -99,10 +130,23 @@ end
 
 function Azkavosh:update()
     Azkavosh.super.update(self)
+    if self.fightStarted == false then
+        if GAME_OBJECT.hero.position < -161 then
+            self.fightStarted = true
+        end
+        return
+    end
     self:lvlManage()
     if self.currentAnimation == self.deathAnimation then
+        for i = 1, #self.flyies do
+            self.flyies[i]:triggerDeath()
+            self.flyies[i].health = 0
+        end
         if self.abilityTimer ~= nil then
             self.abilityTimer:remove()
+        end
+        if self.skullSprite ~= nil and self.skullSprite.abilityTimer ~= nil then
+            self.skullSprite.abilityTimer:remove()
         end
     end
     if self.disappear == false and self.fadedAlpha <= 1 then
@@ -119,7 +163,7 @@ function Azkavosh:update()
             self.fadedAlpha = self.fadedAlpha - 0.1
         end
     end
-    if self.fireSkullCount >= 7 then
+    if self.fireSkullCount >= self.skull then
         self.abilityTimer:remove()
         self.inAbility = false
         self.currentAnimation = self.idleAnimation
@@ -135,19 +179,29 @@ function Azkavosh:update()
     if self.initNewAttack == true and self.abilityEnded == true then
         self.abilityEnded = false
         self.initNewAttack = false
-        function initRandomaAttack()
-            local rn = math.random(1,3)
-            if rn == 1 then
+        self.currentSpell = self.currentSpell + 1
+        function initAttack()
+            if self.health <= 0 then
+                return
+            end
+            local spellNum
+            if self.currentSpell <= 13 then
+                spellNum = self.randomSequences[self.currentSequence][self.currentSpell]
+            else
+                spellNum = math.random(1,3)
+            end
+            -- print(spellNum)
+            if spellNum == 1 then
                 self:initBreath()
             end
-            if rn == 2 then
+            if spellNum == 2 then
                 self:initSkullAttack()
             end
-            if rn == 3 then
+            if spellNum == 3 then
                 self:initSpecialAttack()
             end
         end
-        self.nextSpellTimer = pd.timer.new(self.timeBetweenSpells, initRandomaAttack)
+        self.nextSpellTimer = pd.timer.new(self.timeBetweenSpells, initAttack)
     end
 end
 
@@ -156,7 +210,7 @@ function Azkavosh:initBreath()
     self:flyUp()
     function breath()
         self:setCollideRect(65,64,30,30)
-        local segment = pd.geometry.lineSegment.new(350, -40, 350, 350)
+        local segment = pd.geometry.lineSegment.new(350, -410, 350, -50)
         local travelTime = 8000
         local easingFunc = pd.easingFunctions.linear
         local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
@@ -176,7 +230,7 @@ function Azkavosh:initSkullAttack()
     self:flyUp()
     function spawn()
         self.currentAnimation = spawnAnimation
-        local segment = pd.geometry.lineSegment.new(350, -40, 350, 200)
+        local segment = pd.geometry.lineSegment.new(350, -290, 350, -40)
         local travelTime = 7000
         local easingFunc = pd.easingFunctions.linear
         local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
@@ -195,16 +249,19 @@ function Azkavosh:initSkullAttack()
             self.fireSkullCount = self.fireSkullCount + 1
             self.fireSkullModifier = self.fireSkullModifier * -1
         end
-        self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(self.spawnFireSkullTravelTime / self.skull,self.spawnFireSkullTravelTime / self.skull, spawnFireSkull)
+        function fireWithDelay()
+            self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(7000 / self.skull,7000 / self.skull, spawnFireSkull)
         end
-    self.abilityTimer = pd.timer.new(2000,spawn)
+        pd.timer.new(1000, fireWithDelay)
+        end
+    self.startFire = pd.timer.new(2000,spawn)
 end
 
 function Azkavosh:initSpecialAttack()
     self.inAbility = true
     self:clearCollideRect()
     self.disappear = true
-    Skull(self.x, self.y, self)
+    self.skullSprite = Skull(self.x, self.y, self)
 end
 
 function Azkavosh:flyUp()
@@ -217,7 +274,7 @@ function Azkavosh:breath()
     function fire()
         self.attackAnimation.frame = 1
         self.currentAnimation = self.attackAnimation
-        AzkavoshProjectile(self.x - 20, self.y + 5, projectileAnimation, 2, 5)
+        AzkavoshProjectile(self.x - 20, self.y + 5, projectileAnimation, 2, 5, 1)
     end
     function startFireing()
         self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(800, 800, fire)
@@ -230,8 +287,8 @@ function Azkavosh:death()
 end
 
 class("AzkavoshProjectile").extends(BossProjectile)
-function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg)
-    AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg)
+function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg, frameStart)
+    AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg, frameStart)
     self.attackProjectileSpeed = 2
     self:setCollideRect(0, 15, 30, 10)
     self:add()
@@ -266,13 +323,18 @@ function Skull:init(x, y, azkavosh)
     self:setTag(ENEMY_TAG)
     self.demon = azkavosh
     self.damaged = false
-    self.attackTime = 15000
+    self.attackTime = 12000
+    self.flyies = {}
     function initSpawn()
         function spawnFly()
+            if self.demon.health <= 0 then
+                return
+            end
             local fly = Fly(1, self.y, "line", 1, 2, 2)
             fly.readyToFire = true
             fly:moveTo(self.x, self.y)
             fly.countForEnd = false
+            table.insert(self.demon.flyies, fly) 
         end
         self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(self.demon.flySpawn,self.demon.flySpawn, spawnFly)
         
@@ -290,7 +352,7 @@ function Skull:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()
-        if tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.demon.health > 0 then
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.demon.health > 0 then
             if tag == HERO_PROJECTILE_TAG then
                 overlappingSprites[i]:removeOnHit()
             end
@@ -349,20 +411,20 @@ function Skull:generateChaoticPattern(x,y)
     local easingFunctions = {}
     local segments = {}
     local cycles = 7
-    local randomNum = math.random(1,20)
+    local randomNum = math.random(1,60)
     local points = {
         pd.geometry.point.new(x, y),
-        pd.geometry.point.new(150 + randomNum, 70),
-        pd.geometry.point.new(150 + math.random(10,60), math.random(100,170)),
-        pd.geometry.point.new(150 - math.random(10,30), math.random(180,220)),
-        pd.geometry.point.new(250 + randomNum, 330),
-        pd.geometry.point.new(350 + randomNum, 285),
-        pd.geometry.point.new(350 - math.random(10,60), math.random(180,220)),
-        pd.geometry.point.new(350 + math.random(10,30), math.random(100,170)),
-        pd.geometry.point.new(350 + randomNum, 50),
-        pd.geometry.point.new(math.random(200,300), math.random(70,300)),
+        pd.geometry.point.new(150 + randomNum, -30),
+        pd.geometry.point.new(150 + math.random(10,90), -math.random(20,90)),
+        pd.geometry.point.new(150 - math.random(10,80), -math.random(110,210)),
+        pd.geometry.point.new(250 + randomNum, -200),
+        pd.geometry.point.new(350 + randomNum, -190),
+        pd.geometry.point.new(350 - math.random(10,90), -math.random(110,210)),
+        pd.geometry.point.new(350 + math.random(10,80), -math.random(20,90)),
+        pd.geometry.point.new(350 + randomNum, -30),
+        pd.geometry.point.new(math.random(200,300), -math.random(20,180)),
     }
-    table.insert(durations, 15000)
+    table.insert(durations, 12000)
     table.insert(easingFunctions, pd.easingFunctions.linear)
     table.insert(segments, pd.geometry.polygon.new(points))
     

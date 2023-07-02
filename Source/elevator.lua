@@ -7,6 +7,14 @@ local gfx = playdate.graphics
 local pd = playdate
 local rotorImageTable, result = gfx.imagetable.new("images/buildings/rotor")
 local rotorAnimator = gfx.animation.loop.new(100, rotorImageTable)
+local helicopterShowImageTable, result = gfx.imagetable.new("images/buildings/helicoptershow")
+local helicopterShowAnimator = gfx.animation.loop.new(100, helicopterShowImageTable)
+local helicopterHideImageTable, result = gfx.imagetable.new("images/buildings/helicopterhide")
+local helicopterHideAnimator = gfx.animation.loop.new(100, helicopterHideImageTable)
+local helicopterIdleImageTable, result = gfx.imagetable.new("images/buildings/helicopter")
+local helicopterIdleAnimator = gfx.animation.loop.new(40, helicopterIdleImageTable)
+helicopterShowAnimator.shouldLoop = false
+helicopterHideAnimator.shouldLoop = false
 local lineX = 29
 local startY = 20
 class('Rotor').extends(gfx.sprite)
@@ -15,13 +23,13 @@ function Rotor:init()
     self:moveTo(15, 15)
     self:add()
     self:setImage(rotorAnimator:image())
-    self:setZIndex(-11)
+    self:setZIndex(5)
     self.active = true
     
 end
 function Rotor:update()
     Rotor.super.update(self)
-    if pd.getCrankChange() ~= 0 and self.active == true then
+    if pd.getCrankChange() ~= 0 and self.active == true and GAME_OBJECT.line:isVisible() == true then
         self:setImage(rotorAnimator:image())
     end
 end
@@ -47,21 +55,24 @@ function Ladder:init()
     self.positionX = 30
     self.hit = false
     self.inAbility = true
-    self.stage = 'midtop'
-    self.targetStage = 'top'
-    self.fullStageMaxDown = 650
-    self.fullStageMaxUp = -240
+    self.stage = 'mid'
+    self.targetStage = 'mid'
     self.fromTop = true
     self.fromBot = false
+    self.hideHelicopter = false
+    self.showHelicopter = false
+    self.helicopter = nil
+    self.correct = false
     self:setTag(LADDER_TAG)
-    self:setZIndex(-10)
+    self:setZIndex(5)
     self:moveCamera()
     
 end
+
 function Ladder:update()
     Ladder.super.update(self)
     self:manageStages()
-    if self.canMove == true then
+    if self.canMove == true and GAME_OBJECT.pause == false then
         self:moveLadder()
     end
     self:moveTo(self.positionX, self.position)
@@ -69,20 +80,36 @@ function Ladder:update()
         self:moveCamera()
     end
     self:onHit()
+    if self.stage == 'midtop' and self.targetStage == 'top' and self.position <= 140 and self.showHelicopter == false then
+        self.showHelicopter = true
+        self.helicopter = Helicopter(self.y)
+    end
+    if self.stage == 'midtop' and self.targetStage == 'mid' and self.position >= 10 and self.hideHelicopter == false then
+        self.hideHelicopter = true
+        if self.helicopter ~= nil then
+            self.helicopter:removeWithDelay()
+        end
+    end
+end
 
+function Ladder:setStage(currentStage, target)
+    self.stage = currentStage
+    self.targetStage = target
 end
 
 function Ladder:manageStages()
     function unsetStage()
-        print('unset')
         self.targetStage = nil
         self.stage = nil
+        self.showHelicopter = false
+        self.hideHelicopter = false
     end
     if self.position <= -160 and self.stage =='midtop' and self.targetStage == 'top' then
         self.maxUp = -210
         self.maxDown = -30
         self.offsetYMax = 240
         self.offsetYMin = 240
+        self.edge = true
         unsetStage()
     end
     if self.stage =='midtop' then
@@ -90,13 +117,13 @@ function Ladder:manageStages()
         self.maxDown = 355
         self.offsetYMin = -160
         self.offsetYMax = 240
-        
     end
     if ((self.position >= 80 and self.stage =='midtop') or (self.position <= 370 and self.stage =='midbot')) and self.targetStage == 'mid' then
         self.maxUp = 45
         self.maxDown = 355
         self.offsetYMax = 0
         self.offsetYMin = -160
+        self.hideHelicopter = true
         unsetStage()
     end
     if self.stage =='midbot' then
@@ -110,6 +137,7 @@ function Ladder:manageStages()
         self.maxDown = 600
         self.offsetYMax = -400
         self.offsetYMin = -400
+        self.edge = true
         unsetStage()
     end
 end
@@ -134,9 +162,21 @@ end
 function Ladder:moveCamera()
     local x , y = gfx.getDrawOffset()
     local offsetY = -self.position + 80
+    local diff = y - offsetY
+    if math.abs(diff) > 10 and (self.stage == 'midtop' or self.stage == 'midbot') then
+        if diff < 0 then
+            absOffsetY = y + 12
+        else
+            absOffsetY = y - 12
+        end
+        offsetY = absOffsetY
+
+    end
     if offsetY <= self.offsetYMax and offsetY >= self.offsetYMin then
-        print(offsetY)
         gfx.setDrawOffset(x, offsetY)
+    elseif self.edge == true then
+        self.edge = false
+        gfx.setDrawOffset(x, self.offsetYMax)
     end
 end
 
@@ -163,7 +203,7 @@ function Line:init()
     Line.super.init(self)
     self:setBounds(0,0,60,740)
     self:moveTo(59, 390)
-    self:setZIndex(-12)
+    self:setZIndex(5)
     self.positionY = nil
     self:add()
 end
@@ -172,4 +212,36 @@ function Line:draw()
     gfx.setColor(gfx.kColorWhite)
     gfx.setLineWidth(1)
     gfx.drawLine(0, 0, 0, GAME_OBJECT.ladder.y - 40)
+end
+
+class('Helicopter').extends(gfx.sprite)
+function Helicopter:init(y)
+    Helicopter.super.init(self)
+    self.showAnimation = helicopterShowAnimator
+    self.hideAnimation = helicopterHideAnimator
+    self.showAnimation.frame = 1
+    self.currentAnimation = self.showAnimation
+    self.idleAnimation = helicopterIdleAnimator
+    self:moveTo(30,y - 31)
+    self:add()
+end
+
+function Helicopter:update()
+    Helicopter.super.update(self)
+    if self.currentAnimation == self.showAnimation and self.currentAnimation.frame == self.currentAnimation.endFrame then
+        self.currentAnimation = self.idleAnimation
+        GAME_OBJECT.line:setVisible(false)
+    end
+    self:setImage(self.currentAnimation:image())
+    self:moveTo(30, GAME_OBJECT.ladder.y - 31)
+end
+
+function Helicopter:removeWithDelay()
+    self.hideAnimation.frame = 1
+    self.currentAnimation = self.hideAnimation
+    function remove()
+        self:remove()
+    end
+    GAME_OBJECT.line:setVisible(true)
+    pd.timer.new(100 * self.currentAnimation.endFrame, remove)
 end

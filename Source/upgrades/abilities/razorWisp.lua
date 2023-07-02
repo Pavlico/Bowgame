@@ -35,30 +35,35 @@ ladderAnimation.shouldLoop = false
 ladderBackAnimation.shouldLoop = false
 local wispLocalization = nil
 class('RazorWisp').extends(Upgrade)
-function RazorWisp:init(active, lvl)
+function RazorWisp:init()
     self.id = "rw"
     self.upgradeType = "abilites"
-    self.lvl = lvl
-    self.lvlShop  = lvl
-    self.active = active
     self.name = "Razor Wisp"
-    self.descriptionLvlOne = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves. To use press DOWN. Cooldown: 20sec"
-    self.descriptionLvlTwo = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 3 moves. To use press DOWN. Cooldown: 20sec"
-    self.descriptionLvlThree = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 4 moves To use press DOWN. Cooldown: 20sec"
-    self.description = self.descriptionLvlOne
+    self.longDescription = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves To use press DOWN. Cooldown: 20sec"
+    self.description = "Release wisp that deals 1 damage on touch. Plan his movement with crank. Has 2 moves To use press DOWN. Cooldown: 20sec"
     self.image = "images/upgrades/razorWisp/razorWispIcon.png"
     self.ability = nil
-    self.modifiers = {2,3,4}
-    self.defaultCooldown = 25 * 1000
-    self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.count = 2
+    self.cooldown = 25 * 1000
+    self.active = false
 end
 
 function RazorWisp:apply()
     if self.ability == nil then
         self.ability = RazorWispAbility()
     end
-    self.ability.cdTime = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
-    self.ability.fireTime = self.ability.shootDelay * self.modifiers[self.lvl]
+    self.ability.cdTime = self.cooldown
+    self.ability.fireTime = self.ability.shootDelay * self.count
+end
+
+function RazorWisp:disable()
+    self.ability.disable = true
+    self.ability:setVisible(false)
+end
+
+function RazorWisp:enable()
+    self.ability.disable = false
+    self.ability:setVisible(true)
 end
 
 class('RazorWispAbility').extends(gfx.sprite)
@@ -95,11 +100,16 @@ function RazorWispAbility:init()
     self.indicator = nil
     self.cd = true
     self.cdTime = nil
+    self.disable = false
     self:add()
 end
 
 function RazorWispAbility:update()
     RazorWispAbility.super.update(self)
+    if self.disable == true or GAME_OBJECT.pause == true then
+        return
+    end
+    
     self:setImage(self.currentAnimation:image())
     if self.isReadyMovement == true then
         self:readyMovement()
@@ -123,10 +133,13 @@ function RazorWispAbility:fireWisp()
     local a, b = getSinACosB(crankPosition, self.fireLength)
     RazorLine(self.x, self.y, self.x + a, self.y - b)
     local lineSegment = pd.geometry.lineSegment.new(self.x, self.y, self.x + a, self.y - b)
-    local overlappingSprites = gfx.sprite.querySpritesAlongLine(lineSegment)
-    for i = 1, #overlappingSprites do
-        if overlappingSprites[i]:getTag() == ENEMY_TAG then
-            Marker(overlappingSprites[i].x, overlappingSprites[i].y)
+    local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
+    if overlappingInfo ~= {} then
+        for i = 1, #overlappingInfo do
+            if overlappingInfo[i].sprite:getTag() == ENEMY_TAG or overlappingInfo[i].sprite:getTag() ==  ENEMY_BODY_DMG_TAG then
+                xM, yM = overlappingInfo[i].entryPoint:unpack()
+                Marker(xM, yM)
+            end
         end
     end
     
@@ -160,7 +173,7 @@ function RazorWispAbility:manageHeroMovement()
         function channel()
             jumpAnimation.frame = jumpAnimation.startFrame
             self.hero.currentAnimation = jumpAnimation
-            self.jumpBackAnimator = gfx.animator.new(self.jumpBackTime, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x - 40, self.hero.y),_, 300)
+            self.jumpBackAnimator = gfx.animator.new(self.jumpBackTime, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x - 40, self.hero.y),pd.easingFunctions.linear, 300)
             self.hero:setAnimator(self.jumpBackAnimator)
             self.jumpBack = true
             self.ladderUpgrade.ladderBackAnimation.frame = self.ladderUpgrade.ladderBackAnimation.startFrame
@@ -172,11 +185,11 @@ function RazorWispAbility:manageHeroMovement()
         self.fireSpin:remove()
         self.jumpBack = false
         function startNormalControls()
+            self.setAlwaysRedraw(false)
             self.shade:remove()
             self.hero.currentAnimation = self.hero.standAnimation
             GAME_OBJECT:startNormalControls()
             self.fireTimerObject:remove()
-            -- self.indicator.setAlwaysRedraw(false)
             self.indicator:remove()
             self:setVisible(false)
         end
@@ -199,6 +212,7 @@ end
 function RazorWispAbility:listenForActivation()
     if pd.buttonJustPressed(pd.kButtonUp) and self.channelingStarted == false and self.cd == true then
         self.shade = Shade()
+        self.setAlwaysRedraw(true)
         GAME_OBJECT:stopNormalControls()
         self:executeAbility()
         function activate()
@@ -224,7 +238,7 @@ function RazorWispAbility:startChanneling()
     self.hero.currentAnimation = walkAnimation
     self.channelingStarted = true
     self.ladderUpgrade = LadderUpgrade()
-    local heroAnimator = gfx.animator.new(1500, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x + 40, self.hero.y),_, 300)
+    local heroAnimator = gfx.animator.new(1500, pd.geometry.lineSegment.new(self.hero.x, self.hero.y, self.hero.x + 40, self.hero.y),pd.easingFunctions.linear, 300)
     self.hero:setAnimator(heroAnimator)
 end
 
@@ -270,8 +284,6 @@ function CrankIndicatorWisp:init()
     self.currentAnimation = indicatorAnimation
     self:setZIndex(101)
     self:setVisible(false)
-    -- self.setAlwaysRedraw(true)
-    pd.timer.new(time, remove)
     self:add()
 end
 
@@ -347,17 +359,17 @@ function Marker:init(x,y)
     Marker.super.init(self)
     self:setZIndex(100)
     self:setSize(1,1)
-    self:setTag(HERO_PROJECTILE_TAG)
+    self:setTag(HERO_SPECIAL_PROJECTILE_TAG)
     self:setCollideRect(-2,-2,4,4)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.enemies})
     self:moveTo(x,y)
     self.hit = false
-    self:add()
-end
-function Marker:removeOnHit()
     local function removeWithDelay()
         self:remove()
     end
-    pd.timer.new(3, removeWithDelay)
+    pd.timer.new(50, removeWithDelay)
+    self:add()
+end
+function Marker:removeOnHit()
 end
