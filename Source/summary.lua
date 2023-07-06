@@ -51,6 +51,10 @@ function LvlSummary:init()
     self:setSize(240,150)
     self:setZIndex(3000)
     self:setResources()
+    for _, value in self.bonusIncome do
+        self.income = self.income + value
+    end
+    GAME_OBJECT.currentCoins = GAME_OBJECT.currentCoins + self.income
     summaryValues = {"", GAME_OBJECT.score, "+" .. self.income, self.bonusIncome}
     gridviewSummary.needsDisplay = true
     GAME_OBJECT.pause = true
@@ -114,8 +118,7 @@ function LvlSummary:setResources()
         self.income = 3
     end
     if GAME_OBJECT.tower.prevHp + 10 >= GAME_OBJECT.tower.hp then
-        self.bonusIncome['Tower Hp'] = 1
-        self.bonusIncome['Testing'] = 1
+        self.bonusIncome['Tower hp'] = 1
     end
     
 end

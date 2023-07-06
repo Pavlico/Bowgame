@@ -133,21 +133,18 @@ function UpgradeMenuGrid:update()
     elseif pd.buttonJustPressed(pd.kButtonA) then
         local _, _ , column = gridviewUpgrades:getSelection()
         local currentUpgrade = GAME_OBJECT.upgrades:getCurrentMenuUpgradeByColumn(column)
-        GAME_OBJECT.upgrades:updateActiveList(currentUpgrade)
-        GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
-        GAME_OBJECT.upgrades:setRandomUpgrades()
-        function resume()
+        if currentUpgrade.cost[currentUpgrade.lvl] < GAME_OBJECT.currentCoins then
+            GAME_OBJECT.currentCoins = GAME_OBJECT.currentCoins - currentUpgrade.cost[currentUpgrade.lvl]
+            GAME_OBJECT.upgrades:updateActiveList(currentUpgrade)
+            GAME_OBJECT.upgrades:updateAvailableLvl(currentUpgrade.id)
+            GAME_OBJECT.upgrades:setRandomUpgrades()
             GAME_OBJECT:startLvl()
+            self:remove()
         end
-        pd.timer.new(500, resume)
-        self:remove()
+        
     elseif pd.buttonJustPressed(pd.kButtonB) then
         GAME_OBJECT.upgrades:setRandomUpgrades()
-        function resume()
-            GAME_OBJECT:startLvl()
-        end
-        pd.timer.new(500, resume)
-        
+        GAME_OBJECT:startLvl()
         self:remove()
     end
     local ladderCrank = pd.getCrankTicks(90)
