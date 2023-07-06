@@ -157,7 +157,7 @@ function Arrow:manageImages()
         self:remove()
     end
     if self.y > self.groundY then
-        if self.grounded == false then
+        if self.grounded == false and self.hit == false then
             pd.timer.new(250, fadeOut)
             self.grounded = true
             GAME_OBJECT:endCombo()

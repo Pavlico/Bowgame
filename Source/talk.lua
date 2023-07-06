@@ -5,6 +5,8 @@ import 'screen'
 import 'CoreLibs/ui'
 import 'CoreLibs/timer'
 import "upgradeMenu"
+import 'talks/talks.lua'
+import 'CoreLibs/nineslice'
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -25,17 +27,31 @@ function talkCloud:drawCell(section, row, column, selected, x, y, width, height)
         yAdd = yAdd + 9 
     end
 end
+local talkCloudReverse = pd.ui.gridview.new(0, 20)
+talkCloudReverse.backgroundImage = gfx.nineSlice.new("images/ui/cloud", 12, 6, 10, 6)
+talkCloudReverse:setNumberOfColumns(1)
+talkCloudReverse:setNumberOfRows(1)
+talkCloudReverse:setCellPadding(5,5,1,1)
+talkCloudReverse:setContentInset(12,8,6,8)
+function talkCloudReverse:drawCell(section, row, column, selected, x, y, width, height)
+    local yAdd = 0
+    gfx.setFont(smallfont)
+    for _, line in pairs(linesOfText) do
+        gfx.drawTextInRect(line  , x, y + yAdd, width, height, nil, nil, kTextAlignment.left)
+        yAdd = yAdd + 9 
+    end
+end
 
 class('TalkCloud').extends(gfx.sprite)
-function TalkCloud:init(type,x ,y ,speach)
+function TalkCloud:init(type,speach,x,y)
     TalkCloud.super.init(self)
     self.parts = {}
     self.longestLineValue = 0
     self.longestLine = ""
     linesOfText = self:splitByBreak(speach);
     self.lines = #linesOfText
-    self.maxY = self.lines * 13 + 12
-    self.maxX = self.tableWidth+ 30
+    self.maxY = self.lines * 9 + 17
+    self.maxX = self.tableWidth + 30
     self:setSize(self.maxX ,self.maxY)
     self:setCenter(0.0, 0.0)
     self:setZIndex(1000)
@@ -47,12 +63,19 @@ function TalkCloud:init(type,x ,y ,speach)
     self.coverStart = {}
     self.once = true
     self.activeCover = 1
+    self.type = type
     if type == 'hero' then
-        x = x + 8
-        y = y - 20 - self.maxY
+        self.x = GAME_OBJECT.hero.x + 10
+        self.y = GAME_OBJECT.hero.y - 12 - self.maxY
+    elseif type == 'support' then
+        self.x = 30
+        self.y = 330
+    else 
+        self.x = x
+        self.y = y
     end
-    self.x = x
-    self.y = y
+    
+    self:moveTo(self.x, self.y)
     self:add()
     function destroy()
         self:remove()
@@ -62,7 +85,9 @@ end
 
 function TalkCloud:update()
     TalkCloud.super.update(self)
-    self:moveTo(self.x, self.y)
+    if self.type == 'hero' then
+        self:moveTo(self.x, GAME_OBJECT.hero.y - 12 - self.maxY)
+    end
     local gridviewImage = gfx.image.new(self.maxX, self.maxY)
     gfx.pushContext(gridviewImage)
     talkCloud:drawInRect(0,0,self.maxX, self.maxY)
@@ -121,4 +146,9 @@ function TalkCloud:splitByBreak(sentence)
     gfx.setFont(smallfont)
     
     return resultArray
+end
+
+function AddCloud(characterType, speachType)
+    local speach = GetRandomString(speachType)
+    TalkCloud(characterType,speach)
 end

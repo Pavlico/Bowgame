@@ -31,17 +31,16 @@ function pd.start()
   GAME_OBJECT = Game(_, 0, 0, spriteCount)
   ended = false
   finished = false
-
   initBg()
 end
 
-class('Memory').extends()
-function Memory:init()
-		self.memoryInit = collectgarbage("count")*1024
-		self.memoryUsed = self.memoryInit
+-- class('Memory').extends()
+-- function Memory:init()
+-- 		self.memoryInit = collectgarbage("count")*1024
+-- 		self.memoryUsed = self.memoryInit
 
-		print( string.format("initial memory usage (%d bytes)", self.memoryInit) )
-end
+-- 		print( string.format("initial memory usage (%d bytes)", self.memoryInit) )
+-- end
 
 function pd.menuOn()
   GAME_OBJECT = nil
@@ -58,16 +57,14 @@ function pd.update()
 
   if GAME_OBJECT ~= nil then
     screen.manageOffset()
-    if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp == 0 then
+    if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp <= 0 then
       ended = true
       EndGame(GAME_OBJECT.tower.hp)
     end
+    GAME_OBJECT:watchGameEvents()
     if GAME_OBJECT.spawningStopped and GAME_OBJECT.spawnedEnemiesCount == 0 then
-      GAME_OBJECT.spawningStopped = false
-      if GAME_OBJECT.pause == false then
-        LvlSummary()
-        -- GAME_OBJECT:startLvl()
-      end
+      GAME_OBJECT:endLvl()
+      
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
@@ -87,7 +84,7 @@ function pd.update()
 
     end
     if pd.buttonJustPressed(pd.kButtonB) then
-      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "asasas <br> bring it on losers!")
+      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Hi there <br> whats up ?")
       -- one:enable()
       -- two:enable()
       -- three:enable()
@@ -95,12 +92,15 @@ function pd.update()
       -- UpgradesGridFacade()
     end
     if pd.buttonJustPressed(pd.kButtonA) then
-      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Ea<br> breraaaaaaa111was!<br> 1111111111111111111111 <br> 2!")
+      -- AddCloud('hero', 'motivating')
       -- one:disable()
       -- two:disable()
       -- three:disable()
       -- four:disable()
       -- UpgradesGridFacade()
+      
     end
+
   end
 end
+

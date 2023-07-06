@@ -21,6 +21,8 @@ import "elevator"
 import "panel"
 import "upgrades/upgrades"
 import "upgrades/abilities/aeonShield"
+import "talk"
+import "summary"
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -59,13 +61,25 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.lvlEnded = false
   self.pause = false
   self.upgradeMenuActive = false
-  self.lastLvl = 20
+  self.lastLvl = 15
   self.streakValue = 0
+  self.endStreakValue = 15
   self.currentCoins = 0
   self.enemiesStop = false
   self.enemiesDontAttack = false
   self.gameEnded = false
-  self.soulAddition = 1
+  self.soulAddition = 5
+  self.activateSpree = false
+  self.talks = {
+    firstblood = true,
+    afterSpree = true,
+    motivating = true,
+    afterBoss = true,
+    win = true,
+    death = true,
+  }
+  self.canTalk = true
+  self.motivate = false
   self:startLvl()
 end
 
@@ -82,19 +96,40 @@ function Game:startLvl()
 end
 
 function Game:endLvl()
-  self.lvlEnded = true
-  self.pause = true
-  self.upgradeMenuActive = true
+    self.lvlEnded = true
+    self.pause = true
+    self.upgradeMenuActive = true
+    self.spawningStopped = false
+    local function reset()
+        self.lvlEnded = false
+    end
+
+    pd.timer.new(1000,reset)
+    LvlSummary()
+    -- GAME_OBJECT:startLvl()
 end
 
 function Game:updateCombo()
-  if self.streakValue <= 12 then
+  if self.streakValue < self.endStreakValue then
     self.streakValue = self.streakValue + self.soulAddition
+    if self.streakValue >= self.endStreakValue then
+        self.streakValue = self.endStreakValue
+        self.activateSpree = true
+        local function reset()
+            self.activateSpree = false
+        end
+        pd.timer.new(1000, reset)
+    end
   end
 end
 
 function Game:endCombo()
+    self.motivate = true
     self.streakValue = 0
+    local function reset()
+        self.motivate = false
+    end
+    pd.timer.new(1000, reset)
 end
 
 function Game:spawnEnemies()
@@ -233,11 +268,15 @@ function Game:stopHeroArrowShoot()
   self.hero.canShoot = false
 end
 
-function Game:stopNormalControls()
+function Game:stopNormalControls(skipEnemies)
   self:stopCrankMovement()
   self:stopHeroArrowShoot()
   self.hero.inAbility = true
+  if skipEnemies then
+    return
+  end
   self.enemiesStop = true
+
 end
 
 function Game:startNormalControls()
@@ -249,4 +288,67 @@ end
 
 function Game:endGame()
   self.gameEnded = true
+end
+
+function Game:watchGameEvents()
+    if self.hero.talks == false then
+        if self.canTalk and self.score > 0 and self.talks.firstblood == true then
+            self.talks.firstblood = false
+            self:resetTalk()
+            AddCloud('hero', 'firstBlood')
+        end
+        if self.canTalk and self.activateSpree and self.talks.afterSpree == true then
+            self.talks.afterSpree = false
+            self:resetTalk()
+            AddCloud('hero', 'afterSpree')
+        end
+        if self.canTalk and self.lvlEnded == true and 
+            (self.lvl == 6 or self.lvl == 12 or self.lvl == 16) and 
+            self.talks.afterBoss == true then
+            self.talks.afterBoss = false
+            self:resetTalk()
+            AddCloud('hero', 'afterBoss')
+        end
+        if self.canTalk and self.lvlEnded == true and self.talks.win == true then
+            self.talks.win = false
+            self:resetTalk()
+            AddCloud('hero', 'win')
+        end
+        if self.gameEnded == true and self.tower.hp <= 0 and self.talks.death == true then
+            self.talks.death = false
+            self:resetTalk()
+            AddCloud('hero', 'death')
+        end
+        if self.currentLvl > 5 and self.canTalk and self.motivate == true and self.talks.motivating == true
+            or self.canTalk and self.tower.hp == 70 and self.talks.motivating == true
+            or self.canTalk and self.tower.hp == 50 and self.talks.motivating == true
+            or self.canTalk and self.tower.hp == 20 and self.talks.motivating == true
+        then
+            self.talks.motivating = false
+            self:resetTalk()
+            AddCloud('hero', 'motivating')
+        end
+    end
+end
+
+function Game:resetTalk(reset)
+  local timerS = 30
+  self.canTalk = false
+  self.hero.talks = true
+  local function resetTalk()
+    self.canTalk = true
+    self.talks.afterBoss = true
+    self.talks.win = true
+  end
+  local function resetTalkLonger()
+    self.canTalk = true
+    self.talks.motivating = true
+    self.talks.afterSpree = true
+  end
+  local function finishTalking()
+    self.hero.talks = false
+  end
+  pd.timer.new(6000, finishTalking)
+  pd.timer.new(timerS * 1000, resetTalk)
+  pd.timer.new(timerS * 5000, resetTalkLonger)
 end

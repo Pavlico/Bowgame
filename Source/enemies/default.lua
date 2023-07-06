@@ -17,7 +17,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
     self:setTag(ENEMY_TAG)
     self:add()
-    self.dmg = 1
+    self.dmg = 100
     self.xSpeed = 0
     if speed > 0 then
         self.xSpeed = speed/10
@@ -63,7 +63,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.stop = false
     self.once = false
     self.resumeFire = false
-    self:setZIndex(100)
+    self:setZIndex(1002)
     -- print(self.startX, self.startY, self.endx)
     -- print("testing 2")
     self:moveTo(self.startX, self.startY)
@@ -149,7 +149,7 @@ function DefaultEnemy:manageDamage()
                 self.dead = true
                 self:triggerDeath()
                 self.damaged = false
-                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue * GAME_OBJECT.streakValue
+                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue + GAME_OBJECT.streakValue
             elseif self.health > 0 and self.dead == false then
                 self.damaged = true
             end
@@ -306,7 +306,7 @@ function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload, d
     self.currentAnimator = flyAnimator
     self:setImage(self.currentAnimation:image())
     self:setCollideRect(0, 0, self:getSize())
-    -- print("testing 1")
+    self:setZIndex(1001)
     self:moveTo(x, y)
     self:setGroups(COLLISION_GROUPS.projectiles)
     self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})

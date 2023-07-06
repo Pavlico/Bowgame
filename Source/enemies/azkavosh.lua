@@ -370,10 +370,11 @@ function Skull:manageDamage()
             if overlappingSprites[i].className == ARROW_CLASS then
                 GAME_OBJECT:updateCombo()
             end
+            
+        end
         local function reverseBackImage()
             self:setImage(self:getImage():invertedImage())
             self.damaged = false
-        end
         end
         if self.damaged then
             self:setImage(self.currentAnimation:image():invertedImage())

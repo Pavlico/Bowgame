@@ -6,6 +6,7 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'CoreLibs/ui'
+import 'CoreLibs/nineslice'
 import "arrow"
 import "hero"
 
@@ -22,6 +23,7 @@ local primaryGridviewUpgrades = pd.ui.gridview.new(76, 70)
 local font = gfx.font.new("fonts/antiquity-print-10")
 local smallfont = gfx.font.new("fonts/Mini Sans-table-9-10")
 gfx.setColor(gfx.kColorBlack)
+
 gridviewUpgrades.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 primaryGridviewUpgrades.backgroundImage = gfx.nineSlice.new("images/ui/menu", 20, 20, 60, 60)
 local selectImage = gfx.nineSlice.new("images/ui/select", 15, 15, 10, 10)

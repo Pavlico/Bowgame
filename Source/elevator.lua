@@ -63,6 +63,7 @@ function Ladder:init()
     self.showHelicopter = false
     self.helicopter = nil
     self.correct = false
+    self.fallSpeed = 0
     self:setTag(LADDER_TAG)
     self:setZIndex(5)
     self:moveCamera()
@@ -72,11 +73,11 @@ end
 function Ladder:update()
     Ladder.super.update(self)
     self:manageStages()
-    if self.canMove == true and GAME_OBJECT.pause == false then
+    if self.canMove == true and GAME_OBJECT.pause == false or GAME_OBJECT.tower.hp <= 0 then
         self:moveLadder()
     end
     self:moveTo(self.positionX, self.position)
-    if GAME_OBJECT.hero.inAbility == false then
+    if GAME_OBJECT.hero.inAbility == false or GAME_OBJECT.tower.hp <= 0 then
         self:moveCamera()
     end
     self:onHit()
@@ -143,20 +144,26 @@ function Ladder:manageStages()
 end
 
 function Ladder:moveLadder()
-    local ladderCrank = pd.getCrankTicks(90)
-    if math.abs(ladderCrank) > self.maxSpeed then
-        if math.abs(ladderCrank) ~= ladderCrank then
-            ladderCrank =  -self.maxSpeed
-        else 
-            ladderCrank = self.maxSpeed
-        end  
+    if GAME_OBJECT.tower.hp > 0 then
+        local ladderCrank = pd.getCrankTicks(90)
+        if math.abs(ladderCrank) > self.maxSpeed then
+            if math.abs(ladderCrank) ~= ladderCrank then
+                ladderCrank =  -self.maxSpeed
+            else 
+                ladderCrank = self.maxSpeed
+            end  
+        end
+        self.position = self.position + ladderCrank
     end
-    self.position = self.position + ladderCrank
+    
     if self.position <= self.maxUp then
         self.position = self.maxUp
     end
     if self.position >= self.maxDown then
         self.position = self.maxDown
+    end
+    if self.position < self.maxDown then
+        self.position = self.position + self.fallSpeed
     end
 end
 function Ladder:moveCamera()
@@ -178,6 +185,14 @@ function Ladder:moveCamera()
         self.edge = false
         gfx.setDrawOffset(x, self.offsetYMax)
     end
+end
+
+function Ladder:fall()
+    self.fallSpeed = -1
+    local function speedUp()
+        self.fallSpeed = self.fallSpeed + 1
+    end
+    pd.timer.keyRepeatTimer(speedUp)
 end
 
 function Ladder:onHit()

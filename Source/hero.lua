@@ -10,6 +10,8 @@ local gfx = playdate.graphics
 local pd = playdate
 local standImageTable, result = gfx.imagetable.new("images/hero/heroStand")
 local standAnimator = gfx.animation.loop.new(400, standImageTable)
+local deathImageTable, result = gfx.imagetable.new("images/hero/heroDeath")
+local deathAnimation = gfx.animation.loop.new(100, deathImageTable)
 local loadImageTable, result = gfx.imagetable.new("images/hero/arrowLoad")
 local loadAnimator = gfx.animation.loop.new(30, loadImageTable)
 local chargeImageTable, result = gfx.imagetable.new("images/hero/arrowCharge")
@@ -18,7 +20,7 @@ local fireImageTable, result = gfx.imagetable.new("images/hero/arrowFire")
 local fireAnimator = gfx.animation.loop.new(100, fireImageTable)
 local indicatorImageTable, reuslt = gfx.imagetable.new("images/hero/indicator")
 local indicatorAnimator = gfx.animation.loop.new(40, indicatorImageTable)
-
+deathAnimation.shouldLoop = false
 class('Hero').extends(gfx.sprite)
 function Hero:init()
     Hero.super.init(self)
@@ -33,6 +35,7 @@ function Hero:init()
     self.positionX = 30
     self.currentAnimation = standAnimator
     self.standAnimation = standAnimator
+    self.deathAnimation = deathAnimation
     self.readyToShoot = true
     self.maxSpeedUpgrade = 0
     self.maxSpeed = 5
@@ -45,7 +48,7 @@ function Hero:init()
     self.quiverReplenishTimeUpgrade = 0
     self.quiverReplenishTime = 3000
     self.inAbility = false
-   
+    self.talks = false
     self.upgrades = {}
     
     Hero:resetAnimations()
@@ -98,7 +101,7 @@ function Hero:update()
     if self.currentAnimation ~= nil then
         self:setImage(self.currentAnimation:image())
     end
-    if self.inAbility == true then
+    if self.inAbility == true and GAME_OBJECT.tower.hp > 0 then
         self.positionX = self.x
         self.position = self.y
     end

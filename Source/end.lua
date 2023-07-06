@@ -48,6 +48,7 @@ end
 
 class('GameOver').extends(gfx.sprite)
 function GameOver:init()
+    GameOver.super.init(self)
     self:moveTo(200,120)
     self:setImage(endBackGround)
     self:setSize(240,150)
@@ -61,7 +62,6 @@ function GameOver:init()
     self.tabbleHAddition = 0
     self.pos = 0
     self.maxY = (self.upgradesCount -1)  * 9
-    self:add()
     self:setIgnoresDrawOffset(true)
     if self.upgradesCount < 4 then
         self.maxY = 20
@@ -84,6 +84,7 @@ function GameOver:init()
         gridviewEnd.needsDisplay = true
     end
     self.timerScroll = pd.timer.keyRepeatTimerWithDelay(5,5,scroll)
+    self:add()
 end
 function GameOver:update()
     GameOver.super.update(self)
@@ -112,15 +113,23 @@ end
 
 function EndGame(hp)
     GAME_OBJECT:endGame()
-    GAME_OBJECT:stopNormalControls()
-    if hp > 0 then
-        Win()
-        return
+    GAME_OBJECT:stopNormalControls(true)
+    local function delay()
+        if hp > 0 then
+            Win()
+            return
+        end
+        BlurBlack(1)
+        GAME_OBJECT.ladder:fall()
+        function printGameover()
+            GameOver()
+        end
+        
+        pd.timer.new(5000, printGameover)
     end
-    BlurBlack(1)
-    function printGameover()
-        GameOver()
+    if hp <= 0 then
+        GAME_OBJECT.hero.deathAnimation.frame = 1
+        GAME_OBJECT.hero.currentAnimation = GAME_OBJECT.hero.deathAnimation
     end
-    pd.timer.new(5000, printGameover)
-    
+    pd.timer.new(5000, delay)
 end
