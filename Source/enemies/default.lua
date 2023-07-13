@@ -17,7 +17,7 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
     self:setTag(ENEMY_TAG)
     self:add()
-    self.dmg = 100
+    self.dmg = 1
     self.xSpeed = 0
     if speed > 0 then
         self.xSpeed = speed/10
@@ -64,8 +64,6 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self.once = false
     self.resumeFire = false
     self:setZIndex(1002)
-    -- print(self.startX, self.startY, self.endx)
-    -- print("testing 2")
     self:moveTo(self.startX, self.startY)
     
 end
@@ -327,7 +325,6 @@ end
 function Projectile:update()
     Projectile.super.update(self)
     self:setImage(self.currentAnimation:image())
-    -- print("testing 3")
     self:moveTo(self.currentAnimator:currentValue())
     local function removeWithDelay()
         self:remove()

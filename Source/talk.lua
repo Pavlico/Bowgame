@@ -80,7 +80,7 @@ function TalkCloud:init(type,speach,x,y)
     function destroy()
         self:remove()
     end
-    pd.timer.new(self.lines * 1000 + 3000, destroy)
+    pd.timer.new(self.lines * 1000 + 1000, destroy)
 end
 
 function TalkCloud:update()
@@ -109,7 +109,6 @@ end
 function TalkCloud:coverText()
     for i, val in ipairs(self.covers) do
         gfx.setColor(gfx.kColorWhite)
-        print(self.parts[i])
         if i == self.activeCover then
             if val > self.parts[i] then
                 self.activeCover = self.activeCover + 1
@@ -141,7 +140,6 @@ function TalkCloud:splitByBreak(sentence)
         end
         local width, _ = gfx.drawText(part, 0,-100)
         table.insert(self.parts, width)
-        print(width, self.tableWidth)
     end
     gfx.setFont(smallfont)
     
@@ -150,5 +148,5 @@ end
 
 function AddCloud(characterType, speachType)
     local speach = GetRandomString(speachType)
-    TalkCloud(characterType,speach)
+    return TalkCloud(characterType,speach)
 end

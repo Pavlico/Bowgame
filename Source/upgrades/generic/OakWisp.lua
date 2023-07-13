@@ -6,15 +6,20 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'upgrades/generic/GenericWisp'
 
 local gfx = playdate.graphics
 local pd = playdate
 
+local wispTable, result = gfx.imagetable.new("images/upgrades/generic/oakWisp/oakWisp")
+local wispTableAnimation = gfx.animation.loop.new(100, wispTable)
+
+
 local existingButtonSprite = nil
 
-class('AeonArrow').extends(Upgrade)
-function AeonArrow:init(active, lvl)
-    self.id = "aa"
+class('OakWisp').extends(Upgrade)
+function OakWisp:init(active, lvl)
+    self.id = "ow"
     self.upgradeType = "abilites"
     self.lvl = lvl
     self.lvlShop  = lvl
@@ -25,15 +30,28 @@ function AeonArrow:init(active, lvl)
     self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
-    self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
+    self.image = "images/upgrades/generic/oakWisp/OakWispIcon.png"
     self.modifiers = {7}
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.cost = {1, 2, 3}
 end
 
-function AeonArrow:apply()
+function OakWisp:apply()
     if existingButtonSprite == nil then
-        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+        existingButtonSprite = OakWispAbility(self.modifiers[self.lvl], self.cooldown)
     end
     
+end
+
+class('OakWispAbility').extends(GenericWispAbility)
+function OakWispAbility:init()
+    OakWispAbility.super.init(self)
+    self.currentAnimation = wispTableAnimation
+    self:add()
+end
+
+function OakWispAbility:update()
+    OakWispAbility.super.update(self)
+    self:setImage(self.currentAnimation:image())
 end

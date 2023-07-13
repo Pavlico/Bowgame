@@ -101,12 +101,11 @@ function Arrow:update()
         end
         self.charged = true
     end
-    if pd.buttonJustReleased(pd.kButtonLeft) and self.arrowFired == false and self.charged == true then
+    if pd.buttonJustReleased(pd.kButtonLeft) and GAME_OBJECT.tower.hp > 0 and self.arrowFired == false and self.charged == true then
         self.arrowFired = true
         self.arrowTiming = true
         self.charged = false
         self:setPower()
-        print('POWER')
         if self.arrowPower >= self.minPower then
             self:fire()
         end

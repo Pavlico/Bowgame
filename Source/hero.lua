@@ -122,6 +122,9 @@ function Hero:upgradeTimer()
 end
 
 function Hero:manageActions()
+    if GAME_OBJECT.tower.hp <= 0 then
+        return
+    end
     if self.load == true then
         self:loadArrow()
     end
@@ -165,7 +168,7 @@ end
 
 function Hero:powerUpArrow()
     self.currentAnimation = chargeAnimator
-    chargeAnimator:draw(self.positionX, self.position)
+    self.currentAnimation:draw(self.positionX, self.position)
 end
 
 function Hero:releaseArrow()

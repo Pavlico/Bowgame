@@ -11,11 +11,15 @@ import 'upgrades/generic/GenericWisp'
 local gfx = playdate.graphics
 local pd = playdate
 
-local willowWispSprite = nil
+local wispTable, result = gfx.imagetable.new("images/upgrades/generic/willowWisp/willowWisp")
+local wispTableAnimation = gfx.animation.loop.new(100, wispTable)
+
+
+local existingButtonSprite = nil
 
 class('WillowWisp').extends(Upgrade)
 function WillowWisp:init(active, lvl)
-    self.id = "aa"
+    self.id = "ww"
     self.upgradeType = "abilites"
     self.lvl = lvl
     self.lvlShop  = lvl
@@ -26,29 +30,28 @@ function WillowWisp:init(active, lvl)
     self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
-    self.image = "images/upgrades/aeonShield/aeonShieldIcon.png"
+    self.image = "images/upgrades/generic/willowWisp/WillowWispIcon.png"
     self.modifiers = {7}
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.cost = {1, 2, 3}
 end
 
 function WillowWisp:apply()
-    if willowWispSprite == nil then
-        willowWispSprite = WillowWispAbility(self.modifiers[self.lvl], self.cooldown)
+    if existingButtonSprite == nil then
+        existingButtonSprite = WillowWispAbility(self.modifiers[self.lvl], self.cooldown)
     end
+    
 end
 
 class('WillowWispAbility').extends(GenericWispAbility)
 function WillowWispAbility:init()
     WillowWispAbility.super.init(self)
-    local willowWispTable, result = gfx.imagetable.new("images/upgrades/aeonShield/buttonShieldHide")
-    local willowWispAnimation = gfx.animation.loop.new(100, willowWispTable) 
-    self.currentAnimation = willowWispAnimation
-    self.topY = 200
-    self.botY = 350
+    self.currentAnimation = wispTableAnimation
     self:add()
 end
 
 function WillowWispAbility:update()
     WillowWispAbility.super.update(self)
+    self:setImage(self.currentAnimation:image())
 end

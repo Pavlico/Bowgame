@@ -79,6 +79,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
     death = true,
   }
   self.canTalk = true
+  self.heroTalk = nil
   self.motivate = false
   self:startLvl()
 end
@@ -141,7 +142,6 @@ function Game:spawnEnemies()
     return --skips small monsters
     -- GO up
   end
-  print('lvl', self.currentLvl)
   if self.currentLvl >= 0 then
       -- self:generateEnemies(Fly, self.flyCount)
       -- self:generateEnemies(Buzzin, self.flyCount)
@@ -292,42 +292,46 @@ end
 
 function Game:watchGameEvents()
     if self.hero.talks == false then
-        if self.canTalk and self.score > 0 and self.talks.firstblood == true then
+        if self.tower.hp >= 0 and self.canTalk and self.score > 0 and self.talks.firstblood == true then
             self.talks.firstblood = false
             self:resetTalk()
-            AddCloud('hero', 'firstBlood')
+            self.heroTalk = AddCloud('hero', 'firstBlood')
         end
-        if self.canTalk and self.activateSpree and self.talks.afterSpree == true then
+        if self.tower.hp >= 0 and self.canTalk and self.activateSpree and self.talks.afterSpree == true then
             self.talks.afterSpree = false
             self:resetTalk()
-            AddCloud('hero', 'afterSpree')
+            self.heroTalk = AddCloud('hero', 'afterSpree')
         end
-        if self.canTalk and self.lvlEnded == true and 
+        if self.tower.hp >= 0 and self.canTalk and self.lvlEnded == true and 
             (self.lvl == 6 or self.lvl == 12 or self.lvl == 16) and 
             self.talks.afterBoss == true then
             self.talks.afterBoss = false
             self:resetTalk()
-            AddCloud('hero', 'afterBoss')
+            self.heroTalk = AddCloud('hero', 'afterBoss')
         end
-        if self.canTalk and self.lvlEnded == true and self.talks.win == true then
+        if self.tower.hp >= 0 and self.canTalk and self.lvlEnded == true and self.talks.win == true then
             self.talks.win = false
             self:resetTalk()
-            AddCloud('hero', 'win')
+            self.heroTalk = AddCloud('hero', 'win')
         end
-        if self.gameEnded == true and self.tower.hp <= 0 and self.talks.death == true then
-            self.talks.death = false
-            self:resetTalk()
-            AddCloud('hero', 'death')
-        end
-        if self.currentLvl > 5 and self.canTalk and self.motivate == true and self.talks.motivating == true
+        
+        if self.tower.hp >= 0 and self.currentLvl > 5 and self.canTalk and self.motivate == true and self.talks.motivating == true
             or self.canTalk and self.tower.hp == 70 and self.talks.motivating == true
             or self.canTalk and self.tower.hp == 50 and self.talks.motivating == true
             or self.canTalk and self.tower.hp == 20 and self.talks.motivating == true
         then
             self.talks.motivating = false
             self:resetTalk()
-            AddCloud('hero', 'motivating')
+            self.heroTalk = AddCloud('hero', 'motivating')
         end
+    end
+    if self.gameEnded == true and self.tower.hp <= 0 and self.talks.death == true then
+        self.talks.death = false
+        self:resetTalk()
+        if self.heroTalk ~=nil then
+            self.heroTalk:remove()
+        end
+        AddCloud('hero', 'death')
     end
 end
 

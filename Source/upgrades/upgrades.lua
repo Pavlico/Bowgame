@@ -18,6 +18,9 @@ import "upgrades/shieldUpgrades/aeonArrow"
 import "upgrades/generic/SoulMask"
 import "upgrades/generic/ElvenWindow"
 import "upgrades/generic/ElvenQuiver"
+import "upgrades/generic/BirchWisp"
+import "upgrades/generic/WillowWisp"
+import "upgrades/generic/OakWisp"
 
 
 local gfx = playdate.graphics
@@ -58,7 +61,9 @@ function Upgrades:init()
         SoulMask(false, 1),
         ElvenWindow(false, 1),
         ElvenQuiver(false, 1),
-        -- RazorWisp(true, 1),
+        OakWisp(true, 1),
+        WillowWisp(true, 1),
+        BirchWisp(true, 1),
     }
     self.mainUpgrades = {
         BulletStorm(),
@@ -155,15 +160,15 @@ function Upgrades:setRandomUpgrades()
     local allUpgrades = self.available
     local count = #self.available
     local nums = {}
-    local randOne = 1 --getRandomNumber(count,1,0,0)
-    local randTwo = 2--getRandomNumber(count,1,randOne,0)
-    local randThree = 3--getRandomNumber(count,1,randOne,randTwo)
+    local randOne = 3 --getRandomNumber(count,1,0,0)
+    local randTwo = 4--getRandomNumber(count,1,randOne,0)
+    local randThree = 5--getRandomNumber(count,1,randOne,randTwo)
     -- local randOne = getRandomNumber(4,1,0,0)
     -- local randTwo = getRandomNumber(3,1,0,0)
     -- local randThree = getRandomNumber(4,1,0,0)
     local upgrades = {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
-    self:setCurrentMenuUpgrades(upgrades)
     printTable(upgrades)
+    self:setCurrentMenuUpgrades(upgrades)
     return upgrades
 end
 

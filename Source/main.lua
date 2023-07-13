@@ -15,7 +15,8 @@ import "upgradeMenu"
 import "end"
 import "summary"
 import "talk"
-import "upgrades/generic/ElvenWindow"
+import "upgrades/generic/BirchWisp"
+
 
 local gfx = playdate.graphics
 local pd = playdate
@@ -68,14 +69,14 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
-      one = BulletStorm(true, 1)
+      one = BirchWisp(true, 1)
       one:apply()
-      two = RazorWisp(true, 1)
-      two:apply()
-      three = CrescentBeams(true, 1)
-      three:apply()
-      four = AeonShield(true, 1)
-      four:apply()
+      -- two = RazorWisp(true, 1)
+      -- two:apply()
+      -- three = CrescentBeams(true, 1)
+      -- three:apply()
+      -- four = AeonShield(true, 1)
+      -- four:apply()
       -- GAME_OBJECT.enemiesStop = true;
       -- UpgradesGridFacade()
     end
@@ -84,7 +85,7 @@ function pd.update()
 
     end
     if pd.buttonJustPressed(pd.kButtonB) then
-      TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Hi there <br> whats up ?")
+      -- TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Hi there <br> whats up ?")
       -- one:enable()
       -- two:enable()
       -- three:enable()

@@ -51,10 +51,8 @@ function LvlSummary:init()
     self:setSize(240,150)
     self:setZIndex(3000)
     self:setResources()
-    for _, value in self.bonusIncome do
-        self.income = self.income + value
-    end
-    GAME_OBJECT.currentCoins = GAME_OBJECT.currentCoins + self.income
+    
+    GAME_OBJECT.currentCoins = GAME_OBJECT.currentCoins + self.income + self.incomeBonus
     summaryValues = {"", GAME_OBJECT.score, "+" .. self.income, self.bonusIncome}
     gridviewSummary.needsDisplay = true
     GAME_OBJECT.pause = true
@@ -68,7 +66,7 @@ function LvlSummary:init()
             self:add()
         end
     end
-    pd.timer.new(5000, showDelay)
+    pd.timer.new(3000, showDelay)
     self:setIgnoresDrawOffset(true)
     function scroll()
         local change = pd.getCrankChange()
@@ -120,6 +118,9 @@ function LvlSummary:setResources()
     if GAME_OBJECT.tower.prevHp + 10 >= GAME_OBJECT.tower.hp then
         self.bonusIncome['Tower hp'] = 1
     end
-    
+    self.incomeBonus = 0;
+    for _, value in pairs(self.bonusIncome) do
+        self.incomeBonus = self.incomeBonus + value
+    end
 end
 

@@ -106,7 +106,6 @@ function Hopper:update()
             self:startCharge()
         end
     end
-    print(self.x, self.chargeX, self.y)
 end
 function Hopper:startCharge()
     if self.health > 0 then

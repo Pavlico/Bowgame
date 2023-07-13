@@ -6,19 +6,20 @@ import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import 'upgrades/upgrades'
+import 'upgrades/generic/GenericWisp'
 
 local gfx = playdate.graphics
 local pd = playdate
 
-local wispTable, result = gfx.imagetable.new("images/upgrades/generic/willowWisp/willowWisp")
+local wispTable, result = gfx.imagetable.new("images/upgrades/generic/birchWisp/birchWisp")
 local wispTableAnimation = gfx.animation.loop.new(100, wispTable)
 
 
 local existingButtonSprite = nil
 
-class('AeonArrow').extends(Upgrade)
-function AeonArrow:init(active, lvl)
-    self.id = "aa"
+class('BirchWisp').extends(Upgrade)
+function BirchWisp:init(active, lvl)
+    self.id = "bw"
     self.upgradeType = "abilites"
     self.lvl = lvl
     self.lvlShop  = lvl
@@ -29,15 +30,28 @@ function AeonArrow:init(active, lvl)
     self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
     self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
     self.description = self.descriptionLvlOne
-    self.image = "images/upgrades/generic/willowWisp/willowWispIcon.png"
+    self.image = "images/upgrades/generic/birchWisp/BirchWispIcon.png"
     self.modifiers = {7}
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
+    self.cost = {1, 2, 3}
 end
 
-function AeonArrow:apply()
+function BirchWisp:apply()
     if existingButtonSprite == nil then
-        existingButtonSprite = ButtonShield(self.modifiers[self.lvl], self.cooldown)
+        existingButtonSprite = BirchWispAbility(self.modifiers[self.lvl], self.cooldown)
     end
     
+end
+
+class('BirchWispAbility').extends(GenericWispAbility)
+function BirchWispAbility:init()
+    BirchWispAbility.super.init(self)
+    self.currentAnimation = wispTableAnimation
+    self:add()
+end
+
+function BirchWispAbility:update()
+    BirchWispAbility.super.update(self)
+    self:setImage(self.currentAnimation:image())
 end

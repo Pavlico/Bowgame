@@ -55,6 +55,7 @@ function gridviewUpgrades:drawCell(section, row, column, selected, x, y, width, 
     else 
         gfx.setImageDrawMode(gfx.kDrawModeCopy)
     end
+    print(upgrade.image)
     local upgradeImg = gfx.image.new(upgrade.image)
     local size, _ = upgradeImg:getSize()
     upgradeImg:draw(x + width/2 - size/2, y+10)
