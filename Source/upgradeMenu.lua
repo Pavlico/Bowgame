@@ -33,11 +33,11 @@ class('UpgradesGridFacade').extends()
 function UpgradesGridFacade:init()
     function showDelay()
         if GAME_OBJECT.gameEnded == false then
-            -- if GAME_OBJECT.currentLvl == 1 or  GAME_OBJECT.currentLvl == 2 then
-            --     PrimaryUpgradesGrid()
-            -- else
+            if GAME_OBJECT.currentLvl == 2 or  GAME_OBJECT.currentLvl == 13 then
+                PrimaryUpgradesGrid()
+            else
                 UpgradeMenuGrid()
-            -- end
+            end
         end
     end
     pd.timer.new(500, showDelay)

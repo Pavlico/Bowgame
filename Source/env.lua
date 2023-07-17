@@ -11,6 +11,7 @@ COLLISION_GROUPS = {
     projectiles = 10,
     buttons = 11,
     destroyable_projectiles = 12,
+    wisp = 13
 }
 
 BUTTON_CLASS = "ButtonShield"

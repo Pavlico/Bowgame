@@ -15,7 +15,7 @@ import "upgradeMenu"
 import "end"
 import "summary"
 import "talk"
-import "upgrades/generic/BirchWisp"
+import "upgrades/generic/OakWisp"
 
 
 local gfx = playdate.graphics
@@ -69,7 +69,7 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
-      one = BirchWisp(true, 1)
+      one = OakWisp(true, 1)
       one:apply()
       -- two = RazorWisp(true, 1)
       -- two:apply()

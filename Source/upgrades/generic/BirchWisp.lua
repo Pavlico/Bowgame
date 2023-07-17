@@ -23,15 +23,16 @@ function BirchWisp:init(active, lvl)
     self.upgradeType = "abilites"
     self.lvl = lvl
     self.lvlShop  = lvl
-    self.longDescription = "Create barrier that blocks dmg for 7 sec. Activate with button under the tower. Cd 40 sec"
+    self.longDescription = "Activates on hitting wisp, unlimited arrows for 7 sec. Cd 60 sec"
     self.active = active
-    self.name = "Aeon Shield"
-    self.descriptionLvlOne = "Create barrier that blocks dmg for 3 sec. Activates on hitting button that shows down."
-    self.descriptionLvlTwo = "Create barrier that blocks dmg for 5 sec. Activates on hitting button that shows down."
-    self.descriptionLvlThree = "Create barrier that blocks dmg for 8 sec. Activates on hitting button that shows down."
+    self.name = "Birch Wisp"
+    self.descriptionLvlOne = "Activates on hitting wisp, unlimited arrows for 7 sec. Cd 60 sec"
+    self.descriptionLvlTwo = "Activates on hitting wisp, unlimited arrows for 7 sec. Cd 45 sec"
+    self.descriptionLvlThree = "Activates on hitting wisp, unlimited arrows for 7 sec. Cd 30 sec"
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/generic/birchWisp/BirchWispIcon.png"
-    self.modifiers = {7}
+    self.modifiers = {60,45,30}
+    self.modifiersActive = {5,7,10}
     self.defaultCooldown = 40
     self.cooldown = self.defaultCooldown - COOLDOWN_MODIFIER * self.defaultCooldown
     self.cost = {1, 2, 3}
@@ -39,19 +40,30 @@ end
 
 function BirchWisp:apply()
     if existingButtonSprite == nil then
-        existingButtonSprite = BirchWispAbility(self.modifiers[self.lvl], self.cooldown)
+        existingButtonSprite = BirchWispAbility(self.cooldown)
     end
-    
+    existingButtonSprite.cd = self.modifiers[self.lvl]
 end
 
 class('BirchWispAbility').extends(GenericWispAbility)
-function BirchWispAbility:init()
+function BirchWispAbility:init(cd)
     BirchWispAbility.super.init(self)
     self.currentAnimation = wispTableAnimation
+    self.cd = cd
+    self.active = 7
     self:add()
 end
 
 function BirchWispAbility:update()
     BirchWispAbility.super.update(self)
     self:setImage(self.currentAnimation:image())
+end
+
+function BirchWispAbility:applyUpgrade()
+    GAME_OBJECT.hero.quiverBirch = true
+    GAME_OBJECT.hero.quiverCurrent = GAME_OBJECT.hero.quiverCurrent + 1
+    local function stop()
+        GAME_OBJECT.hero.quiverBirch = false
+    end 
+    pd.timer.new(self.active * 1000, stop)
 end

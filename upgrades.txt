@@ -48,9 +48,6 @@ player will buy 18 spells from 35 list
 max gold 10
 interest +1 od from 6
 
-to fix buzz flying casualy to tower - fixed
-check if time stop works on bosses -- all bosses -- disable special abilities
-
 ending text
 show after 10 sec ending game over
 
@@ -59,11 +56,14 @@ Co trzeba zrobic by gra byla gotowa
 -pajaki do poziomu podziemnego
 -dwa rodzaje zwyklych zlych
 -dwa lewele specjalny na gorze (czubek wierzy i na dole) gdzie strzela sie maszyna (maszyna strzela co sekunde)
--okienko do wyswietlania rozmow 2 ikonki postaci
--dodawanie chmurek
+hold to fire, aim with crank -quick shots lines like machinegun
+na gorze szykie moskitosy promien strzelania niewielki
+jeden lewel na gorze zwykly
+-chmurka dla drugiej postaci zawsze z gory skierowana w naroznik zatrzymuje sie na wysokosci docelowej postaci
 -wszystkie upgrady
--na koniec lvla podsumowanie z aktualnym wynikiem income, zdobytym zlotem
 -balans cen
 -dodanie muzyki
 muzyka prosta dwa dzwieki strzelania jeden do wszystkich czarow, 3 sciezki dzwiekowe i jedna na bossa
 -credits
+-how to play
+-best scores

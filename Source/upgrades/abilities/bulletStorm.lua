@@ -287,7 +287,7 @@ function Bullet:init(x, y)
                 xM, yM = overlappingInfo[i].entryPoint:unpack()
                 self.bang = true
                 self:moveTo(overlappingInfo[i].entryPoint)
-                BulletLine(self.sX, self.sY, xM, yM, 5)
+                BulletLine(self.sX, self.sY, xM, yM, 5, 1)
             end
         end
     end
@@ -301,29 +301,31 @@ end
 function Bullet:update()
     Bullet.super.update(self)
     if self.bang == false then
-        BulletLine(self.sX, self.sY, self.endX, self.endY, 5)
+        BulletLine(self.sX, self.sY, self.endX, self.endY, 5, 1)
     end
 end
 
 class('BulletLine').extends(gfx.sprite)
-function BulletLine:init(sX, sY, x, y, thick)
+function BulletLine:init(sX, sY, x, y, thick, speed)
     BulletLine.super.init(self)
-    self:setBounds(0,0,300,385)
+    self:setBounds(0,0,400,385)
     self.sX = sX
     self.sY = sY
     self.x = x
     self.y = y
+    self.speed = speed
     self.lineThickness = thick
     self:setZIndex(100)
-    function selfRemove()
-        self:remove()
-    end
-    pd.timer.new(50, selfRemove)
+    self:setAlwaysRedraw(true)
     self:add()
 end
 
 function BulletLine:draw()
-    self.lineThickness = self.lineThickness - 1
+    if self.lineThickness < 0.5 then
+        self:setAlwaysRedraw(false)
+        self:remove()
+    end
+    self.lineThickness = self.lineThickness - self.speed
     gfx.setLineCapStyle(gfx.kLineCapStyleButt)
     gfx.setLineWidth(self.lineThickness)
     gfx.setColor(gfx.kColorWhite)

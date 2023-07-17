@@ -49,6 +49,7 @@ function Hero:init()
     self.quiverReplenishTime = 3000
     self.inAbility = false
     self.talks = false
+    self.quiverBirch = false
     self.upgrades = {}
     
     Hero:resetAnimations()
@@ -172,7 +173,9 @@ function Hero:powerUpArrow()
 end
 
 function Hero:releaseArrow()
-    self.quiverCurrent = self.quiverCurrent - 1
+    if self.quiverBirch == false then
+        self.quiverCurrent = self.quiverCurrent - 1
+    end
     self.load = false
     self.charged = false
     self.release = false

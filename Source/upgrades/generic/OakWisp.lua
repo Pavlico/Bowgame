@@ -48,6 +48,8 @@ class('OakWispAbility').extends(GenericWispAbility)
 function OakWispAbility:init()
     OakWispAbility.super.init(self)
     self.currentAnimation = wispTableAnimation
+    self.lineThickness = 6
+    self:setBounds(0,0,400,385)
     self:add()
 end
 
@@ -55,3 +57,22 @@ function OakWispAbility:update()
     OakWispAbility.super.update(self)
     self:setImage(self.currentAnimation:image())
 end
+
+function OakWispAbility:applyUpgrade()
+    self.startDraw = true
+    self:fire()
+    BulletLine(self.x, self.y - 150, self.x, self.y + 150, 6, 0.3)
+end
+
+function OakWispAbility:fire()
+    local lineSegment = pd.geometry.lineSegment.new(self.x, self.y - 150, self.x, self.y + 150)
+    local overlappingInfo = gfx.sprite.querySpriteInfoAlongLine(lineSegment)
+    if overlappingInfo ~= {} then
+        for i = 1, #overlappingInfo do
+            if (overlappingInfo[i].sprite:getTag() == ENEMY_TAG or overlappingInfo[i].sprite:getTag() == ENEMY_BODY_DMG_TAG) and self.bang == false then
+                overlappingInfo[i].health = overlappingInfo[i].health - 1
+            end
+        end
+    end
+end
+

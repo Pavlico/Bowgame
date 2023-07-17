@@ -61,9 +61,10 @@ function Upgrades:init()
         SoulMask(false, 1),
         ElvenWindow(false, 1),
         ElvenQuiver(false, 1),
+        BirchWisp(true, 1),
         OakWisp(true, 1),
         WillowWisp(true, 1),
-        BirchWisp(true, 1),
+        
     }
     self.mainUpgrades = {
         BulletStorm(),
