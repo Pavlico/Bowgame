@@ -1,0 +1,109 @@
+import 'CoreLibs/graphics.lua'
+import 'CoreLibs/sprites'
+import 'CoreLibs/animation'
+import 'CoreLibs/crank'
+import 'CoreLibs/frameTimer'
+import 'CoreLibs/timer'
+import "arrow"
+import "hero"
+import "upgrades/abilities/crescentBeams"
+import "enemies/buzzin"
+import "screen"
+import "game"
+import "menu"
+import "upgradeMenu"
+import "end"
+import "summary"
+import "talk"
+import "upgrades/generic/WillowWisp"
+import "upgrades/generic/Vanguard"
+
+local gfx = playdate.graphics
+local pd = playdate
+pd.display.setRefreshRate(30)
+local ended = false
+local finished = false
+local one
+local two
+local three
+local four
+function pd.start()
+  local spriteCount = gfx.sprite.spriteCount()
+  GAME_OBJECT = Game(_, 0, 0, spriteCount)
+  ended = false
+  finished = false
+  initBg()
+end
+
+-- class('Memory').extends()
+-- function Memory:init()
+-- 		self.memoryInit = collectgarbage("count")*1024
+-- 		self.memoryUsed = self.memoryInit
+
+-- 		print( string.format("initial memory usage (%d bytes)", self.memoryInit) )
+-- end
+
+function pd.menuOn()
+  GAME_OBJECT = nil
+  menu = MenuGrid()
+end
+
+pd.menuOn()
+
+function pd.update()
+  gfx.sprite.update()
+  pd.timer.updateTimers()
+  gfx.animation.blinker.updateAll()
+  pd.frameTimer.updateTimers()
+  pd.drawFPS(380, 200)
+  gfx.setBackgroundColor(gfx.kColorBlack)
+  if GAME_OBJECT ~= nil then
+    if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp <= 0 then
+      ended = true
+      EndGame(GAME_OBJECT.tower.hp)
+    end
+    GAME_OBJECT:watchGameEvents()
+    if GAME_OBJECT.spawningStopped and GAME_OBJECT.spawnedEnemiesCount == 0 then
+      GAME_OBJECT:endLvl()
+      
+    end
+    -- FOR TESTING ABILITES
+    if pd.buttonJustPressed(pd.kButtonDown) then
+      -- one = OakWisp(true, 1)
+      -- one:apply()
+      -- two = RazorWisp(true, 1)
+      -- two:apply()
+      -- three = CrescentBeams(true, 1)
+      -- three:apply()
+      -- four = Vanguard(true, 1)
+      -- four:apply()
+      
+      -- GAME_OBJECT.enemiesStop = true;
+      -- UpgradesGridFacade()
+    end
+    -- FOR TESTING ABILITES
+    if pd.buttonJustPressed(pd.kButtonUp) then
+
+    end
+    if pd.buttonJustPressed(pd.kButtonB) then
+      -- TalkCloud('hero', GAME_OBJECT.hero.x ,GAME_OBJECT.hero.y, "Hi there <br> whats up ?")
+      -- one:enable()
+      -- two:enable()
+      -- three:enable()
+      -- four:enable()
+      -- UpgradesGridFacade()
+    end
+    if pd.buttonJustPressed(pd.kButtonA) then
+      -- UpgradeMenuGrid()
+      -- AddCloud('hero', 'motivating')
+      -- one:disable()
+      -- two:disable()
+      -- three:disable()
+      -- four:disable()
+      -- UpgradesGridFacade()
+      
+    end
+
+  end
+end
+
