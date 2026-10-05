@@ -10,11 +10,14 @@ import "hero"
 import "screen"
 import "scenerio"
 import "elevator"
-import "upgrades/abilities/crescentBeams"
+import "upgrades/generic/crescentBeams"
 import "upgrades/abilities/aeonShield"
 import "upgrades/abilities/bulletStorm"
 import "upgrades/abilities/razorWisp"
 import "upgrades/shieldUpgrades/aeonArrow"
+import "upgrades/shieldUpgrades/aeonReplenish"
+import "upgrades/shieldUpgrades/aeonTimeStone"
+import "upgrades/shieldUpgrades/aeonGoldArrow"
 import "upgrades/generic/SoulMask"
 import "upgrades/generic/ElvenWindow"
 import "upgrades/generic/ElvenQuiver"
@@ -64,20 +67,23 @@ function Upgrades:init()
         BirchWisp(false, 1),
         OakWisp(false, 1),
         WillowWisp(false, 1),
-        Vanguard(false, 1)
+        Vanguard(false, 1),
+        CrescentBeams(false, 1)
  
         
     }
     self.mainUpgrades = {
         BulletStorm(),
         AeonShield(),
-        CrescentBeams(),
         RazorWisp(),
     }
     self.shieldUpgrades = {
-        AeonArrow(true, 1)
+        AeonArrow(true, 1),
+        AeonReplenish(true, 1),
+        AeonTimeStone(true, 1),
+        AeonGoldArrow(true, 1),
     }
-    self.counter = 4
+    self.counter = 3
     self.list = {}
     self.currentMenu = {}
     self.currentMainMenu = {}
@@ -166,11 +172,49 @@ end
 function Upgrades:setRandomUpgrades()
     local allUpgrades = self.available
     local count = #self.available
-    local nums = {}
     local randOne = getRandomNumber(count,1,0,0)
     local randTwo = getRandomNumber(count,1,randOne,0)
     local randThree = getRandomNumber(count,1,randOne,randTwo)
-    local upgrades = {allUpgrades[randOne],allUpgrades[randTwo],allUpgrades[randThree]}
+
+    local upgrades = {}
+    local seen = {}
+    local replenishUpgrade = self:getById("ar")
+
+    if replenishUpgrade then
+        table.insert(upgrades, replenishUpgrade)
+        seen[replenishUpgrade.id] = true
+    end
+
+    local candidates = {}
+    for i = 1, #allUpgrades do
+        local upgrade = allUpgrades[i]
+        if not seen[upgrade.id] then
+            table.insert(candidates, upgrade)
+        end
+    end
+
+    while #upgrades < 3 and #candidates > 0 do
+        local pickIndex = math.random(1, #candidates)
+        local upgrade = candidates[pickIndex]
+        table.remove(candidates, pickIndex)
+        if upgrade and not seen[upgrade.id] then
+            table.insert(upgrades, upgrade)
+            seen[upgrade.id] = true
+        end
+    end
+
+    if #upgrades < 3 then
+        local fallback = {allUpgrades[randOne], allUpgrades[randTwo], allUpgrades[randThree]}
+        for i = 1, #fallback do
+            local upgrade = fallback[i]
+            if upgrade and not seen[upgrade.id] then
+                table.insert(upgrades, upgrade)
+                seen[upgrade.id] = true
+            end
+            if #upgrades >= 3 then break end
+        end
+    end
+
     self:setCurrentMenuUpgrades(upgrades)
     return upgrades
 end
@@ -182,5 +226,57 @@ end
 function Upgrades:disableMainUpgrades()
     for i=1, #self.mainUpgrades do
         self.mainUpgrades[i]:disable()
+    end
+end
+
+-- Finds any upgrade (generic, giga ability, or shield upgrade) by its id string.
+function Upgrades:getById(id)
+    for i = 1, #self.available do
+        if self.available[i].id == id then return self.available[i] end
+    end
+    for i = 1, #self.mainUpgrades do
+        if self.mainUpgrades[i].id == id then return self.mainUpgrades[i] end
+    end
+    for i = 1, #self.shieldUpgrades do
+        if self.shieldUpgrades[i].id == id then return self.shieldUpgrades[i] end
+    end
+    return nil
+end
+
+-- DEBUG/TEST AID: instantly equips a giga ability plus any shield/generic upgrades listed in
+-- config (see DEBUG_TEST_LOADOUT in game.lua), bypassing the shop grind entirely. Must be
+-- called after GAME_OBJECT is assigned (main.lua's pd.start, right after `GAME_OBJECT = Game(...)`)
+-- since shield-upgrade apply() methods read GAME_OBJECT.upgrades.activeList.
+function Upgrades:applyTestLoadout(config)
+    if not config then return end
+    if config.ability then
+        local ability = self:getById(config.ability)
+        if ability then
+            ability.active = true
+            ability:apply()
+            self.activeList[ability.id] = ability
+        end
+    end
+    if config.shield then
+        for id, lvl in pairs(config.shield) do
+            local upgrade = self:getById(id)
+            if upgrade then
+                upgrade.lvl, upgrade.lvlShop = lvl, lvl
+                upgrade.active = true
+                upgrade:apply()
+                self.activeList[id] = upgrade
+            end
+        end
+    end
+    if config.generic then
+        for id, lvl in pairs(config.generic) do
+            local upgrade = self:getById(id)
+            if upgrade then
+                upgrade.lvl, upgrade.lvlShop = lvl, lvl
+                upgrade.active = true
+                upgrade:apply()
+                self.activeList[id] = upgrade
+            end
+        end
     end
 end

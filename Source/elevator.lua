@@ -40,12 +40,17 @@ function Ladder:init()
     Ladder.super.init(self)
     print('ladder')
     local ladderImg = gfx.image.new("images/buildings/ladder.png")
+    self.defaultImage = ladderImg
     self:setImage(ladderImg)
     self:moveTo(30, 240)
     local width, height = self:getSize()
-    self:setCollideRect(0, 5, width, height - 5)
+    self:setCollideRect(0, 20, width, height - 20)
     self:setGroups(COLLISION_GROUPS.ladder)
-    self:setCollidesWithGroups({COLLISION_GROUPS.projectiles, COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
+    -- Ladder:onHit() only ever reacts to ENEMY_BODY_DMG_TAG and ENEMY_DESTROYABLE_PROJECTILE_TAG
+    -- (regular ranged Projectiles are handled separately via manual math checks in default.lua).
+    -- Including COLLISION_GROUPS.projectiles here made the collision engine test the ladder
+    -- against every single enemy projectile on screen each frame for a result nobody reads.
+    self:setCollidesWithGroups({COLLISION_GROUPS.enemies, COLLISION_GROUPS.destroyable_projectiles})
     self:add()
     self.canMove = true
     self.position = 240
@@ -69,6 +74,7 @@ function Ladder:init()
     self.fallSpeed = 0
     self.vanguard = false
     self.hp = 0
+    self.hitLogicPhase = 0
     self:setTag(LADDER_TAG)
     self:setZIndex(5)
     self:moveCamera()
@@ -85,7 +91,12 @@ function Ladder:update()
     if GAME_OBJECT.hero.inAbility == false or GAME_OBJECT.tower.hp <= 0 then
         self:moveCamera()
     end
-    self:onHit()
+    -- Overlap tests against every enemy/destroyable-projectile don't need to run every single
+    -- frame; halving the rate is imperceptible at 30fps and cuts collision work in half.
+    self.hitLogicPhase = (self.hitLogicPhase + 1) % 2
+    if self.hitLogicPhase == 0 then
+        self:onHit()
+    end
     if self.stage == 'midtop' and self.targetStage == 'top' and self.position <= 140 and self.showHelicopter == false then
         self.showHelicopter = true
         self.helicopter = Helicopter(self.y)
@@ -205,25 +216,38 @@ function Ladder:fall()
     pd.timer.keyRepeatTimer(speedUp)
 end
 
-function Ladder:onHit()
-    local function reverseBackImage()
-        self:setImage(self:getImage():invertedImage())
+function Ladder:flashHit()
+    if self.hitFlashTimer then
+        self.hitFlashTimer:remove()
     end
-    local overlappingSprites =  self:overlappingSprites()
+    self:setImage(self.defaultImage:invertedImage())
+    self.hitFlashTimer = pd.timer.new(80, function()
+        self:setImage(self.defaultImage)
+    end)
+end
+
+function Ladder:applyHit(dmg)
+    self:flashHit()
+    if self.hp > 0 then
+        self.hp = self.hp - 1
+    else
+        GAME_OBJECT.tower:dealDmg(dmg, true)
+    end
+end
+
+function Ladder:onHit()
+    local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        local tag = overlappingSprites[i]:getTag()
-        if tag == ENEMY_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
-           tag == ENEMY_BODY_DMG_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false or 
-           tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and overlappingSprites[i].hit == false and GAME_OBJECT.gameEnded == false then
-            if self.hp > 0 then
-                self.hp = self.hp - 1
-            else 
-                pd.timer.new(150, reverseBackImage)
-                self:setImage(self:getImage():invertedImage())
-                GAME_OBJECT.tower:dealDmg(overlappingSprites[i].dmg)
-            end
-            
-            overlappingSprites[i].hit = true
+        local currentSprite = overlappingSprites[i]
+        local tag = currentSprite:getTag()
+        local isBuzzin = currentSprite.className == "Buzzin"
+        local nearHitWindow = currentSprite.x ~= nil and currentSprite.x <= self.x + 5 and currentSprite.x >= self.x - 12
+        local isDamageSource = (tag == ENEMY_BODY_DMG_TAG and currentSprite.hit == false and GAME_OBJECT.gameEnded == false)
+            or (tag == ENEMY_DESTROYABLE_PROJECTILE_TAG and currentSprite.hit == false and GAME_OBJECT.gameEnded == false)
+
+        if isDamageSource and (not isBuzzin or nearHitWindow) then
+            self:applyHit(currentSprite.dmg)
+            currentSprite.hit = true
         end
     end
 end

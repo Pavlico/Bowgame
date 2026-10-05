@@ -64,10 +64,18 @@ function Hero:update()
         if self.quiverCurrent > 0 then
             self:resetAnimations()
             self.load = true
-            if self.arrowSprite ~= nil and self.arrowSprite.arrowPower < 5 then
+            if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.arrowPower < 5 then
                 self.arrowSprite:remove()
             end
             self.arrowSprite = Arrow(self.position)
+            if GAME_OBJECT.goldArrowPending and GAME_OBJECT.goldArrowPending > 0 then
+                self.arrowSprite.isGoldArrow = true
+                self.arrowSprite.goldCoinValue = GAME_OBJECT.goldArrowCoinValue or 1
+                GAME_OBJECT.goldArrowPending = GAME_OBJECT.goldArrowPending - 1
+                if GAME_OBJECT.goldArrowPending <= 0 then
+                    GAME_OBJECT.goldArrowPending = nil
+                end
+            end
             self.arrowSprite:add()
         end  
     end
@@ -86,13 +94,23 @@ function Hero:update()
         self.quiverTimer = pd.timer.new(self.quiverReplenishTime, quiverRefill)
     end
     if pd.buttonJustReleased(pd.kButtonB) and (self.load == true or self.charged == true) then
-        if self.arrowSprite ~= nil and self.quiverCurrent > 0 then
-            if self.load == false then
-                self.release = true
+        if self.arrowSprite ~= nil then
+            if self.arrowSprite.arrowFired == false then
+                self.arrowSprite:remove()
+                self.arrowSprite = nil
+                self.load = false
+                self.charged = false
+                self.release = false
+                self:resetAnimations()
+                return
             end
-            self.load = false
-            self.charged = false
-            -- self.arrowSprite.currentY = self.position
+            if self.quiverCurrent > 0 then
+                if self.load == false then
+                    self.release = true
+                end
+                self.load = false
+                self.charged = false
+            end
         end 
     end
     if self.arrowSprite ~= nil then
@@ -126,12 +144,13 @@ function Hero:manageActions()
     if GAME_OBJECT.tower.hp <= 0 then
         return
     end
-    if self.load == true then
-        self:loadArrow()
-    end
     if self.charged == true then
         self:powerUpArrow()
     end
+    if self.load == true then
+        self:loadArrow()
+    end
+    
     if self.release == true then
         self:releaseArrow()
     end
@@ -173,7 +192,16 @@ function Hero:powerUpArrow()
 end
 
 function Hero:releaseArrow()
-    if self.quiverBirch == false then
+    if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == false then
+        self.arrowSprite:remove()
+        self.arrowSprite = nil
+        self.load = false
+        self.charged = false
+        self.release = false
+        self:resetAnimations()
+        return
+    end
+    if self.quiverBirch == false and self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.quiverCurrent > 0 then
         self.quiverCurrent = self.quiverCurrent - 1
     end
     self.load = false

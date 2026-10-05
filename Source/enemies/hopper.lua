@@ -50,11 +50,11 @@ function Hopper:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.exploded = false
     self.scoreValue = 2
     self.hit = false
-    self.dmg = 5
+    self.dmg = 10
     self.stands = false
     self.timers = {}
     self:setGroups(COLLISION_GROUPS.enemies)
-    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower, COLLISION_GROUPS.arrow})
+    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower, COLLISION_GROUPS.arrow, COLLISION_GROUPS.aeon_shield})
     self:add()
     self:setTag(ENEMY_BODY_DMG_TAG)
     self:startCharge()
@@ -66,6 +66,43 @@ function Hopper:update()
     Hopper.super.update(self)
     if self:watchForTimeStop() then
         return
+    end
+
+    -- The previous math-based proximity check (comparing self.x/self.y against hardcoded
+    -- offsets from tower.x/ladder.y) didn't reliably match their actual geometry, so Hoppers
+    -- could walk straight through without ever exploding. Use the real collide-rect overlap
+    -- test instead (still throttled to every other frame to keep the cost down).
+    self.hopperLogicPhase = ((self.hopperLogicPhase or 0) + 1) % 2
+    if self.hopperLogicPhase == 0 and not self.exploded and self.health > 0 then
+        local overlaps = self:overlappingSprites()
+        for i = 1, #overlaps do
+            if overlaps[i].className == "AeonShieldSprite" then
+                -- Aeon Shield blocks the hopper before it can reach the tower/ladder:
+                -- it gets destroyed on contact and deals no damage.
+                self.exploded = true
+                self.hit = true
+                self.health = 0
+                self:triggerDeath()
+                return
+            end
+        end
+        for i = 1, #overlaps do
+            local tag = overlaps[i]:getTag()
+            if tag == TOWER_TAG or tag == LADDER_TAG then
+                self.exploded = true
+                self.hit = true
+                self.health = 0
+
+                if GAME_OBJECT and GAME_OBJECT.tower then
+                    GAME_OBJECT.tower:dealDmg(self.dmg or 5)
+                end
+                if tag == LADDER_TAG and GAME_OBJECT and GAME_OBJECT.ladder then
+                    GAME_OBJECT.ladder:applyHit(self.dmg or 5)
+                end
+                self:triggerDeath()
+                return
+            end
+        end
     end
 
     if self.health > 0 and self.x > self.endingX then

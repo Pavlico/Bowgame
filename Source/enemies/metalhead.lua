@@ -28,6 +28,7 @@ function MetalHead:update()
     MetalHead.super.update(self)
     self:setImage(self.currentAnimation:image())
     if self.currentAnimation:isValid() == false then
+        self:leaveWave()
         self:remove()
     end
 end

@@ -70,6 +70,7 @@ function LvlSummary:init()
     self:setIgnoresDrawOffset(true)
     function scroll()
         local change = pd.getCrankChange()
+        if change == 0 then return end
         if change > 0  then
             self.pos = self.pos + 1
             if self.pos > self.maxY then
@@ -85,12 +86,17 @@ function LvlSummary:init()
         gridviewSummary:setScrollPosition(0, self.pos, false)
         gridviewSummary.needsDisplay = true
     end
+    -- IMPORTANT: this timer must be removed when the summary closes (see update()).
+    -- A new LvlSummary is created every level; without removing it, each finished
+    -- level leaves behind an orphaned 5ms timer running forever in the background,
+    -- which is a real, compounding FPS leak across a play session.
     self.timerScroll = pd.timer.keyRepeatTimerWithDelay(5,5,scroll)
 end
 function LvlSummary:update()
     LvlSummary.super.update(self)
     gfx.setLineWidth(5)
     if gridviewSummary.needsDisplay then
+        gridviewSummary.needsDisplay = false
         gridviewSummary:addHorizontalDividerAbove(1, 2)
         gridviewSummary:addHorizontalDividerAbove(1, 3)
         gridviewSummary:addHorizontalDividerAbove(1, 4)
@@ -103,6 +109,10 @@ function LvlSummary:update()
     end
     if pd.buttonJustPressed(pd.kButtonA) then
         UpgradesGridFacade()
+        if self.timerScroll then
+            self.timerScroll:remove()
+            self.timerScroll = nil
+        end
         self:remove()
     end
 end

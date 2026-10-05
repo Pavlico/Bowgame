@@ -34,10 +34,10 @@ function AeonArrow:init(active, lvl)
     self.lvlShop  = lvl
     self.longDescription = "When activating AEON SHIELD, fire up energy balls that on touch with arrow changes it to penetrating projectile"
     self.active = active
-    self.name = "Aeon Arrow"
-    self.descriptionLvlOne = "Activating shield fires up 1 energy ball. On hit changes arrow into penetrating projectile."
-    self.descriptionLvlTwo = "Activating shield fires up 2 energy balls. On hit changes arrow into penetrating projectile."
-    self.descriptionLvlThree = "Activating shield fires up 3 energy balls. On hit changes arrow into penetrating projectile."
+    self.name = "Aeon arrow"
+    self.descriptionLvlOne = "Activating shield fires 1 energy ball. On hit, changes arrow into a penetrating projectile."
+    self.descriptionLvlTwo = "Activating shield fires 2 energy balls. On hit, changes arrow into a penetrating projectile."
+    self.descriptionLvlThree = "Activating shield fires 3 energy balls. On hit, changes arrow into a penetrating projectile."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/aeonShield/aeonArrow/aeonArrowIcon.png"
     self.modifiers = {1,2,3}

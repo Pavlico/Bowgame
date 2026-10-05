@@ -289,7 +289,7 @@ end
 class("AzkavoshProjectile").extends(BossProjectile)
 function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg, frameStart)
     AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg, frameStart)
-    self.attackProjectileSpeed = 2
+    self.attackProjectileSpeed = 210
     self:setCollideRect(0, 15, 30, 10)
     self:add()
 
@@ -323,6 +323,7 @@ function Skull:init(x, y, azkavosh)
     self:setTag(ENEMY_TAG)
     self.demon = azkavosh
     self.damaged = false
+    self.canUpdateDamage = true
     self.attackTime = 12000
     self.flyies = {}
     function initSpawn()
@@ -351,12 +352,14 @@ end
 function Skull:manageDamage()
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
-        tag = overlappingSprites[i]:getTag()
-        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.demon.health > 0 then
+        local other = overlappingSprites[i]
+        tag = other:getTag()
+        local isGoldKill = (tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG) and other.isGoldArrow
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and other.hit == false and self.demon.health > 0 then
             if tag == HERO_PROJECTILE_TAG then
-                overlappingSprites[i]:removeOnHit()
+                other:removeOnHit()
             end
-            overlappingSprites[i].hit = true
+            other.hit = true
             self.demon.health = self.demon.health - 1
             self.hit = true
             if self.demon.health <= 0 and self.demon.dead == false then
@@ -364,22 +367,30 @@ function Skull:manageDamage()
                 self.demon:triggerDeath()
                 self.damaged = false
                 GAME_OBJECT.score = GAME_OBJECT.score + self.demon.scoreValue * GAME_OBJECT.streakValue
+                if isGoldKill then
+                    GAME_OBJECT.currentCoins = (GAME_OBJECT.currentCoins or 0) + (other.goldCoinValue or 0)
+                end
             elseif self.demon.health > 0 and self.demon.dead == false then
                 self.damaged = true
             end
-            if overlappingSprites[i].className == ARROW_CLASS then
+            if other.className == ARROW_CLASS then
                 GAME_OBJECT:updateCombo()
             end
             
         end
+    end
+    -- Only invert the image (and schedule the revert timer) once per hit, instead of every
+    -- frame -- and previously once per overlapping sprite inside the loop above, which could
+    -- fire multiple times in a single frame.
+    if self.damaged and self.canUpdateDamage then
+        self.canUpdateDamage = false
+        self:setImage(self.currentAnimation:image():invertedImage())
         local function reverseBackImage()
             self:setImage(self:getImage():invertedImage())
             self.damaged = false
+            self.canUpdateDamage = true
         end
-        if self.damaged then
-            self:setImage(self.currentAnimation:image():invertedImage())
-            pd.timer.new(150, reverseBackImage)
-        end
+        pd.timer.new(150, reverseBackImage)
     end
 end
 
@@ -462,9 +473,12 @@ function FireSkull:update()
 end
 
 function FireSkull:generateLinePattern(modifier)
-    local x = self.x 
+    local x = self.x
     local y = self.y
-    local segment = pd.geometry.lineSegment.new(x, y, -50, GAME_OBJECT.hero.y + modifier * math.random(10,20))
+    local ladder = GAME_OBJECT and GAME_OBJECT.ladder
+    local targetX = ladder and ladder.x or -50
+    local targetY = ladder and ladder.y or (GAME_OBJECT and GAME_OBJECT.hero and GAME_OBJECT.hero.y or y)
+    local segment = pd.geometry.lineSegment.new(x, y, targetX, targetY)
     local travelTime = 2000
     local easingFunc = pd.easingFunctions.inSine
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)

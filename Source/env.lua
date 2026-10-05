@@ -20,6 +20,7 @@ TOWER_CLASS = "Tower"
 AEON_CLASS = "Aeon"
 PROJECTILE_CLASS = "Projectile"
 GROUND_CLASS = "Ground"
+GROUND_LEVEL_Y = 365
 BOMB_BODY = "BombBody"
 ARROW_CLASS = "Arrow"
 

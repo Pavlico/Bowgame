@@ -31,6 +31,7 @@ function Fly:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.movingPattern = pattern
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
+    self.dmg = 2
     self:add()
 end
 function Fly:update()

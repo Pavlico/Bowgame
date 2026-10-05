@@ -6,7 +6,7 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
-import "upgrades/abilities/crescentBeams"
+import "upgrades/generic/crescentBeams"
 import "enemies/buzzin"
 import "screen"
 import "game"
@@ -28,8 +28,12 @@ local two
 local three
 local four
 function pd.start()
+  gfx.setDrawOffset(0, 0)
   local spriteCount = gfx.sprite.spriteCount()
   GAME_OBJECT = Game(_, 0, 0, spriteCount)
+  if DEBUG_TEST_LOADOUT_ENABLED then
+    GAME_OBJECT.upgrades:applyTestLoadout(DEBUG_TEST_LOADOUT)
+  end
   ended = false
   finished = false
   initBg()
@@ -44,6 +48,7 @@ end
 -- end
 
 function pd.menuOn()
+  gfx.setDrawOffset(0, 0)
   GAME_OBJECT = nil
   menu = MenuGrid()
 end
@@ -69,6 +74,12 @@ function pd.update()
     end
     -- FOR TESTING ABILITES
     if pd.buttonJustPressed(pd.kButtonDown) then
+      -- Manually trigger the equipped Aeon Shield button without needing to shoot an
+      -- arrow at it -- fast iteration for DEBUG_TEST_LOADOUT (game.lua).
+      if DEBUG_TEST_LOADOUT_ENABLED and GAME_OBJECT.upgrades.activeList['as']
+          and GAME_OBJECT.upgrades.activeList['as'].aeonButton then
+        GAME_OBJECT.upgrades.activeList['as'].aeonButton:trigger()
+      end
       -- one = OakWisp(true, 1)
       -- one:apply()
       -- two = RazorWisp(true, 1)

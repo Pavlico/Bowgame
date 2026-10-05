@@ -8,11 +8,10 @@ class('TopPanel').extends(gfx.sprite)
 function TopPanel:init(Game)
     TopPanel.super.init(self)
     self:moveTo(200, 0)
-    local panelImg = gfx.image.new("images/ui/panel.png")
-    self:setImage(panelImg)
+    self.panelImg = gfx.image.new("images/ui/panel.png")
+    self:setImage(self.panelImg)
     self.hero = Game.hero
     self.game = Game
-    self.panelImg = gfx.image.new("images/ui/panel.png")
     self.currentArrow = 0
     self.currentLvl = 0
     self.defaultScore = 0
@@ -25,8 +24,10 @@ function TopPanel:init(Game)
     self.arrowSprite = gfx.sprite.new(self.arrowImg)
     self.maxArrowNum = 5
     self.arrowList = {}
-    self:setZIndex(998)
-    self.arrowSprite:setZIndex(1001)
+    -- Keep the full HUD overlay above the playfield and enemy sprites, while
+    -- still below any full-screen modal layer like a pause/summary overlay.
+    self:setZIndex(3000)
+    self.arrowSprite:setZIndex(3001)
     self:setIgnoresDrawOffset(true)
     self.wave = 87
     self.hpX = 155
@@ -64,21 +65,9 @@ end
 -- 	self:setImage(self.panelImg)
 -- end
 function TopPanel:draw()
+    -- PanelText sprites render live values above this static background. Keeping
+    -- the background immutable avoids locking and repainting an image every frame.
     TopPanel.super.draw(self)
-	self:combo()
-    self:score()
-end
-
-function TopPanel:combo(combo)
-	gfx.lockFocus(self.panelImg)
-	local font = gfx.font.new("fonts/antiquity-print-10")
-    gfx.setFont(font)
-    local fontHeight = font:getHeight()
-    gfx.setColor(gfx.kColorBlack)
-    gfx.fillRect(self.width/2 - 10, 0, 70, 30)
-	gfx.drawTextAligned(":" .. combo ,self.width/2 - 10, self.height/2 - 5, kTextAlignment.left)
-	gfx.unlockFocus()
-	self:setImage(self.panelImg)
 end
 
 function TopPanel:update()
@@ -115,7 +104,7 @@ function PanelIcon:init(x, y, imgPath)
     PanelIcon.super.init(self)
     self:setImage(gfx.image.new(imgPath))
     self:moveTo(x, y)
-    self:setZIndex(999)
+    self:setZIndex(3002)
     self:setIgnoresDrawOffset(true)
     self:add()
 end
@@ -127,7 +116,7 @@ function PanelText:init(x, text ,value)
     self.x = x
     self.text = text
     self.value = value
-    self:setZIndex(999)
+    self:setZIndex(3002)
     self:setIgnoresDrawOffset(true)
     self:add()
 end

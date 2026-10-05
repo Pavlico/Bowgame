@@ -15,6 +15,9 @@ import "enemies/ghost"
 import "enemies/azkavosh"
 import "enemies/krobelus"
 import "enemies/dreadlord"
+import "enemies/witch"
+import "enemies/spawneye"
+import "enemies/marowak"
 import "screen"
 import "scenerio"
 import "elevator"
@@ -26,6 +29,96 @@ import "summary"
 
 local gfx = playdate.graphics
 local pd = playdate
+
+-- DEBUG/TEST AID: set to Buzzin, Hopper, Warlock, Krobelus, Fly, SpawnEye, or Marowak
+-- to make every enemy in every wave spawn as that single type (same total enemy count as
+-- the level's plan would normally produce), to isolate which enemy type causes an FPS drop.
+-- Buzzin has a special debug wave below that spawns 5 at a time. nil = normal play.
+DEBUG_FORCE_ENEMY_TYPE = nil
+
+-- TEST AEON SHIELD: debug-only loadout used for manual Aeon Shield testing.
+-- Keep this disabled during normal gameplay.
+-- DEBUG/TEST AID: instantly equips a giga ability plus chosen shield/generic upgrades at
+-- chosen levels when the game starts, skipping the shop grind entirely, so a specific
+-- ability/upgrade combo can be tested right away. Applied in main.lua's pd.start().
+-- Giga ability ids: "as" Aeon Shield, "bs" Bullet Storm, "rw" Razor Wisp.
+-- Eclipse Beams ("eb") was moved to normal upgrades and can be tested via `generic` below.
+-- Shield upgrade ids (only relevant when ability == "as"): "aa" Aeon Arrow, "ad" Aeon Device,
+-- "ar" Aeon Replenish, "ats" Aeon Time Stone, "ag" Aeon Gold Arrow. Generic upgrade ids: see Source/upgrades/generic.
+DEBUG_TEST_LOADOUT_ENABLED = false
+DEBUG_TEST_SOUL_VALUE = 9
+-- DEBUG/TEST AID: force-open the primary ability picker shortly after each level starts.
+-- Useful to quickly verify the 3-choice ability layout after moving Eclipse Beams out.
+DEBUG_TEST_SHOW_ABILITY_MENU_ON_LEVEL_START = false
+DEBUG_TEST_SHOW_ABILITY_MENU_ONLY_ONCE = true
+DEBUG_TEST_LOADOUT = {
+  ability = "as",
+  shield = {
+    -- Aeon Device is now tied to the Aeon Arrow trigger, so the debug loadout must
+    -- activate Aeon Arrow directly to test the real button-click behavior.
+    aa = 1, ar = 1, ats = 1, ag = 1,
+  },
+  generic = {
+    -- eb = 1,
+    -- sm = 1, eq = 1,
+  },
+}
+
+-- Maps each enemy class table to its name, since Game only ever sees the class table
+-- (e.g. from a level plan entry) but the alive-count tracking in DefaultEnemy keys off
+-- self.className (a string) on the instances themselves.
+ENEMY_NAME = { [Fly] = "Fly", [Buzzin] = "Buzzin", [Hopper] = "Hopper", [Warlock] = "Warlock", [Krobelus] = "Krobelus", [Witch] = "Witch", [SpawnEye] = "SpawnEye", [Marowak] = "Marowak" }
+
+-- How many of each enemy type may be alive at the same time. Spawning simply waits
+-- (retries next tick) instead of skipping the enemy once a type is at its cap.
+ENEMY_MAX_ALIVE = {
+  Fly = 10,
+  Buzzin = 10,
+  Hopper = 30,
+  Warlock = 5,
+  Krobelus = 3,
+  Witch = 1,
+  SpawnEye = 1,
+  Marowak = 2,
+}
+
+-- Enemies that actually fire projectiles (as opposed to Hopper's body-slam or Warlock's
+-- shield). Keeping the number of simultaneous shooters capped keeps projectile-related
+-- collision/animator cost bounded regardless of how many enemies are alive overall.
+ENEMY_FIRES_PROJECTILES = { Fly = true, Buzzin = true, Krobelus = true, Witch = true, Marowak = true }
+MAX_PROJECTILE_ENEMIES_ALIVE = 10
+
+-- Fly waves feel good bunched up, so only Fly spawns quickly back-to-back (a real "wave").
+-- Every other enemy type trickles in one at a time instead of flooding in together.
+WAVE_ENEMY_TYPES = { Fly = true }
+FAST_SPAWN_INTERVAL = 150
+TRICKLE_SPAWN_INTERVAL = 900
+
+-- Levels now run 5x longer (more total enemies over the level) since enemies mostly
+-- trickle in one at a time rather than all spawning together.
+LEVEL_LENGTH_MULTIPLIER = 5
+
+-- Per-level enemy composition: introduce one new type at a time, then lean into heavy
+-- Warlock/Hopper waves later. Falls back to the last defined level for anything beyond
+-- this list (matches Game.lastLvl = 15). Counts here are pre-multiplier; the actual
+-- spawned total is count * LEVEL_LENGTH_MULTIPLIER.
+LEVEL_ENEMY_PLANS = {
+  [1]  = { { Marowak, 1 } },
+  [2]  = { { Buzzin, 6 }, { Warlock, 2 } },
+  [3]  = { { Krobelus, 2 }, { Warlock, 3 } },
+  [4]  = { { Fly, 6 }, { Buzzin, 6 }, { Warlock, 2 } },
+  [5]  = { { Buzzin, 6 }, { Hopper, 10 } },
+  [6]  = { { Hopper, 20 }, { Buzzin, 4 } },
+  [7]  = { { Warlock, 5 }, { Krobelus, 3 }, { Fly, 4 } },
+  [8]  = { { Fly, 8 }, { Buzzin, 8 }, { Warlock, 3 } },
+  [9]  = { { Hopper, 25 }, { Warlock, 3 } },
+  [10] = { { Krobelus, 3 }, { Warlock, 5 }, { Buzzin, 6 } },
+  [11] = { { Fly, 8 }, { Buzzin, 8 }, { Hopper, 15 } },
+  [12] = { { Warlock, 5 }, { Hopper, 20 }, { Krobelus, 2 } },
+  [13] = { { Buzzin, 10 }, { Krobelus, 3 }, { Fly, 6 } },
+  [14] = { { Hopper, 5 }, { Fly, 8 },{ Warlock, 2 } },
+  [15] = { { Fly, 8 }, { Buzzin, 10 }, { Hopper, 20 }, { Warlock, 5 }, { Krobelus, 3 } },
+}
 
 class('Game').extends()
 function Game:init(difficulty, lvl, score, spriteCount)
@@ -58,11 +151,14 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.spriteCount = spriteCount
   self.spawnedEnemiesCount = 0
   self.spawningStopped = false
+  self.spawnQueue = {}
+  self.spawnQueueIndex = 1
+  self.spawnTimer = nil
   self.lvlEnded = false
   self.pause = false
   self.upgradeMenuActive = false
   self.lastLvl = 15
-  self.streakValue = 0
+  self.streakValue = DEBUG_TEST_SOUL_VALUE or 0
   self.endStreakValue = 15
   self.currentCoins = 0
   self.enemiesStop = false
@@ -87,6 +183,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.bulletStormActivated = false
   self.crescentBeamActivated = false
   self.razorWispActivated = false
+  self.debugAbilityMenuShown = false
   self:startLvl()
 end
 
@@ -98,11 +195,38 @@ function Game:startLvl()
     self.lvlEnded = false
     self.pause = false
     self.upgradeMenuActive = false
+    self.spawningStopped = false
+    self.spawnQueue = {}
+    self.spawnQueueIndex = 1
     self.lvlSpawnTime = self.lvlSpawnTime + self.lvlTimeAddition
+
+    if DEBUG_TEST_LOADOUT_ENABLED then
+      self.upgrades:setCurrentMenuUpgrades({
+        self.upgrades:getById("ar"),
+        self.upgrades:getById("ats"),
+        self.upgrades:getById("ag")
+      })
+    end
+
+    -- TEST PRIMARY ABILITY MENU: open it right after level start to verify the
+    -- 3-choice layout and quickly pick an ability while iterating on balance/UI.
+    if DEBUG_TEST_SHOW_ABILITY_MENU_ON_LEVEL_START and
+      ((not DEBUG_TEST_SHOW_ABILITY_MENU_ONLY_ONCE) or (not self.debugAbilityMenuShown)) then
+      local function openAbilityMenuForTesting()
+        if self.gameEnded or self.lvlEnded or self.upgradeMenuActive then return end
+        self.pause = true
+        self.upgradeMenuActive = true
+        UpgradesGridFacade(true)
+        self.debugAbilityMenuShown = true
+      end
+      pd.timer.new(800, openAbilityMenuForTesting)
+    end
+
     self:spawnEnemies()
 end
 
 function Game:endLvl()
+    if self.lvlEnded or self.gameEnded then return end
     self.lvlEnded = true
     self.pause = true
     self.upgradeMenuActive = true
@@ -140,132 +264,112 @@ function Game:endCombo()
 end
 
 function Game:spawnEnemies()
+  -- Explicit per-level composition (LEVEL_ENEMY_PLANS above), introducing enemy types
+  -- gradually and leaning into heavy Warlock/Hopper waves later on. Counts are scaled up
+  -- by LEVEL_LENGTH_MULTIPLIER since enemies now mostly trickle in instead of all at once.
+  self.spawnQueue = {}
+  self.spawnQueueIndex = 1
+  self.spawningStopped = false
 
-  --BOSS LVLS COME FIRST 
-  -- if self.currentLvl == 1 then
-  --   self:generateEnemies(Azkavosh, self.warlockCount)
-  --   self.ladder:setStage('midtop', 'top')
-  --   -- return --skips small monsters
-  --   -- GO up
-  -- end
-  if self.currentLvl >= 0 then
-      self:generateEnemies(Fly, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Hopper, self.flyCount)
-      self:generateEnemies(Warlock, self.flyCount)
-      self:generateEnemies(Krobelus, self.flyCount)
-      self:generateEnemies(Fly, self.flyCount)
-      self.flyCount = self.flyCount + math.random(0,1)
-      self:generateEnemies(Fly, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Buzzin, self.flyCount)
-      self:generateEnemies(Hopper, self.flyCount)
-      self:generateEnemies(Warlock, self.flyCount)
-      self:generateEnemies(Krobelus, self.flyCount)
-      self:generateEnemies(Fly, self.flyCount)
-      self.flyCount = self.flyCount + math.random(0,1)
+  local plan = LEVEL_ENEMY_PLANS[self.currentLvl] or LEVEL_ENEMY_PLANS[#LEVEL_ENEMY_PLANS]
+
+  if DEBUG_FORCE_ENEMY_TYPE then
+    if DEBUG_FORCE_ENEMY_TYPE == Buzzin then
+      self:spawnDebugBuzzinWave()
+      return
+    end
+    if DEBUG_FORCE_ENEMY_TYPE == Witch or DEBUG_FORCE_ENEMY_TYPE == SpawnEye then
+      self:generateEnemies(DEBUG_FORCE_ENEMY_TYPE, 1)
+      return
+    end
+    local total = 0
+    for _, group in ipairs(plan) do total = total + group[2] * LEVEL_LENGTH_MULTIPLIER end
+    self:generateEnemies(DEBUG_FORCE_ENEMY_TYPE, total)
+    return
   end
-  -- if 0 < self.currentLvl then
-  --     self:generateEnemies(Buzzin, self.buzzinCount)
-  --     if math.random(0,1) == 1 then
-  --       self.buzzinCount = self.buzzinCount + 1
-  --     end
-  -- end
-  -- if 0 < self.currentLvl then
-  --   self:generateEnemies(Hopper, self.hopperCount)
-  --   if math.random(0,2) == 1 then
-  --     self.hopperCount = self.hopperCount + 1
-  --   end
-  -- end
-  -- if 5 < self.currentLvl then
-  --   self:generateEnemies(Metalhead, self.metalHeadCount)
-  --   if self.currentLvl%2 == 0 then
-  --     self.metalHeadCount = self.metalHeadCount + 1
-  --   end
-  -- end
-  -- if 7 < self.currentLvl then
-  --   self:generateEnemies(Necro, self.necroCount)
-  --   if math.random(0,2) == 1 then
-  --     self.necroCount = self.necroCount + 1
-  --   end
-  -- end
-  -- if 9 < self.currentLvl then
-  --   self:generateEnemies(Phantom, self.phantomCount)
-  --   if self.currentLvl%3 == 0 then
-  --     self.phantomCount = self.phantomCount + 1
-  --   end
-  -- end
-  -- if 0 < self.currentLvl then
-  --   self:generateEnemies(Ghost, self.warlockCount)
-  --   if math.random(0,3) == 1 then
-  --     self.warlockCount = self.warlockCount + 1
-  --   end
-  -- end
-  
-  -- if 13 < self.currentLvl then
-  --   self:generateEnemies(Dreadlord, self.dreadlordCount)
-  --   if math.random(0,3) == 1 then
-  --     self.dreadlordCount = self.dreadlordCount + 1
-  --   end
-  -- end
-  -- if 15 < self.currentLvl then
-  --   self:generateEnemies(Hellminer, self.hellminerCount)
-  --   if math.random(0,3) == 1 then
-  --     self.hellminerCount = self.hellminerCount + 1
-  --   end
-  -- end
-  -- if self.currentLvl == 18 then
-  --   self:generateEnemies(ENEMIES_LVL_THREE[math.random(1,3)], 1)
-  -- end
-  -- if self.currentLvl == 19 then
-  --   self:generateEnemies(ENEMIES_LVL_THREE[math.random(1,3)], 1)
-  -- end
-  -- if self.currentLvl == 20 then
-  --   self:generateEnemies(ENEMIES_LVL_THREE[math.random(1,3)], 1)
-  -- end
+
+  for _, group in ipairs(plan) do
+    self:generateEnemies(group[1], group[2] * LEVEL_LENGTH_MULTIPLIER)
+  end
 end
 
-function Game:spawnFlyies(count)
+function Game:spawnDebugBuzzinWave()
+  self.spawnQueue = {}
+  self.spawnQueueIndex = 1
+  self.spawningStopped = false
+  self.spawnTimer = nil
+
+  local buzzinCount = 5
+  local sharedY = 320 -- 40px above the aeon device at y=360
+  local pattern = self.patterns[math.random(1, #self.patterns)]
+  for i = 1, buzzinCount do
+    local buzzin = Buzzin(4, sharedY, pattern, 1, 2, 6)
+    if buzzin then
+      buzzin:moveTo(playdate.display.getSize() + (i - 1) * (1 + math.random(0, 29)), sharedY)
+    end
+  end
+end
+
+-- Gate for the spawn queue: returns false (spawn should wait, not skip) if the enemy's
+-- type is already at its alive cap, if too many projectile-firing enemies are alive at
+-- once, or if it's a Hopper and enemies are currently held (e.g. during an ability).
+function Game:canSpawnEnemy(name)
+  if not name then return true end
+  if name == "Hopper" and self.enemiesStop then
+    return false
+  end
+  local maxAlive = ENEMY_MAX_ALIVE[name]
+  if maxAlive then
+    local alive = (self.enemyAliveCounts and self.enemyAliveCounts[name]) or 0
+    if alive >= maxAlive then return false end
+  end
+  if ENEMY_FIRES_PROJECTILES[name] and (self.projectileEnemiesAlive or 0) >= MAX_PROJECTILE_ENEMIES_ALIVE then
+    return false
+  end
+  return true
 end
 
 function Game:generateEnemies(enemy, spawnAmount)
-    local randDelay = math.random(1,60) * 100
-    local interval = self.lvlSpawnTime / spawnAmount * 1000
-    local count = 0
-    if randDelay >= interval then
-      randDelay = interval
+    -- One queue and one self-rescheduling timer avoid dozens of overlapping spawn timers
+    -- (which previously marked the wave finished while other groups still spawned).
+    if not enemy or not spawnAmount or spawnAmount < 1 then return end
+    local name = ENEMY_NAME[enemy]
+    for i = 1, math.floor(spawnAmount) do
+      self.spawnQueue[#self.spawnQueue + 1] = { type = enemy, name = name }
     end
-    local function stopSpawning(timer)
-      self.spawningStopped = true
-      timer:remove()
+    if self.spawnTimer then return end
+
+    local spawnNext
+    local function scheduleNext(delay)
+      self.spawnTimer = pd.timer.new(delay, spawnNext)
     end
-    local function spawn()
-      if self.gameEnded == true then
+    spawnNext = function()
+      if self.gameEnded then
+        self.spawnTimer = nil
         return
       end
-      count = count + 1
-      if count <= spawnAmount then
-        local randY = math.random(1,24)
-        local randPatterns = math.random(1,5)
-        self.spawnedEnemiesCount = self.spawnedEnemiesCount + 1
-        -- enemy(4,330 - randY * 10, "line", 1, 2, 6) --self.patterns[randPatterns], 1, 2, 6)
-        enemy(4,200, "line", 1, 2, 6)
+      local entry = self.spawnQueue[self.spawnQueueIndex]
+      if not entry then
+        self.spawningStopped = true
+        self.spawnTimer = nil
+        return
       end
+      if not self:canSpawnEnemy(entry.name) then
+        scheduleNext(200) -- capped out or held: check again shortly instead of skipping it
+        return
+      end
+      self.spawnQueueIndex = self.spawnQueueIndex + 1
+      self.spawnedEnemiesCount = self.spawnedEnemiesCount + 1
+      local y = (entry.type == SpawnEye) and (200 + math.random(-40, 40)) or (80 + math.random(0, 26) * 10)
+      local pattern = self.patterns[math.random(1, #self.patterns)]
+      entry.type(4, y, pattern, 1, 2, 6)
+      -- Fly bunches up into a wave (feels good); every other type trickles in one at a time.
+      local delay = (WAVE_ENEMY_TYPES[entry.name] and FAST_SPAWN_INTERVAL) or TRICKLE_SPAWN_INTERVAL
+      scheduleNext(delay)
     end
-    local function startSpawning()
-      local timer = pd.timer.keyRepeatTimerWithDelay(interval, interval, spawn)
-      pd.timer.new(self.lvlSpawnTime * 1000, stopSpawning, timer)
-    end
-    pd.timer.new(randDelay, startSpawning)
+
+    self.spawningStopped = false
+    scheduleNext(250)
 end
 
 function Game:stopCrankMovement()

@@ -5,13 +5,33 @@ import 'CoreLibs/crank'
 
 local gfx = playdate.graphics
 local pd = playdate
+-- Images are immutable and shared by all arrows. Loading them per projectile (or
+-- on every animation phase) creates avoidable disk lookups and garbage.
+local arrowImages = {
+    normal = gfx.image.new("images/hero/arrow"),
+    shallow = gfx.image.new("images/hero/arrow30"),
+    medium = gfx.image.new("images/hero/arrow45"),
+    steep = gfx.image.new("images/hero/arrow90")
+}
+local invertedArrowImages = {
+    normal = arrowImages.normal:invertedImage(),
+    shallow = arrowImages.shallow:invertedImage(),
+    medium = arrowImages.medium:invertedImage(),
+    steep = arrowImages.steep:invertedImage()
+}
+local invertedByBaseImage = {
+    [arrowImages.normal] = invertedArrowImages.normal,
+    [arrowImages.shallow] = invertedArrowImages.shallow,
+    [arrowImages.medium] = invertedArrowImages.medium,
+    [arrowImages.steep] = invertedArrowImages.steep
+}
+local GOLD_ARROW_BLINK_MS = 100
 
 
 class('Arrow').extends(gfx.sprite)
 function Arrow:init(y)
     Arrow.super.init(self)
-    local arrowImg = gfx.image.new("images/hero/arrow.png")
-    self:setImage(arrowImg)
+    local arrowImg = arrowImages.normal
     self.arrowLoad = true
     self.arrowFired = false
     self.arrowFlying = false
@@ -34,7 +54,7 @@ function Arrow:init(y)
     self.fallDistance = 500
     self.arrowPowerup = 4
     self.arrowPower = 4
-    self.minPower = 5
+    self.minPower = 1
     self.currentY = y - 2
     self.spriteAnimator = nil
     self.arrowTiming = false
@@ -48,11 +68,37 @@ function Arrow:init(y)
     self.charged = false
     self.chargeTimer = nil
     self.fullTime = 1200
+    self.isGoldArrow = false
+    self.goldCoinValue = 0
+    self.goldBlinkVisible = false
+    self.goldBlinkTimer = nil
+    self.currentBaseImage = arrowImg
+    self:setArrowImage(arrowImg)
     self:setCollideRect(10, 0, 15, 10)
     self:setTag(HERO_PROJECTILE_TAG)
     self:setGroups(COLLISION_GROUPS.arrow)
     self:setCollidesWithGroups({COLLISION_GROUPS.ground, COLLISION_GROUPS.buttons})
     self:setVisible(false)
+end
+
+function Arrow:setArrowImage(image)
+    self.currentBaseImage = image
+    local displayImage = image
+    if self.goldBlinkVisible then
+        displayImage = invertedByBaseImage[image] or image
+    end
+    self:setImage(displayImage)
+end
+
+function Arrow:setGoldBlinkVisible(visible)
+    self.goldBlinkVisible = visible
+    if self.currentBaseImage then
+        local displayImage = self.currentBaseImage
+        if self.goldBlinkVisible then
+            displayImage = invertedByBaseImage[self.currentBaseImage] or self.currentBaseImage
+        end
+        self:setImage(displayImage)
+    end
 end
 
 function Arrow:arrowArc(power, travelDistance, travelTime, x, y)
@@ -106,34 +152,55 @@ function Arrow:update()
         self.arrowTiming = true
         self.charged = false
         self:setPower()
-        if self.arrowPower >= self.minPower then
+        -- if self.arrowPower >= self.minPower then
             self:fire()
-        end
+        -- end
     end
     self:manageImages()
+    self:manageGoldBlink()
     -- self:removeOnHit()
     self:removeWhenStop()
 end
 
-function Arrow:removeWhenStop()
-    local function removeWithDelay()
-        self:remove()
+function Arrow:manageGoldBlink()
+    local shouldBlink = self.isGoldArrow == true and self.arrowFired == true and self.hit == false
+    if shouldBlink == false then
+        if self.goldBlinkTimer then
+            self.goldBlinkTimer:remove()
+            self.goldBlinkTimer = nil
+        end
+        if self.goldBlinkVisible then
+            self:setGoldBlinkVisible(false)
+        end
+        return
     end
+
+    if self.goldBlinkTimer == nil then
+        local self_ = self
+        self:setGoldBlinkVisible(true)
+        self.goldBlinkTimer = pd.timer.keyRepeatTimerWithDelay(GOLD_ARROW_BLINK_MS, GOLD_ARROW_BLINK_MS, function()
+            self_:setGoldBlinkVisible(not self_.goldBlinkVisible)
+        end)
+    end
+end
+
+function Arrow:removeWhenStop()
     if self.arrowFired == true and self.grounded == false then
         if self.previousX == self.x and self.previousY == self.y then
-            -- local image = self:getImage():fadedImage(self.fadedAlpha, 1)
-            -- self:setImage(image)
-            -- if self.fadedAlpha >= 0 then
-            --     self.fadedAlpha = self.fadedAlpha - 0.1
-            -- end
-            self.hit = true
-            self:setCollidesWithGroups(COLLISION_GROUPS.ground)
-            pd.timer.new(250, removeWithDelay)
+            if self.stopTimerSet ~= true then
+                self.stopTimerSet = true
+                self:setImage(self:getImage():fadedImage(0.5, 1))
+                self.hit = true
+                self:setCollidesWithGroups(COLLISION_GROUPS.ground)
+                local function removeWithDelay()
+                    self:remove()
+                end
+                pd.timer.new(250, removeWithDelay)
+            end
         end
         self.previousX = self.x
         self.previousY = self.y
     end
-    
 end
 
 function Arrow:removeOnHit()
@@ -147,8 +214,9 @@ end
 function Arrow:manageImages()
     local function changeImage(path, colX, colY, width, height)
         if self.y < self.groundY and self.hit == false then
-            local arrowImg = gfx.image.new(path)
-            self:setImage(arrowImg)
+            local arrowImg = path == self.posOneCollidePath and arrowImages.shallow or
+                (path == self.posTwoCollidePath and arrowImages.medium or arrowImages.steep)
+            self:setArrowImage(arrowImg)
             self:setCollideRect(colX, colY, width, height)
         end
     end
@@ -161,8 +229,9 @@ function Arrow:manageImages()
             self.grounded = true
             GAME_OBJECT:endCombo()
         end
-        local image = self:getImage():fadedImage(self.fadedAlpha, 1)
-        self:setImage(image)
+        if self.grounded == false then
+            self:setImage(self:getImage():fadedImage(0.5, 1))
+        end
         -- if self.fadedAlpha >= 0 then
         --     self.fadedAlpha = self.fadedAlpha - 0.1
         -- end
@@ -206,10 +275,18 @@ function Arrow:manageImages()
     end
 end
 
+function Arrow:remove()
+    if self.goldBlinkTimer then
+        self.goldBlinkTimer:remove()
+        self.goldBlinkTimer = nil
+    end
+    Arrow.super.remove(self)
+end
+
 function Arrow:setPower()
     local power = self.chargeTimer.timeLeft
     local powerLvl = 1 - power/self.fullTime
-    self.arrowPower = powerLvl * self.maxPower + 10
+    self.arrowPower = powerLvl * self.maxPower +2
 end
 
 function Arrow:fire()

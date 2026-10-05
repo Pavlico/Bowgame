@@ -48,11 +48,12 @@ function TalkCloud:init(type,speach,x,y)
     self.parts = {}
     self.longestLineValue = 0
     self.longestLine = ""
-    linesOfText = self:splitByBreak(speach);
+    self.tableWidth = 0
+    linesOfText = self:splitByBreak(speach)
     self.lines = #linesOfText
-    self.maxY = self.lines * 9 + 17
-    self.maxX = self.tableWidth + 30
-    self:setSize(self.maxX ,self.maxY)
+    self.maxY = math.max(28, self.lines * 12 + 12)
+    self.maxX = math.max(80, (self.tableWidth or 0) + 42)
+    self:setSize(self.maxX, self.maxY)
     self:setCenter(0.0, 0.0)
     self:setZIndex(1000)
     self.refreshed = false
@@ -88,16 +89,27 @@ function TalkCloud:update()
     if self.type == 'hero' then
         self:moveTo(self.x, GAME_OBJECT.hero.y - 12 - self.maxY)
     end
-    local gridviewImage = gfx.image.new(self.maxX, self.maxY)
-    gfx.pushContext(gridviewImage)
-    talkCloud:drawInRect(0,0,self.maxX, self.maxY)
-    if self.once == true then
-        self.once = false
-        self:initCovers()
+
+    -- The bubble content (background + revealed text) only changes while the
+    -- typewriter-style reveal is still running. Reallocating a gfx.image and
+    -- redrawing the nineslice/text into it every single frame for the whole
+    -- 2-6s a bubble stays on screen caused visible stutter, even though the
+    -- averaged FPS counter stayed close to target. Reuse one image and stop
+    -- touching it once the reveal has finished.
+    if self.once == true or self.activeCover <= self.lines then
+        if self.gridviewImage == nil then
+            self.gridviewImage = gfx.image.new(self.maxX, self.maxY)
+        end
+        gfx.pushContext(self.gridviewImage)
+        talkCloud:drawInRect(0, 0, self.maxX, self.maxY)
+        if self.once == true then
+            self.once = false
+            self:initCovers()
+        end
+        self:coverText()
+        gfx.popContext()
+        self:setImage(self.gridviewImage)
     end
-    self:coverText()
-    gfx.popContext()
-    self:setImage(gridviewImage)
 end
 
 function TalkCloud:initCovers()
@@ -126,23 +138,55 @@ end
 
 function TalkCloud:splitByBreak(sentence)
     local resultArray = {}
-    local pattern = "(.-)<br>"
+    self.parts = {}
+    self.tableWidth = 0
+    self.longestLineValue = 0
+    self.longestLine = ""
 
-    sentence = sentence .. "<br>" -- Append "<br>" at the end to ensure the last part is captured
-    for part in sentence:gmatch(pattern) do
-        part = part:gsub("^%s*(.-)%s*$", "%1")
-        table.insert(resultArray, part)
-        gfx.setFont(smallfont)
-        if #part > self.longestLineValue then
-            self.longestLineValue = #part
-            self.longestLine = part
-            self.tableWidth, _ = gfx.drawText(self.longestLine, 0,-100)
+    local text = tostring(sentence or "")
+    local currentLine = ""
+    local i = 1
+    while i <= #text do
+        local token = text:sub(i, i + 3)
+        if token == "<br>" then
+            currentLine = currentLine:gsub("^%s*(.-)%s*$", "%1")
+            if currentLine ~= "" then
+                table.insert(resultArray, currentLine)
+                gfx.setFont(smallfont)
+                local partWidth = smallfont:getTextWidth(currentLine)
+                self.tableWidth = math.max(self.tableWidth, partWidth)
+                if #currentLine > self.longestLineValue then
+                    self.longestLineValue = #currentLine
+                    self.longestLine = currentLine
+                end
+                table.insert(self.parts, partWidth)
+            end
+            currentLine = ""
+            i = i + 4
+        else
+            currentLine = currentLine .. text:sub(i, i)
+            i = i + 1
         end
-        local width, _ = gfx.drawText(part, 0,-100)
-        table.insert(self.parts, width)
     end
+
+    currentLine = currentLine:gsub("^%s*(.-)%s*$", "%1")
+    if currentLine ~= "" then
+        table.insert(resultArray, currentLine)
+        gfx.setFont(smallfont)
+        local partWidth = smallfont:getTextWidth(currentLine)
+        self.tableWidth = math.max(self.tableWidth, partWidth)
+        if #currentLine > self.longestLineValue then
+            self.longestLineValue = #currentLine
+            self.longestLine = currentLine
+        end
+        table.insert(self.parts, partWidth)
+    end
+
+    if #resultArray == 0 then
+        resultArray = { "" }
+    end
+
     gfx.setFont(smallfont)
-    
     return resultArray
 end
 

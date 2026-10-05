@@ -15,6 +15,8 @@ local gameOverText = "Game Over"
 local resultValues = {"", "12", "32", "", ""}
 local font = gfx.font.new("fonts/antiquity-print-10")
 local smallfont = gfx.font.new("fonts/Mini Sans-table-9-10")
+local LOSE_TO_BLACK_DELAY_MS = 5000
+local LOSE_BLACK_TO_GAMEOVER_DELAY_MS = 1000
 
 gridviewEnd:setNumberOfColumns(1)
 gridviewEnd:setNumberOfRows(5)
@@ -52,7 +54,7 @@ function GameOver:init()
     self:moveTo(200,120)
     self:setImage(endBackGround)
     self:setSize(240,150)
-    self:setZIndex(3000)
+    self:setZIndex(32767)
     resultValues = {"", GAME_OBJECT.currentLvl, GAME_OBJECT.score, GAME_OBJECT.tower.hp, GAME_OBJECT.upgrades.activeList}
     self.upgradesCount = #GAME_OBJECT.upgrades.activeList
     resultTitles[1] = gameOverText
@@ -68,6 +70,7 @@ function GameOver:init()
     end
     function scroll()
         local change = pd.getCrankChange()
+        if change == 0 then return end
         if change > 0  then
             self.pos = self.pos + 1
             if self.pos > self.maxY then
@@ -90,6 +93,7 @@ function GameOver:update()
     GameOver.super.update(self)
     gfx.setLineWidth(5)
     if gridviewEnd.needsDisplay then
+        gridviewEnd.needsDisplay = false
         gridviewEnd:addHorizontalDividerAbove(1, 2)
         gridviewEnd:addHorizontalDividerAbove(1, 3)
         gridviewEnd:addHorizontalDividerAbove(1, 4)
@@ -101,7 +105,22 @@ function GameOver:update()
         self:setImage(gridviewImage)
     end
     if pd.buttonJustPressed(pd.kButtonA) then
-        screen.refreshScreen(10, MenuGrid)
+        if self.timerScroll then
+            self.timerScroll:remove()
+            self.timerScroll = nil
+        end
+        self:remove()
+        local backToMenu = function()
+            MENU_DELAY_ANIM_ON_RETURN = true
+            MENU_ANIM_DELAY_MS = 1600
+            MENU_INTRO_DELAY_MS = 2800
+            screen.refreshScreen(10, MenuGrid)
+        end
+        if GAME_OBJECT and GAME_OBJECT.tower and GAME_OBJECT.tower.hp <= 0 then
+            pd.timer.new(2000, backToMenu)
+        else
+            backToMenu()
+        end
     end
 end
 
@@ -109,6 +128,55 @@ class('Win').extends(GameOver)
 function Win:init()
     Win.super.init(self)
     resultTitles[1] = winText
+end
+
+local function removeAllEnemySpritesNow()
+    local enemyClasses = {
+        Fly = true,
+        Buzzin = true,
+        Hopper = true,
+        Warlock = true,
+        Krobelus = true,
+        Dreadlord = true,
+        Hellminer = true,
+        MetalHead = true,
+        Necro = true,
+        Ghost = true,
+        Azkavosh = true,
+        Witch = true,
+        SpawnEye = true,
+        Marowak = true,
+        MarowakBoomerang = true,
+        SpawnEyeShield = true,
+        SpawnEyeShieldAbsorb = true,
+        SpawnEyeCocoon = true,
+        SpawnEyeMinion = true,
+        SpawnEyeVulnerableSpot = true,
+        Boss = true,
+        Projectile = true,
+        BossProjectile = true,
+        GhostsProjectile = true,
+        AzkavoshProjectile = true,
+        Skull = true,
+        FireSkull = true,
+        Rose = true,
+        AbsorbKrobelus = true,
+        WarlockShield = true,
+        WarlockAbsorb = true,
+    }
+    local list = gfx.sprite.getAllSprites()
+    for i = 1, #list do
+        local sprite = list[i]
+        local tag = sprite.getTag and sprite:getTag() or nil
+        local isEnemySprite = tag == ENEMY_TAG
+            or tag == ENEMY_PROJECTILE_TAG
+            or tag == ENEMY_BODY_DMG_TAG
+            or tag == ENEMY_DESTROYABLE_PROJECTILE_TAG
+            or (sprite.className and enemyClasses[sprite.className] == true)
+        if isEnemySprite then
+            sprite:remove()
+        end
+    end
 end
 
 function EndGame(hp)
@@ -120,16 +188,19 @@ function EndGame(hp)
             return
         end
         BlurBlack(1)
+        removeAllEnemySpritesNow()
+        gfx.clear(gfx.kColorBlack)
         GAME_OBJECT.ladder:fall()
         function printGameover()
+            gfx.setDrawOffset(0, 0)
             GameOver()
         end
-        
-        pd.timer.new(5000, printGameover)
+
+        pd.timer.new(LOSE_BLACK_TO_GAMEOVER_DELAY_MS, printGameover)
     end
     if hp <= 0 then
         GAME_OBJECT.hero.deathAnimation.frame = 1
         GAME_OBJECT.hero.currentAnimation = GAME_OBJECT.hero.deathAnimation
     end
-    pd.timer.new(5000, delay)
+    pd.timer.new(LOSE_TO_BLACK_DELAY_MS, delay)
 end
