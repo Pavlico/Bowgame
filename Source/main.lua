@@ -6,6 +6,7 @@ import 'CoreLibs/frameTimer'
 import 'CoreLibs/timer'
 import "arrow"
 import "hero"
+import "opening"
 import "upgrades/generic/crescentBeams"
 import "enemies/buzzin"
 import "screen"
@@ -29,14 +30,25 @@ local three
 local four
 function pd.start()
   gfx.setDrawOffset(0, 0)
-  local spriteCount = gfx.sprite.spriteCount()
-  GAME_OBJECT = Game(_, 0, 0, spriteCount)
-  if DEBUG_TEST_LOADOUT_ENABLED then
-    GAME_OBJECT.upgrades:applyTestLoadout(DEBUG_TEST_LOADOUT)
-  end
   ended = false
   finished = false
-  initBg()
+
+  -- The intro scene runs before the real game world is created, so the normal
+  -- level bootstrapping, camera offset logic, hero/tower/enemy setup, and menu
+  -- background are intentionally skipped during the opening sequence.
+  local spriteCount = gfx.sprite.spriteCount()
+  local startGame = function()
+    GAME_OBJECT = Game(_, 0, 0, spriteCount)
+    if DEBUG_TEST_LOADOUT_ENABLED then
+      GAME_OBJECT.upgrades:applyTestLoadout(DEBUG_TEST_LOADOUT)
+    end
+  end
+
+  OpeningScene(function()
+    OpeningScene2(function()
+      startGame()
+    end)
+  end)
 end
 
 -- class('Memory').extends()
@@ -60,6 +72,9 @@ function pd.update()
   pd.timer.updateTimers()
   gfx.animation.blinker.updateAll()
   pd.frameTimer.updateTimers()
+  if OPENING_SCENE ~= nil then
+    OPENING_SCENE:update()
+  end
   pd.drawFPS(380, 200)
   gfx.setBackgroundColor(gfx.kColorBlack)
   if GAME_OBJECT ~= nil then

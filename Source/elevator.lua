@@ -84,11 +84,13 @@ end
 function Ladder:update()
     Ladder.super.update(self)
     self:manageStages()
-    if self.canMove == true and GAME_OBJECT.pause == false or GAME_OBJECT.tower.hp <= 0 then
+    if GAME_OBJECT.introActive then
+        GAME_OBJECT:updateIntro()
+    elseif self.canMove == true and GAME_OBJECT.pause == false or GAME_OBJECT.tower.hp <= 0 then
         self:moveLadder()
     end
     self:moveTo(self.positionX, self.position)
-    if GAME_OBJECT.hero.inAbility == false or GAME_OBJECT.tower.hp <= 0 then
+    if GAME_OBJECT.introActive ~= true and (GAME_OBJECT.hero.inAbility == false or GAME_OBJECT.tower.hp <= 0) then
         self:moveCamera()
     end
     -- Overlap tests against every enemy/destroyable-projectile don't need to run every single

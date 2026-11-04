@@ -2,8 +2,7 @@ Giga abilities (there are 3):
 aeon technology trigger shield , activates on button hit (alread implemented) lasts 6sec, Cd 50:
  - first arrow after button activation turns enemy into gold 1/2/4 - mark it with blinking arrow in top part of screen ( there is added arrow availbe already)
  - aeon replenish: restores all arrows on button activation
- - aeon arrows: starts on button activation (first device need to show from ground 1-6 animation)
-  aeon device that shows from ground 
+ - aeon arrows: 
  firing up is animation from 6 to 10 (last 2 images should run faster like 100ms) from 6 to 9 is 300 ms, firing happens on 9 image. between firing is delay of 3 seconds
  fires aeon ball up 1/2/3 (miedzy strzalami jest przerwa 3 sekund, oczekuje na 6 obrazku), if arrow crosses te ball gets changes to aeon arrow and has +30% speed, ball explodes with animation ( doesnt follow down flies straight until exits the screen then its removed) active when hit takes must have at least 9/7/5 souls and transforms shot (arrow has wider effect + 20 pixels)
  after firign last ball device hides with animatiuon 6 to 1 
@@ -65,3 +64,5 @@ jeden lewel na gorze zwykly
 
 wisp ostatni
 dialog
+
+dreadlord final battle

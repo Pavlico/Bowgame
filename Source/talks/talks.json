@@ -160,5 +160,49 @@
         "First blood! We're off<br> to a great start.",
         "The first blood,<br> but not the last.",
         "Our path <br>to victory has begun!"
+    ],
+    "openingSequence":[
+        { "delayMs": 2000, "type": "hero", "text": "How did I end up here..." , "x": 148, "y": 178},
+        { "delayMs": 6200, "type": "hero", "text": "Feels like everyone<br> is celebrating the end of the<br> war and I'm stuck here..."  , "x": 148, "y": 178},
+        { "delayMs": 14000, "type": "hero", "text": "Like... who is going<br> to start a new war<br> when the previous one<br>just ended, right?"  , "x": 148, "y": 178},
+        { "delayMs": 20800, "type": "hero", "text": "Geeeeeez..."  , "x": 148, "y": 178},
+        { "delayMs": 23000, "type": "lor", "pointer": "left", "text": "heeeelp...", "x": 225, "y": 156 },
+        { "delayMs": 24200, "type": "hero", "text": "Huh?"  , "x": 148, "y": 178},
+        { "delayMs": 27600, "type": "hero", "text": "Did I just hear someone?"  , "x": 148, "y": 178},
+        { "delayMs": 28200, "type": "lor", "pointer": "left", "text": "PLEASE!!! SOMETHING<br> IS CHASING ME, AAAAA...", "x": 218, "y": 152 },
+        { "delayMs": 30400, "type": "hero", "text": "What's going on!?"  , "x": 148, "y": 178},
+        { "delayMs": 33000, "type": "hero", "text": "Well...<br>At least I'm not<br> the only guy who<br> is not partying..."  , "x": 148, "y": 178},
+        { "delayMs": 37000, "type": "hero", "text": "COMING! HANG ON!" , "x": 148, "y": 178 }
+    ],
+    "openingScene2Sequence":[
+        { "delayMs": 3400, "type": "girl", "text": "AAAAAAAAAA", "pointer": "left", "fixedWidthText": "AAAAAAAAAA" },
+        { "delayMs": 4500, "type": "hero", "text": "HEYYYY" },
+        { "delayMs": 5400, "type": "hero", "text": "STOP!" },
+        { "delayMs": 0, "type": "hero", "key": "huh", "text": "HUH! WHAT'S THAT!?" },
+
+        { "group": "flyThreat", "delayMs": 300, "type": "girl", "text": "SHOOT IT!", "fixedWidthText": "SHOOT IT!" },
+        { "group": "flyThreat", "delayMs": 1000, "type": "girl", "text": "PLEASE!", "fixedWidthText": "PLEASE!" },
+
+        { "group": "postFly", "delayMs": 1000, "type": "hero", "text": "Okay, what was that?<br>And who are you?" },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "event": "takeCape", "text": "Geez, guards<br>and their manners!" },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "text": "I am Adora Nightshade." },
+        { "group": "postFly", "delayMs": 2000, "type": "girl", "text": "My village was<br>attacked by these monsters." },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "text": "And soon they<br>will come here!" },
+        { "group": "postFly", "delayMs": 4000, "type": "hero", "text": "Whoa, whoa..." },
+        { "group": "postFly", "delayMs": 2000, "type": "hero", "text": "What village?<br>Where did they come from?" },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "text": "Did you hear<br>what I just said?" },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "text": "Monsters!<br>A lot of them!" },
+        { "group": "postFly", "delayMs": 4000, "type": "girl", "text": "They will be here<br>any moment!!!" },
+        { "group": "postFly", "delayMs": 4000, "type": "hero", "text": "Okay, okay, chill..." },
+        { "group": "postFly", "delayMs": 2000, "type": "hero", "text": "You are talking to the<br>best guard in the whole universe!" },
+        { "group": "postFly", "delayMs": 4000, "type": "hero", "text": "I will deal with them..." },
+        { "group": "postFly", "delayMs": 2000, "type": "hero", "event": "elevatorToAdora", "text": "Okay, get to<br>the elevator!" },
+        { "group": "postFly", "delayMs": 4000, "type": "event", "event": "girlRunsToElevator", "text": "" },
+
+        { "group": "elevator", "delayMs": 0, "type": "hero","cloudOffsetY": -15, "text": "Let's get you safe<br>and I will do the rest." },
+        { "group": "elevator", "delayMs": 4000, "type": "hero", "cloudOffsetY": -10, "text": "So, what village<br>are you from?" },
+        { "group": "elevator", "delayMs": 4000, "type": "girl", "text": "Look out, here they come!!!" },
+        { "group": "elevator", "delayMs": 3000, "type": "hero", "text": "Let's do it!" },
+        { "group": "elevator", "delayMs": 2000, "type": "event", "event": "startLevel", "text": "" }
     ]
 }

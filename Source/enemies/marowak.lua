@@ -33,8 +33,58 @@ local function moveToward(currentX, currentY, targetX, targetY, maxStep)
     return (dx / distance) * step, (dy / distance) * step, distance
 end
 
-local function randomSpawnPoint()
-    return math.random(200, 350), math.random(150, 250)
+local MAROWAK_MIN_X = 250
+local MAROWAK_MAX_X = 300
+local MAROWAK_MIN_Y = 100
+local MAROWAK_MAX_Y = 200
+
+    local activeMarowaks = setmetatable({}, { __mode = "k" })
+
+    local function nearestMarowakDistanceSquared(selfRef, x, y)
+        local nearestDistanceSquared = math.huge
+        for otherMarowak, _ in pairs(activeMarowaks) do
+            if otherMarowak ~= selfRef and otherMarowak.state ~= "dead" then
+                local otherX = otherMarowak.x or otherMarowak.spawnX or otherMarowak.returnTargetX
+                local otherY = otherMarowak.y or otherMarowak.spawnY or otherMarowak.returnTargetY
+                if otherX and otherY then
+                    local dx = x - otherX
+                    local dy = y - otherY
+                    local distanceSquared = dx * dx + dy * dy
+                    if distanceSquared < nearestDistanceSquared then
+                        nearestDistanceSquared = distanceSquared
+                    end
+                end
+            end
+        end
+        return nearestDistanceSquared
+    end
+
+    local function randomSpawnPoint(selfRef)
+        local minSeparation = 50
+        local minSeparationSquared = minSeparation * minSeparation
+        local bestX, bestY = nil, nil
+        local bestNearestDistanceSquared = -1
+
+        for _ = 1, 16 do
+            local candidateX = math.random(MAROWAK_MIN_X, MAROWAK_MAX_X)
+            local candidateY = math.random(MAROWAK_MIN_Y, MAROWAK_MAX_Y)
+            local nearestDistanceSquared = nearestMarowakDistanceSquared(selfRef, candidateX, candidateY)
+
+            if nearestDistanceSquared >= minSeparationSquared then
+                return candidateX, candidateY
+            end
+
+            if nearestDistanceSquared > bestNearestDistanceSquared then
+                bestNearestDistanceSquared = nearestDistanceSquared
+                bestX, bestY = candidateX, candidateY
+            end
+        end
+
+        if bestX and bestY then
+            return bestX, bestY
+        end
+
+        return math.random(MAROWAK_MIN_X, MAROWAK_MAX_X), math.random(MAROWAK_MIN_Y, MAROWAK_MAX_Y)
 end
 
 local marowakImageTable, _ = gfx.imagetable.new("images/enemies/marowak/marowak-table-64-64")
@@ -45,20 +95,18 @@ local marowakRunTable = copyFrames(marowakImageTable, 10, 12)
 local marowakDeathTable = copyFrames(marowakImageTable, 13, 14)
 local marowakBoomerangTable = copyFrames(marowakImageTable, 15, 18)
 
-local marowakIdleAnimation = gfx.animation.loop.new(220, marowakIdleTable)
-local marowakThrowAnimation = gfx.animation.loop.new(90, marowakThrowTable)
-local marowakReturnAnimation = gfx.animation.loop.new(140, marowakReturnTable)
-local marowakRunAnimation = gfx.animation.loop.new(90, marowakRunTable)
-local marowakDeathAnimation = gfx.animation.loop.new(120, marowakDeathTable)
-local marowakBoomerangAnimation = gfx.animation.loop.new(70, marowakBoomerangTable)
-
-marowakThrowAnimation.shouldLoop = false
-marowakRunAnimation.shouldLoop = false
-marowakDeathAnimation.shouldLoop = false
+local function createAnimation(duration, frameTable, shouldLoop)
+    local animation = gfx.animation.loop.new(duration, frameTable)
+    if shouldLoop ~= nil then
+        animation.shouldLoop = shouldLoop
+    end
+    return animation
+end
 
 class('Marowak').extends(DefaultEnemy)
 function Marowak:init(speed, y, pattern, health, attackSpeed, attackReload)
-    local startX, startY = randomSpawnPoint()
+    activeMarowaks[self] = true
+    local startX, startY = randomSpawnPoint(self)
 
     Marowak.super.init(self, 0, startY, health or 4, attackSpeed, attackReload)
 
@@ -68,16 +116,21 @@ function Marowak:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.startY = startY
     self:moveTo(startX, startY)
 
-    self.deathAnimation = marowakDeathAnimation
-    self.idleAnimation = marowakIdleAnimation
-    self.throwAnimation = marowakThrowAnimation
-    self.returnAnimation = marowakReturnAnimation
-    self.runAnimation = marowakRunAnimation
+    self.deathAnimation = createAnimation(120, marowakDeathTable, false)
+    self.idleAnimation = createAnimation(220, marowakIdleTable, true)
+    self.throwAnimation = createAnimation(90, marowakThrowTable, false)
+    self.returnAnimation = createAnimation(140, marowakReturnTable, true)
+    self.runAnimation = createAnimation(90, marowakRunTable, false)
+    self.boomerangAnimation = createAnimation(70, marowakBoomerangTable, true)
     self.currentAnimation = self.idleAnimation
     self.currentAnimation.frame = self.currentAnimation.startFrame or 1
+    self:setImage(marowakIdleTable[1])
 
     self.state = "idle"
-    self.idleFramesRemaining = 180
+    self.idleFramesRemaining = 60
+    self.idlePatternCounter = 0
+    self.idleFirstImageFrames = 5
+    self.idleSecondImageFrames = 50
     self.returnTargetX = nil
     self.returnTargetY = nil
     self.projectile = nil
@@ -99,6 +152,14 @@ function Marowak:init(speed, y, pattern, health, attackSpeed, attackReload)
     self:setCollidesWithGroups({COLLISION_GROUPS.arrow, COLLISION_GROUPS.projectiles})
     self:setCollideRect(18, 20, 28, 28)
     self:setZIndex(1002)
+end
+
+function Marowak:setAnimationAndApply(animation)
+    self.currentAnimation = animation
+    if self.currentAnimation then
+        self.currentAnimation.frame = self.currentAnimation.startFrame or 1
+        self:setImage(self.currentAnimation:image())
+    end
 end
 
 function Marowak:triggerDeath()
@@ -130,10 +191,10 @@ function Marowak:spawnBoomerang()
     local ladder = GAME_OBJECT and GAME_OBJECT.ladder
     local targetX = ladder and ladder.x or (self.x - 120)
     local targetY = ladder and ladder.y or self.y
-    self.returnTargetX, self.returnTargetY = randomSpawnPoint()
+    self.returnTargetX, self.returnTargetY = randomSpawnPoint(self)
     self.returnLandingTriggered = false
     self.projectile = MarowakBoomerang(self, self.x + 10, self.y, targetX, targetY,
-        self.returnTargetX, self.returnTargetY, marowakBoomerangAnimation, self.projectileDamage)
+        self.returnTargetX, self.returnTargetY, self.boomerangAnimation, self.projectileDamage)
 end
 
 function Marowak:startThrow()
@@ -142,8 +203,7 @@ function Marowak:startThrow()
     end
 
     self.state = "throw"
-    self.currentAnimation = self.throwAnimation
-    self.currentAnimation.frame = self.currentAnimation.startFrame or 1
+    self:setAnimationAndApply(self.throwAnimation)
     self:setVisible(true)
     self:setCollideRect(18, 20, 28, 28)
 end
@@ -162,16 +222,17 @@ function Marowak:startReturnPhase(targetX, targetY)
         return
     end
 
-    self.returnTargetX = targetX
-    self.returnTargetY = targetY -20
+    local clampedX = clamp(targetX, MAROWAK_MIN_X, MAROWAK_MAX_X)
+    local clampedY = clamp(targetY - 20, MAROWAK_MIN_Y, MAROWAK_MAX_Y)
+    self.returnTargetX = clampedX
+    self.returnTargetY = clampedY
     self.state = "returning"
+    self:setAnimationAndApply(self.returnAnimation)
     self:setVisible(true)
-    self.currentAnimation = self.returnAnimation
-    self.currentAnimation.frame = self.currentAnimation.startFrame or 1
     self.returnLandingTriggered = false
     self.visibilityHoldFramesRemaining = nil
     self:setCollideRect(18, 20, 28, 28)
-    self:moveTo(targetX, targetY -20)
+    self:moveTo(clampedX, clampedY)
 end
 
 function Marowak:triggerReturnLanding()
@@ -180,10 +241,7 @@ function Marowak:triggerReturnLanding()
     end
 
     self.returnLandingTriggered = true
-    self.currentAnimation = self.runAnimation
-    if self.currentAnimation then
-        self.currentAnimation.frame = self.currentAnimation.startFrame or 1
-    end
+    self:setAnimationAndApply(self.runAnimation)
 
     if self.returnSnapTimer then
         self.returnSnapTimer:remove()
@@ -224,12 +282,13 @@ function Marowak:respawnAndThrow()
         return
     end
 
-    local startX, startY = randomSpawnPoint()
+    local startX, startY = randomSpawnPoint(self)
     self:moveTo(startX, startY)
     self.state = "idle"
-    self.currentAnimation = self.idleAnimation
-    self.currentAnimation.frame = self.currentAnimation.startFrame or 1
-    self.idleFramesRemaining = 180
+    self:setAnimationAndApply(self.idleAnimation)
+    self:setImage(marowakIdleTable[1])
+    self.idlePatternCounter = 0
+    self.idleFramesRemaining = 60
     self.respawnFramesRemaining = nil
     self:setVisible(true)
     self:setCollideRect(18, 20, 28, 28)
@@ -257,10 +316,17 @@ function Marowak:update()
     if self.state == "idle" then
         self:setVisible(true)
         self.currentAnimation = self.idleAnimation
-        self.idleFramesRemaining = math.max(0, (self.idleFramesRemaining or 180) - 1)
-        if self.currentAnimation then
-            self:setImage(self.currentAnimation:image())
+        self.idlePatternCounter = (self.idlePatternCounter or 0) + 1
+        local firstImageFrames = self.idleFirstImageFrames or 50
+        local secondImageFrames = self.idleSecondImageFrames or 5
+        local idleCycleFrames = firstImageFrames + secondImageFrames
+        local idlePhase = ((self.idlePatternCounter - 1) % idleCycleFrames) + 1
+        local idleImageIndex = 2
+        if idlePhase <= firstImageFrames then
+            idleImageIndex = 1
         end
+        self.idleFramesRemaining = math.max(0, (self.idleFramesRemaining or 180) - 1)
+        self:setImage(marowakIdleTable[idleImageIndex])
         if self.idleFramesRemaining <= 0 then
             self:startThrow()
         end
@@ -334,7 +400,10 @@ function MarowakBoomerang:init(owner, startX, startY, outTargetX, outTargetY, re
     self.returnTargetX = returnTargetX
     self.returnTargetY = returnTargetY
     self.damage = damage or 1
-    self.currentAnimation = animation or marowakBoomerangAnimation
+    self.currentAnimation = animation or createAnimation(70, marowakBoomerangTable, true)
+    if self.currentAnimation and self.currentAnimation.frame ~= nil then
+        self.currentAnimation.frame = self.currentAnimation.startFrame or 1
+    end
     self.phase = "out"
     self.phaseFrame = 0
     self.outDistance = math.sqrt((self.outTargetX - self.startX) * (self.outTargetX - self.startX) +

@@ -126,6 +126,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.patterns = DIFFICULTY_MED_PATTERNS
   self.currentLvl = lvl
   self.score = score
+  initBg()
   self.hero = Hero()
   self.heroIndicator = HeroIndicator(self.hero)
   self.ladder = Ladder()
@@ -184,7 +185,43 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.crescentBeamActivated = false
   self.razorWispActivated = false
   self.debugAbilityMenuShown = false
+  self:startIntro()
   self:startLvl()
+end
+
+-- Level 1 intro: the ladder (with the hero) descends from above the screen and the
+-- player gets control only once it reaches the starting position.
+function Game:startIntro()
+  self.introActive = true
+  self.introStartPosition = -80
+  self.introTargetPosition = self.ladder.position
+  self.ladder.position = self.introStartPosition
+  self.hero.canMove = false
+  self.hero.canShoot = false
+  self.ladder.canMove = false
+  -- Keep the camera at the final starting framing while the hero descends.
+  local x = gfx.getDrawOffset()
+  local offsetY = math.max(self.ladder.offsetYMin, math.min(self.ladder.offsetYMax, -self.introTargetPosition + 80))
+  gfx.setDrawOffset(x, offsetY)
+end
+
+function Game:updateIntro()
+  local ladder = self.ladder
+  local remaining = self.introTargetPosition - ladder.position
+  local speed = math.max(1, math.min(6, remaining * 0.08))
+  if remaining <= speed then
+    ladder.position = self.introTargetPosition
+    self:finishIntro()
+    return
+  end
+  ladder.position = ladder.position + speed
+end
+
+function Game:finishIntro()
+  self.introActive = false
+  self:startCrankMovement()
+  self:startHeroArrowShoot()
+  self:spawnEnemies()
 end
 
 function Game:startLvl()
@@ -222,6 +259,9 @@ function Game:startLvl()
       pd.timer.new(800, openAbilityMenuForTesting)
     end
 
+    if self.introActive then
+      return
+    end
     self:spawnEnemies()
 end
 
