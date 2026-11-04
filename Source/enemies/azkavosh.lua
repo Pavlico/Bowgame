@@ -10,22 +10,28 @@ import 'enemies/fly'
 
 local gfx = playdate.graphics
 local pd = playdate
-local idleImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/demonidle")
+local idleImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-idle")
 local idleAnimation = gfx.animation.loop.new(125, idleImageTable)
-local flyupImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/demonidle")
+local flyupImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-idle")
 local flyupAnimation = gfx.animation.loop.new(75, flyupImageTable)
-local deathImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/demondeath")
+local deathImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-death")
 local deathAnimation = gfx.animation.loop.new(100, deathImageTable)
-local attackImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/demonattack")
+local attackImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-attack")
 local attackAnimation = gfx.animation.loop.new(125, attackImageTable)
 local projectileImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/icepick")
 local projectileAnimation = gfx.animation.loop.new(75, projectileImageTable)
 local fireSkullImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/fireskull")
 local fireSkullAnimation = gfx.animation.loop.new(100, fireSkullImageTable)
-local spawnImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/demonspawn")
+local spawnImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-idle")
 local spawnAnimation = gfx.animation.loop.new(125, spawnImageTable)
-local skullImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/skullhead")
-local skullAnimation = gfx.animation.loop.new(100, skullImageTable)
+local toggleImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-toggle")
+local toggleAnimation = gfx.animation.loop.new(100, toggleImageTable)
+toggleAnimation.shouldLoop = false
+local showImageTable, result = gfx.imagetable.new("images/enemies/azkavosh/azkavosh-show")
+local showAnimation = gfx.animation.loop.new(100, showImageTable)
+showAnimation.shouldLoop = false
+-- The skull form is simply the last frame of the toggle animation, held still.
+local skullAnimation = { image = function() return toggleImageTable[#toggleImageTable] end }
 deathAnimation.shouldLoop = false
 attackAnimation.shouldLoop = false
 class('Azkavosh').extends(Boss)
@@ -39,6 +45,7 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.idleAnimation = idleAnimation
     self.attackAnimation = attackAnimation
     self.currentAnimation = idleAnimation
+    self:setImage(self.currentAnimation:image())
     self.flyupAnimation = flyupAnimation
     self.fadedAlpha = 1
     self.skull = 5
@@ -57,7 +64,7 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
         {1,3,1,2,3,2,1,3,1,2,1,3,1}
     }
     self.currentSpell = 0
-    self:setCollideRect(45,34,30,30)
+    self:setCollideRect(31,61,18,18)
     self:setZIndex(100)
     self:moveTo(self.startX, self.startY)
     local segment = pd.geometry.lineSegment.new(self.startX, self.startY, 250, self.startY)
@@ -69,14 +76,27 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.flySpawn = 2500
     self.breathAnimator = nil
     self.flyies = {}
+    GAME_OBJECT.ladder:setStage('midtop', 'top')
     function moveToTopArena()
-        local segment = pd.geometry.lineSegment.new(250, self.startY, 250, -170)
+        local segment = pd.geometry.lineSegment.new(250, self.startY, 250, -140)
         local travelTime = 3000 -- docelowo wiekszy
         local easingFunc = pd.easingFunctions.linear
         local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
         self:setAnimator(animatorFly)
     end
     pd.timer.new(2000, moveToTopArena)
+    self.heroLocked = false
+    self.introLock = true
+    self.talking = false
+    self.speechCloud = nil
+    self.firstSpellDelay = 1000
+    self:lockHero()
+    pd.timer.new(1000, function()
+        self:heroSay("Huh, and what the hell is that!?")
+    end)
+    pd.timer.new(3000, function()
+        self:heroSay("Hey! You think I will let<br> just you go!?")
+    end)
     self.abilityEnded = true
     self.initNewAttack = true
     self.timeBetweenSpells = 4000
@@ -128,15 +148,73 @@ function Azkavosh:remove()
     Azkavosh.super.remove(self)
 end
 
+function Azkavosh:lockHero()
+    self.heroLocked = true
+    GAME_OBJECT:stopCrankMovement()
+    GAME_OBJECT:stopHeroArrowShoot()
+end
+
+function Azkavosh:unlockHero()
+    self.heroLocked = false
+    GAME_OBJECT:startCrankMovement()
+    GAME_OBJECT:startHeroArrowShoot()
+end
+
+-- Only one speech bubble at a time so lines never overlap.
+function Azkavosh:heroSay(text)
+    if self.speechCloud ~= nil then
+        self.speechCloud:remove()
+    end
+    self.speechCloud = TalkCloud('hero', text)
+end
+
+function Azkavosh:say(text)
+    if self.speechCloud ~= nil then
+        self.speechCloud:remove()
+    end
+    self.speechCloud = TalkCloud('azkavosh', text, self.x - 25, self.y - 55, { pointerDirection = "right" })
+end
+
+function Azkavosh:startFightDialogue()
+    self.talking = true
+    self:lockHero()
+    self:say("mmm funny<br>little human...")
+    pd.timer.new(2000, function()
+        self:say("die....")
+    end)
+    pd.timer.new(4000, function()
+        self:heroSay("Who? Me?<br>Don't think so!")
+    end)
+    pd.timer.new(8000, function()
+        self.talking = false
+        self:unlockHero()
+    end)
+end
+
 function Azkavosh:update()
     Azkavosh.super.update(self)
+    if self.heroLocked == true then
+        -- Game code can re-enable controls (e.g. after the intro), so keep them off.
+        self:lockHero()
+        if self.introLock == true and self.y <= 100 and not GAME_OBJECT.introActive then
+            self.introLock = false
+            self:unlockHero()
+        end
+    end
     if self.fightStarted == false then
         if GAME_OBJECT.hero.position < -161 then
             self.fightStarted = true
+            self:startFightDialogue()
         end
         return
     end
+    if self.talking == true then
+        return
+    end
     self:lvlManage()
+    if self.health > 0 then
+        self:manageSpecialAttackAnimations()
+    end
     if self.currentAnimation == self.deathAnimation then
         for i = 1, #self.flyies do
             self.flyies[i]:triggerDeath()
@@ -173,7 +251,7 @@ function Azkavosh:update()
         self.inAbility = false
         self.currentAnimation = self.idleAnimation
         self.breathAnimator = nil
-        self:setCollideRect(45,34,30,30)
+        self:setCollideRect(31,61,18,18)
         self.abilityTimer:remove()
     end
     if self.initNewAttack == true and self.abilityEnded == true then
@@ -201,7 +279,9 @@ function Azkavosh:update()
                 self:initSpecialAttack()
             end
         end
-        self.nextSpellTimer = pd.timer.new(self.timeBetweenSpells, initAttack)
+        local spellDelay = self.firstSpellDelay or self.timeBetweenSpells
+        self.firstSpellDelay = nil
+        self.nextSpellTimer = pd.timer.new(spellDelay, initAttack)
     end
 end
 
@@ -209,7 +289,7 @@ function Azkavosh:initBreath()
     self.inAbility = true
     self:flyUp()
     function breath()
-        self:setCollideRect(65,64,30,30)
+        self:setCollideRect(17,51,27,18)
         local segment = pd.geometry.lineSegment.new(350, -410, 350, -50)
         local travelTime = 8000
         local easingFunc = pd.easingFunctions.linear
@@ -241,10 +321,12 @@ function Azkavosh:initSkullAttack()
         pd.timer.new(travelTime, endAttack)
         self:setAnimator(animatorFly)
         function spawnFireSkull()
+            local skullX = self.x - 15
+            local skullY = self.y + 53
             if self.fireSkullModifier == -1 then
-                FireSkull(self.x - 50, self.y - 3, self, -1)
+                FireSkull(skullX, skullY, self, -1)
             else 
-                FireSkull(self.x + 25, self.y + 3, self, 1)
+                FireSkull(skullX, skullY, self, 1)
             end
             self.fireSkullCount = self.fireSkullCount + 1
             self.fireSkullModifier = self.fireSkullModifier * -1
@@ -260,8 +342,31 @@ end
 function Azkavosh:initSpecialAttack()
     self.inAbility = true
     self:clearCollideRect()
-    self.disappear = true
-    self.skullSprite = Skull(self.x, self.y, self)
+    self.toggling = true
+    toggleAnimation.frame = toggleAnimation.startFrame
+    self.currentAnimation = toggleAnimation
+end
+
+function Azkavosh:manageSpecialAttackAnimations()
+    if self.toggling == true and self.currentAnimation:isValid() == false then
+        self.toggling = false
+        self:setVisible(false)
+        self.skullSprite = Skull(self.x, self.y, self)
+    end
+    if self.showing == true and self.currentAnimation:isValid() == false then
+        self.showing = false
+        self.inAbility = false
+        self.currentAnimation = self.idleAnimation
+        self:setCollideRect(31,61,18,18)
+    end
+end
+
+function Azkavosh:showFromSkull(x, y)
+    self:moveTo(x, y)
+    self:setVisible(true)
+    self.showing = true
+    showAnimation.frame = showAnimation.startFrame
+    self.currentAnimation = showAnimation
 end
 
 function Azkavosh:flyUp()
@@ -274,7 +379,7 @@ function Azkavosh:breath()
     function fire()
         self.attackAnimation.frame = 1
         self.currentAnimation = self.attackAnimation
-        AzkavoshProjectile(self.x - 20, self.y + 5, projectileAnimation, 2, 5, 1)
+        AzkavoshProjectile(self.x - 30, self.y, projectileAnimation, 2, 5, 1)
     end
     function startFireing()
         self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(800, 800, fire)
@@ -295,8 +400,40 @@ function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg, fr
 
 end
 
+-- Flies in a horizontal line toward the hero's side (the ladder)
+function AzkavoshProjectile:generateProjectilePattern(x, y)
+    local ladder = GAME_OBJECT and GAME_OBJECT.ladder
+    local targetX = (ladder and ladder.x or (x - 350)) - 50
+    local startX = x - 15
+    local startY = y - 10
+    local segment = pd.geometry.lineSegment.new(startX, startY, targetX, startY)
+    local travelTime = math.max(700, (segment:length() / 216) * 1000)
+    return gfx.animator.new(travelTime, segment, pd.easingFunctions.linear)
+end
+
 function AzkavoshProjectile:update()
-    AzkavoshProjectile.super.update(self)
+    -- Not calling BossProjectile:update: it removes projectiles on tower contact without dealing damage.
+    self:setImage(self.currentAnimation:image())
+    self:moveTo(self.currentAnimator:currentValue())
+    if self.currentAnimator:ended() then
+        self:remove()
+        return
+    end
+    applyHitToLadder(self)
+end
+
+function applyHitToLadder(projectile)
+    local ladder = GAME_OBJECT and GAME_OBJECT.ladder
+    if projectile.hit == true or ladder == nil or GAME_OBJECT.gameEnded then
+        return
+    end
+    local px, py, pw, ph = projectile:getBounds()
+    local lx, ly, lw, lh = ladder:getBounds()
+    if px < lx + lw and px + pw > lx and py < ly + lh and py + ph > ly then
+        projectile.hit = true
+        ladder:applyHit(projectile.dmg)
+        projectile:remove()
+    end
 end
 
 function Azkavosh:generateUpLinePattern()
@@ -312,12 +449,12 @@ end
 class("Skull").extends(gfx.sprite)
 function Skull:init(x, y, azkavosh)
     Skull.super.init(self)
-    self:moveTo(x,y)
-    local animator = self:generateChaoticPattern(self.x - 20, self.y - 20)
+    self:moveTo(x - 20, y)
+    local animator = self:generateChaoticPattern(self.x, self.y)
     self.animator = animator
     self:setAnimator(animator)
     self.currentAnimation = skullAnimation
-    self:setCollideRect(13,17,35,30)
+    self:setCollideRect(26,56,24,24)
     self:setGroups(COLLISION_GROUPS.enemies)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
     self:setTag(ENEMY_TAG)
@@ -331,9 +468,13 @@ function Skull:init(x, y, azkavosh)
             if self.demon.health <= 0 then
                 return
             end
-            local fly = Fly(1, self.y, "line", 1, 2, 2)
+            -- The skull wanders past the screen edges and above/below the hero's shooting range;
+            -- clamp so flies only appear where arrows can actually reach them.
+            local flyX = math.max(60, math.min(380, self.x)) - 20
+            local flyY = math.max(-190, math.min(-30, self.y))
+            local fly = Fly(1, flyY, "line", 1, 2, 2)
             fly.readyToFire = true
-            fly:moveTo(self.x, self.y)
+            fly:moveTo(flyX, flyY)
             fly.countForEnd = false
             table.insert(self.demon.flyies, fly) 
         end
@@ -397,8 +538,8 @@ end
 function Skull:update()
     Skull.super.update(self)
     if self.demon.health <= 0 then
-        self.demon:moveTo(self.x + 20, self.y + 20)
-        self.demon.disappear = false
+        self.demon:moveTo(self.x, self.y)
+        self.demon:setVisible(true)
         if self.abilityTimer~= nil then
             self.abilityTimer:remove()
         end
@@ -406,10 +547,7 @@ function Skull:update()
     end
     self:setImage(self.currentAnimation:image())
     if self.animator:ended() then
-        self.demon.disappear = false
-        self.demon.inAbility = false
-        self.demon:moveTo(self.x + 20, self.y + 20)
-        self.demon:setCollideRect(45,34,30,30)
+        self.demon:showFromSkull(self.x, self.y)
         if self.abilityTimer~= nil then
             self.abilityTimer:remove()
         end
@@ -463,13 +601,14 @@ function FireSkull:init(x, y, azkavosh, modifier)
     function remove()
         self:remove()
     end
-    pd.timer.new(3000, remove)
+    pd.timer.new(5800, remove)
     self:add()
 end
 
 function FireSkull:update()
     FireSkull.super.update(self)
     self:setImage(self.currentAnimation:image())
+    applyHitToLadder(self)
 end
 
 function FireSkull:generateLinePattern(modifier)
@@ -478,8 +617,14 @@ function FireSkull:generateLinePattern(modifier)
     local ladder = GAME_OBJECT and GAME_OBJECT.ladder
     local targetX = ladder and ladder.x or -50
     local targetY = ladder and ladder.y or (GAME_OBJECT and GAME_OBJECT.hero and GAME_OBJECT.hero.y or y)
+    local dx, dy = targetX - x, targetY - y
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len > 0 then
+        targetX = targetX + dx / len * 50
+        targetY = targetY + dy / len * 50
+    end
     local segment = pd.geometry.lineSegment.new(x, y, targetX, targetY)
-    local travelTime = 2000
+    local travelTime = 5700
     local easingFunc = pd.easingFunctions.inSine
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
     return animatorFly

@@ -100,8 +100,8 @@ LEVEL_LENGTH_MULTIPLIER = 5
 
 -- Per-level enemy composition: introduce one new type at a time, then lean into heavy
 -- Warlock/Hopper waves later. Falls back to the last defined level for anything beyond
--- this list (matches Game.lastLvl = 15). Counts here are pre-multiplier; the actual
--- spawned total is count * LEVEL_LENGTH_MULTIPLIER.
+-- this list (matches Game.lastLvl = 16). Ordinary enemy counts are pre-multiplier;
+-- boss plans spawn their listed count.
 LEVEL_ENEMY_PLANS = {
   [1]  = { { Marowak, 1 } },
   [2]  = { { Buzzin, 6 }, { Warlock, 2 } },
@@ -118,6 +118,7 @@ LEVEL_ENEMY_PLANS = {
   [13] = { { Buzzin, 10 }, { Krobelus, 3 }, { Fly, 6 } },
   [14] = { { Hopper, 5 }, { Fly, 8 },{ Warlock, 2 } },
   [15] = { { Fly, 8 }, { Buzzin, 10 }, { Hopper, 20 }, { Warlock, 5 }, { Krobelus, 3 } },
+  [16] = { { Azkavosh, 1 } },
 }
 
 class('Game').extends()
@@ -158,7 +159,7 @@ function Game:init(difficulty, lvl, score, spriteCount)
   self.lvlEnded = false
   self.pause = false
   self.upgradeMenuActive = false
-  self.lastLvl = 15
+  self.lastLvl = 16
   self.streakValue = DEBUG_TEST_SOUL_VALUE or 0
   self.endStreakValue = 15
   self.currentCoins = 0
@@ -229,6 +230,9 @@ function Game:startLvl()
     return
   end
     self.currentLvl = self.currentLvl+1
+    if self.currentLvl > self.lastLvl then
+      return
+    end
     self.lvlEnded = false
     self.pause = false
     self.upgradeMenuActive = false
@@ -329,7 +333,11 @@ function Game:spawnEnemies()
   end
 
   for _, group in ipairs(plan) do
-    self:generateEnemies(group[1], group[2] * LEVEL_LENGTH_MULTIPLIER)
+    local spawnAmount = group[2]
+    if group[1] ~= Azkavosh then
+      spawnAmount = spawnAmount * LEVEL_LENGTH_MULTIPLIER
+    end
+    self:generateEnemies(group[1], spawnAmount)
   end
 end
 

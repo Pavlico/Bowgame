@@ -815,6 +815,11 @@ function OpeningScene:init(startGameCallback)
     OPENING_SCENE = self
     self.startGameCallback = startGameCallback or function() end
     self.skipConfirmArmed = false
+    self.skipInputEnabled = false
+    self.skipInputTimer = pd.timer.new(500, function()
+        self.skipInputEnabled = true
+        self.skipInputTimer = nil
+    end)
 
     self.bg = gfx.sprite.new()
     local castleImage = openingCastleTable and openingCastleTable[1] or gfx.image.new("images/background/opening-castle")
@@ -1064,7 +1069,7 @@ function OpeningScene:update()
         return
     end
 
-    if pd.buttonJustPressed(pd.kButtonA) then
+    if self.skipInputEnabled and pd.buttonJustPressed(pd.kButtonA) then
         if self.skipConfirmArmed == true then
             self:finish()
             return
@@ -1138,6 +1143,10 @@ function OpeningScene:finish()
         return
     end
     self.finished = true
+    if self.skipInputTimer ~= nil then
+        self.skipInputTimer:remove()
+        self.skipInputTimer = nil
+    end
     if OPENING_SCENE == self then
         OPENING_SCENE = nil
     end
@@ -1206,6 +1215,13 @@ function OpeningScene2:init(startGameCallback)
     self.startGameCallback = startGameCallback or function() end
     self.finished = false
     self.skipConfirmArmed = false
+    self.skipInputEnabled = false
+    self.skipInputTimer = pd.timer.new(500, function()
+        if self.finished ~= true then
+            self.skipInputEnabled = true
+        end
+        self.skipInputTimer = nil
+    end)
     self.finishTimer = nil
     self.dialogueTimers = {}
     self.dialogueClouds = {}
@@ -1702,9 +1718,12 @@ function OpeningScene2:update()
         self.hero:setImage(openingGameplayHeroAnimator:image())
     end
 
-    if pd.buttonJustPressed(pd.kButtonA) then
+    if self.skipInputEnabled and pd.buttonJustPressed(pd.kButtonA) then
         if self.skipConfirmArmed == true then
+            -- Cover the screen (drawn last every frame in main.lua) before and during game setup.
+            BLACKOUT_UNTIL = math.huge
             self:finish()
+            BLACKOUT_UNTIL = pd.getCurrentTimeMilliseconds() + 1000
             return
         end
         self.skipConfirmArmed = true
@@ -1909,6 +1928,10 @@ function OpeningScene2:finish()
         return
     end
     self.finished = true
+    if self.skipInputTimer ~= nil then
+        self.skipInputTimer:remove()
+        self.skipInputTimer = nil
+    end
 
     if OPENING_SCENE == self then
         OPENING_SCENE = nil

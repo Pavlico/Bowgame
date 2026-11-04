@@ -38,7 +38,7 @@ function pd.start()
   -- background are intentionally skipped during the opening sequence.
   local spriteCount = gfx.sprite.spriteCount()
   local startGame = function()
-    GAME_OBJECT = Game(_, 0, 0, spriteCount)
+    GAME_OBJECT = Game(_, 15, 0, spriteCount)
     if DEBUG_TEST_LOADOUT_ENABLED then
       GAME_OBJECT.upgrades:applyTestLoadout(DEBUG_TEST_LOADOUT)
     end
@@ -78,7 +78,7 @@ function pd.update()
   pd.drawFPS(380, 200)
   gfx.setBackgroundColor(gfx.kColorBlack)
   if GAME_OBJECT ~= nil then
-    if ended == false and GAME_OBJECT.currentLvl == GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp <= 0 then
+    if ended == false and GAME_OBJECT.currentLvl > GAME_OBJECT.lastLvl or ended == false and GAME_OBJECT.tower.hp <= 0 then
       ended = true
       EndGame(GAME_OBJECT.tower.hp)
     end
@@ -131,5 +131,15 @@ function pd.update()
     end
 
   end
+  if BLACKOUT_UNTIL ~= nil then
+    if pd.getCurrentTimeMilliseconds() < BLACKOUT_UNTIL then
+      local offsetX, offsetY = gfx.getDrawOffset()
+      gfx.setDrawOffset(0, 0)
+      gfx.setColor(gfx.kColorBlack)
+      gfx.fillRect(0, 0, 400, 240)
+      gfx.setDrawOffset(offsetX, offsetY)
+    else
+      BLACKOUT_UNTIL = nil
+    end
+  end
 end
-

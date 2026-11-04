@@ -88,6 +88,9 @@ function Ladder:update()
         GAME_OBJECT:updateIntro()
     elseif self.canMove == true and GAME_OBJECT.pause == false or GAME_OBJECT.tower.hp <= 0 then
         self:moveLadder()
+    else
+        -- Discard crank movement made while locked, otherwise it is applied as a jump on unlock.
+        pd.getCrankTicks(90)
     end
     self:moveTo(self.positionX, self.position)
     if GAME_OBJECT.introActive ~= true and (GAME_OBJECT.hero.inAbility == false or GAME_OBJECT.tower.hp <= 0) then
