@@ -77,6 +77,8 @@ function Azkavosh:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.breathAnimator = nil
     self.flyies = {}
     GAME_OBJECT.ladder:setStage('midtop', 'top')
+    -- Level 16 starts with a boss dialogue; "first blood" lines don't belong in this fight.
+    GAME_OBJECT.talks.firstblood = false
     function moveToTopArena()
         local segment = pd.geometry.lineSegment.new(250, self.startY, 250, -140)
         local travelTime = 3000 -- docelowo wiekszy
@@ -202,6 +204,14 @@ function Azkavosh:update()
         end
     end
     if self.fightStarted == false then
+        local ladder = GAME_OBJECT.ladder
+        -- Once the helicopter is attached, the ladder carries the hero up to the arena by itself.
+        if ladder.helicopter ~= nil and self.introLock == false and GAME_OBJECT.hero.position >= -161 then
+            if self.heroLocked == false then
+                self:lockHero()
+            end
+            ladder.position = math.max(-175, ladder.position - 3)
+        end
         if GAME_OBJECT.hero.position < -161 then
             self.fightStarted = true
             self:startFightDialogue()
@@ -268,7 +278,10 @@ function Azkavosh:update()
             else
                 spellNum = math.random(1,3)
             end
-            -- print(spellNum)
+            -- Too many flies alive: replace the skull special with icepeak or fire skulls.
+            if spellNum == 3 and self:aliveFlyCount() > 12 then
+                spellNum = math.random(1, 2)
+            end
             if spellNum == 1 then
                 self:initBreath()
             end
@@ -285,13 +298,25 @@ function Azkavosh:update()
     end
 end
 
+function Azkavosh:aliveFlyCount()
+    local alive = {}
+    for i = 1, #self.flyies do
+        local fly = self.flyies[i]
+        if fly.dead ~= true and fly.health > 0 then
+            table.insert(alive, fly)
+        end
+    end
+    self.flyies = alive
+    return #alive
+end
+
 function Azkavosh:initBreath()
     self.inAbility = true
     self:flyUp()
     function breath()
         self:setCollideRect(17,51,27,18)
-        local segment = pd.geometry.lineSegment.new(350, -410, 350, -50)
-        local travelTime = 8000
+        local segment = pd.geometry.lineSegment.new(350, -410, 350, -7)
+        local travelTime = 7467
         local easingFunc = pd.easingFunctions.linear
         local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
         self:setAnimator(animatorFly)
@@ -311,7 +336,7 @@ function Azkavosh:initSkullAttack()
     function spawn()
         self.currentAnimation = spawnAnimation
         local segment = pd.geometry.lineSegment.new(350, -290, 350, -40)
-        local travelTime = 7000
+        local travelTime = 5385
         local easingFunc = pd.easingFunctions.linear
         local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
         function endAttack()
@@ -332,7 +357,7 @@ function Azkavosh:initSkullAttack()
             self.fireSkullModifier = self.fireSkullModifier * -1
         end
         function fireWithDelay()
-            self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(7000 / self.skull,7000 / self.skull, spawnFireSkull)
+            self.abilityTimer = pd.timer.keyRepeatTimerWithDelay(5385 / self.skull,5385 / self.skull, spawnFireSkull)
         end
         pd.timer.new(1000, fireWithDelay)
         end
@@ -395,7 +420,8 @@ class("AzkavoshProjectile").extends(BossProjectile)
 function AzkavoshProjectile:init(x, y, animation, attackProjectileSpeed, dmg, frameStart)
     AzkavoshProjectile.super.init(self, x, y, animation, attackProjectileSpeed, dmg, frameStart)
     self.attackProjectileSpeed = 210
-    self:setCollideRect(0, 15, 30, 10)
+    self:setCollideRect(0, 19, 30, 2)
+    self.hitOffsetX, self.hitOffsetY, self.hitWidth, self.hitHeight = 0, 19, 30, 2
     self:add()
 
 end
@@ -427,8 +453,13 @@ function applyHitToLadder(projectile)
     if projectile.hit == true or ladder == nil or GAME_OBJECT.gameEnded then
         return
     end
-    local px, py, pw, ph = projectile:getBounds()
-    local lx, ly, lw, lh = ladder:getBounds()
+    -- World-space boxes from sprite bounds plus the known collide offsets (collide APIs are sprite-relative).
+    local bx, by = projectile:getBounds()
+    local px, py, pw, ph = bx + (projectile.hitOffsetX or 0), by + (projectile.hitOffsetY or 0),
+        projectile.hitWidth or 30, projectile.hitHeight or 10
+    -- The ladder's collide box excludes its top 20px (the helicopter attachment area).
+    local lbx, lby, lw, lfullH = ladder:getBounds()
+    local lx, ly, lh = lbx, lby + 20, lfullH - 20
     if px < lx + lw and px + pw > lx and py < ly + lh and py + ph > ly then
         projectile.hit = true
         ladder:applyHit(projectile.dmg)
@@ -463,9 +494,10 @@ function Skull:init(x, y, azkavosh)
     self.canUpdateDamage = true
     self.attackTime = 12000
     self.flyies = {}
+    self.blinkStart = pd.getCurrentTimeMilliseconds()
     function initSpawn()
         function spawnFly()
-            if self.demon.health <= 0 then
+            if self.demon.health <= 0 or self.demon:aliveFlyCount() >= 12 then
                 return
             end
             -- The skull wanders past the screen edges and above/below the hero's shooting range;
@@ -545,7 +577,14 @@ function Skull:update()
         end
         self:remove()
     end
-    self:setImage(self.currentAnimation:image())
+    -- The skull form blinks: normal and inverted colors, switching every second.
+    local blinkInverted = math.floor((pd.getCurrentTimeMilliseconds() - self.blinkStart) / 1000) % 2 == 1
+    local skullImage = self.currentAnimation:image()
+    if blinkInverted then
+        self.invertedSkullImage = self.invertedSkullImage or skullImage:invertedImage()
+        skullImage = self.invertedSkullImage
+    end
+    self:setImage(skullImage)
     if self.animator:ended() then
         self.demon:showFromSkull(self.x, self.y)
         if self.abilityTimer~= nil then
@@ -591,6 +630,7 @@ function FireSkull:init(x, y, azkavosh, modifier)
     self:setAnimator(animator)
     self.currentAnimation = fireSkullAnimation
     self:setCollideRect(5,15,25,25)
+    self.hitOffsetX, self.hitOffsetY, self.hitWidth, self.hitHeight = 5, 15, 25, 25
     self:setGroups(COLLISION_GROUPS.projectiles)
     self:setCollidesWithGroups({COLLISION_GROUPS.ladder})
     self:setTag(ENEMY_PROJECTILE_TAG)
@@ -601,7 +641,7 @@ function FireSkull:init(x, y, azkavosh, modifier)
     function remove()
         self:remove()
     end
-    pd.timer.new(5800, remove)
+    pd.timer.new(4500, remove)
     self:add()
 end
 
@@ -624,7 +664,7 @@ function FireSkull:generateLinePattern(modifier)
         targetY = targetY + dy / len * 50
     end
     local segment = pd.geometry.lineSegment.new(x, y, targetX, targetY)
-    local travelTime = 5700
+    local travelTime = 4385
     local easingFunc = pd.easingFunctions.inSine
     local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
     return animatorFly

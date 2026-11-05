@@ -403,7 +403,10 @@ function Projectile:update()
 
         if self.collisionActive then
             local xWindow = self.x <= self.collisionXMax + 6 and self.x >= self.collisionXMin - 6
-            local yWindow = math.abs((self.y or 0) - ladderHitY) <= 30
+            -- Test against the ladder's real extent. Using ladderHitY (ladder.y + random impactOffset
+            -- of up to +-40) with a +-30 window let shots hit up to 70px away from the ladder center.
+            local _, ladderTop, _, ladderFullHeight = ladder:getBounds()
+            local yWindow = (self.y or 0) >= ladderTop and (self.y or 0) <= ladderTop + ladderFullHeight
             if xWindow and yWindow then
                 self.hit = true
                 ladder:applyHit(self.dmg)
