@@ -189,7 +189,8 @@ function Marowak:spawnBoomerang()
     end
 
     local ladder = GAME_OBJECT and GAME_OBJECT.ladder
-    local targetX = ladder and ladder.x or (self.x - 120)
+    local ladderWidth = ladder and select(1, ladder:getSize()) or 0
+    local targetX = ladder and (ladder.x + ladderWidth / 2) or (self.x - 120)
     local targetY = ladder and ladder.y or self.y
     self.returnTargetX, self.returnTargetY = randomSpawnPoint(self)
     self.returnLandingTriggered = false
@@ -450,7 +451,12 @@ function MarowakBoomerang:update()
         if progress >= 1 then
             local ladder = GAME_OBJECT and GAME_OBJECT.ladder
             if ladder and GAME_OBJECT and GAME_OBJECT.gameEnded == false then
-                ladder:applyHit(self.damage)
+                -- only hit if the boomerang actually reached the ladder's current bounds
+                local margin = 6
+                local lx, ly, lw, lh = ladder:getBounds()
+                if x >= lx - margin and x <= lx + lw + margin and y >= ly - margin and y <= ly + lh + margin then
+                    ladder:applyHit(self.damage)
+                end
             end
             if self.owner then
                 self.owner:startReturnPhase(self.returnTargetX, self.returnTargetY)

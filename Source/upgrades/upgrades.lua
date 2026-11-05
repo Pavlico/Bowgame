@@ -21,6 +21,7 @@ import "upgrades/shieldUpgrades/aeonGoldArrow"
 import "upgrades/generic/SoulMask"
 import "upgrades/generic/ElvenWindow"
 import "upgrades/generic/ElvenQuiver"
+import "upgrades/generic/BombShot"
 import "upgrades/generic/BirchWisp"
 import "upgrades/generic/WillowWisp"
 import "upgrades/generic/OakWisp"
@@ -64,6 +65,7 @@ function Upgrades:init()
         SoulMask(false, 1),
         ElvenWindow(false, 1),
         ElvenQuiver(false, 1),
+        BombShot(false, 1),
         BirchWisp(false, 1),
         OakWisp(false, 1),
         WillowWisp(false, 1),
@@ -96,7 +98,7 @@ end
 
 function Upgrades:updateAvailableLvl(id)
     local currentLvl = self.list[id].lvlShop
-    if currentLvl < 3 then
+    if currentLvl < (self.list[id].maxLvl or 3) then
         self.list[id].lvlShop = currentLvl + 1
         if currentLvl + 1 == 2 then
             self.list[id].description = self.list[id].descriptionLvlTwo
@@ -150,7 +152,7 @@ end
 
 function Upgrades:updateActiveList(upgrade)
     local lvl = upgrade.lvl
-    if self.activeList[upgrade.id] ~= nil and lvl < 3 then
+    if self.activeList[upgrade.id] ~= nil and lvl < (upgrade.maxLvl or 3) then
          lvl = lvl + 1
     end
     self.activeList[upgrade.id] = upgrade

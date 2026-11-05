@@ -44,12 +44,12 @@ function Hero:init()
     self.quiverSizeUpgrade = 0
     self.quiverSize = 2
     self.quiverDefaultSize = 2
-    self.quiverCurrent = self.quiverSize
-    self.quiverReplenishTimeUpgrade = 0
-    self.quiverReplenishTime = 3000
+    self.quiverCurrent = 0
     self.inAbility = false
     self.talks = false
     self.quiverBirch = false
+    self.specialArrowType = nil
+    self.bombRadius = 0
     self.upgrades = {}
     
     Hero:resetAnimations()
@@ -61,13 +61,16 @@ function Hero:update()
     Hero.super.update(self)
     self.position = GAME_OBJECT.ladder.position + 10
     if self.canShoot == true and pd.buttonJustPressed(pd.kButtonB) and GAME_OBJECT.pause == false then
-        if self.quiverCurrent > 0 then
+        if true then
             self:resetAnimations()
             self.load = true
             if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.arrowPower < 5 then
                 self.arrowSprite:remove()
             end
             self.arrowSprite = Arrow(self.position)
+            if self.specialArrowType == "bomb" and self.quiverCurrent > 0 then
+                self.arrowSprite.bombRadius = self.bombRadius
+            end
             if GAME_OBJECT.goldArrowPending and GAME_OBJECT.goldArrowPending > 0 then
                 self.arrowSprite.isGoldArrow = true
                 self.arrowSprite.goldCoinValue = GAME_OBJECT.goldArrowCoinValue or 1
@@ -78,20 +81,6 @@ function Hero:update()
             end
             self.arrowSprite:add()
         end  
-    end
-    if self.quiverCurrent == self.quiverSize and self.quiverTimer ~= nil then
-        self.quiverTimer:remove()
-        self.quiverTimer = nil
-    elseif self.quiverTimer == nil then
-        local function quiverRefill()
-            local function add()
-                if self.quiverSize > self.quiverCurrent then
-                    self.quiverCurrent = self.quiverCurrent + 1
-                end
-            end
-            self.quiverTimer = pd.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime, self.quiverReplenishTime, add)
-        end
-        self.quiverTimer = pd.timer.new(self.quiverReplenishTime, quiverRefill)
     end
     if pd.buttonJustReleased(pd.kButtonB) and (self.load == true or self.charged == true) then
         if self.arrowSprite ~= nil then
@@ -104,7 +93,7 @@ function Hero:update()
                 self:resetAnimations()
                 return
             end
-            if self.quiverCurrent > 0 then
+            do
                 if self.load == false then
                     self.release = true
                 end
@@ -135,9 +124,9 @@ function Hero:upgradeQuiver()
     self.quiverSize = self.quiverDefaultSize + self.quiverSizeUpgrade
 end
 
-function Hero:upgradeTimer()
-    self.quiverReplenishTime = self.quiverReplenishTime - self.quiverReplenishTimeUpgrade * self.quiverReplenishTime
-    Hero:updateQuiverRefillTimer()
+-- Called when a special arrow is activated: the quiver is filled once, no refill timer.
+function Hero:fillQuiver()
+    self.quiverCurrent = self.quiverSize
 end
 
 function Hero:manageActions()
@@ -158,19 +147,6 @@ function Hero:manageActions()
         self.currentAnimation = standAnimator
     end
     
-end
-
-function updateQuiverRefillTimer()
-    if self.quiverTimer ~= nil then
-        self.quiverTimer:remove()
-    end
-    local function quiverRefill()
-        if self.getQuiver > self.quiverCurrent then
-            self.quiverCurrent = self.quiverReplenishTime + 1
-        end
-    end
-    local newTimeRefill = self.quiverReplenishTime
-    self.quiverTimer = playdate.timer.keyRepeatTimerWithDelay(self.quiverReplenishTime , self.quiverReplenishTime, quiverRefill)
 end
 
 function Hero:loadArrow()
@@ -201,7 +177,9 @@ function Hero:releaseArrow()
         self:resetAnimations()
         return
     end
-    if self.quiverBirch == false and self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.quiverCurrent > 0 then
+    if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.bombRadius ~= nil
+        and self.arrowSprite.specialSpent ~= true and self.quiverCurrent > 0 then
+        self.arrowSprite.specialSpent = true
         self.quiverCurrent = self.quiverCurrent - 1
     end
     self.load = false

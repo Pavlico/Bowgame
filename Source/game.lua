@@ -46,21 +46,19 @@ DEBUG_FORCE_ENEMY_TYPE = nil
 -- Shield upgrade ids (only relevant when ability == "as"): "aa" Aeon Arrow, "ad" Aeon Device,
 -- "ar" Aeon Replenish, "ats" Aeon Time Stone, "ag" Aeon Gold Arrow. Generic upgrade ids: see Source/upgrades/generic.
 DEBUG_TEST_LOADOUT_ENABLED = false
+DEBUG_TEST_BOMBSHOT_SHOP = true
 DEBUG_TEST_SOUL_VALUE = 9
 -- DEBUG/TEST AID: force-open the primary ability picker shortly after each level starts.
 -- Useful to quickly verify the 3-choice ability layout after moving Eclipse Beams out.
 DEBUG_TEST_SHOW_ABILITY_MENU_ON_LEVEL_START = false
 DEBUG_TEST_SHOW_ABILITY_MENU_ONLY_ONCE = true
 DEBUG_TEST_LOADOUT = {
-  ability = "as",
-  shield = {
-    -- Aeon Device is now tied to the Aeon Arrow trigger, so the debug loadout must
-    -- activate Aeon Arrow directly to test the real button-click behavior.
-    aa = 1, ar = 1, ats = 1, ag = 1,
-  },
+  shield = {},
   generic = {
+    aw = 1, -- Elven Window
+    eq = 1, -- Elven Quiver
     -- eb = 1,
-    -- sm = 1, eq = 1,
+    -- sm = 1,
   },
 }
 
@@ -103,7 +101,7 @@ LEVEL_LENGTH_MULTIPLIER = 5
 -- this list (matches Game.lastLvl = 16). Ordinary enemy counts are pre-multiplier;
 -- boss plans spawn their listed count.
 LEVEL_ENEMY_PLANS = {
-  [1]  = { { Marowak, 1 } },
+  [1]  = { { Fly, 4 } }, -- TEST: 4 x LEVEL_LENGTH_MULTIPLIER = 20 flies (was Marowak x1)
   [2]  = { { Buzzin, 6 }, { Warlock, 2 } },
   [3]  = { { Krobelus, 2 }, { Warlock, 3 } },
   [4]  = { { Fly, 6 }, { Buzzin, 6 }, { Warlock, 2 } },
@@ -222,6 +220,22 @@ function Game:finishIntro()
   self.introActive = false
   self:startCrankMovement()
   self:startHeroArrowShoot()
+  -- TEST: open the regular upgrade shop (with Bomb Shot) before level 1 begins.
+  -- Exiting it with B calls startLvl, which then starts level 1 as usual.
+  if DEBUG_TEST_BOMBSHOT_SHOP and not self.debugBombShopShown then
+    self.debugBombShopShown = true
+    self.currentLvl = self.currentLvl - 1
+    self.currentCoins = math.max(self.currentCoins, 10)
+    self.upgrades:setCurrentMenuUpgrades({
+      self.upgrades:getById("bm"),
+      self.upgrades:getById("eq"),
+      self.upgrades:getById("aw")
+    })
+    self.pause = true
+    self.upgradeMenuActive = true
+    UpgradesGridFacade()
+    return
+  end
   self:spawnEnemies()
 end
 

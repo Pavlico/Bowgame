@@ -17,12 +17,12 @@ function ElvenQuiver:init(active, lvl)
     self.upgradeType = "generic"
     self.lvl = lvl
     self.lvlShop  = lvl
-    self.longDescription = "Adds additional space to your quiver."
+    self.longDescription = "Adds additional space to your quiver of special arrows."
     self.active = active
     self.name = "Elven Quiver"
-    self.descriptionLvlOne = "Your quiver can hold 1 more arrow."
-    self.descriptionLvlTwo = "Your quiver can hold 2 more arrows."
-    self.descriptionLvlThree = "Your quiver can hold 3 more arrows."
+    self.descriptionLvlOne = "Your quiver can hold 1 more special arrow."
+    self.descriptionLvlTwo = "Your quiver can hold 2 more special arrows."
+    self.descriptionLvlThree = "Your quiver can hold 3 more special arrows."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/generic/elvenQuiver/ElvenQuiverIcon.png"
     self.modifiers = {1, 2, 3}

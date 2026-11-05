@@ -191,6 +191,7 @@ function Arrow:removeWhenStop()
                 self.stopTimerSet = true
                 self:setImage(self:getImage():fadedImage(0.5, 1))
                 self.hit = true
+                self:explode()
                 self:setCollidesWithGroups(COLLISION_GROUPS.ground)
                 local function removeWithDelay()
                     self:remove()
@@ -203,7 +204,35 @@ function Arrow:removeWhenStop()
     end
 end
 
+function Arrow:explode()
+    if self.bombRadius == nil or self.exploded then return end
+    self.exploded = true
+    local x, y, radius = self.x, self.y, self.bombRadius
+    -- When the arrow hits an enemy, the explosion is centered on that enemy.
+    local ax, ay, aw, ah = self:getBounds()
+    local best, bestDist
+    local nearby = gfx.sprite.querySpritesInRect(ax, ay, aw, ah)
+    for i = 1, #nearby do
+        local s = nearby[i]
+        local r = s:getCollideRect()
+        if s ~= self and s.health ~= nil and r ~= nil then
+            local sx, sy = s:getBounds()
+            local cx, cy = sx + r.x + r.width / 2, sy + r.y + r.height / 2
+            local d = (cx - x) ^ 2 + (cy - y) ^ 2
+            if bestDist == nil or d < bestDist then
+                best, bestDist = {cx, cy}, d
+            end
+        end
+    end
+    if best then x, y = best[1], best[2] end
+    -- Wait a moment so the enemy hit directly is already immune to damage.
+    pd.timer.new(20, function()
+        BombShot.explode(x, y, radius)
+    end)
+end
+
 function Arrow:removeOnHit()
+    self:explode()
     local function removeWithDelay()
         self:remove()
     end
@@ -227,6 +256,7 @@ function Arrow:manageImages()
         if self.grounded == false and self.hit == false then
             pd.timer.new(250, fadeOut)
             self.grounded = true
+            self:explode()
             GAME_OBJECT:endCombo()
         end
         if self.grounded == false then

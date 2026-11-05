@@ -21,6 +21,8 @@ function TopPanel:init(Game)
     self.defaultWave = 1
     self.firstRun = true
     self.arrowImg = gfx.image.new("images/ui/arrow.png")
+    self.specialLabel = nil
+    self.specialLabelSprites = {}
     self.arrowSprite = gfx.sprite.new(self.arrowImg)
     self.maxArrowNum = 5
     self.arrowList = {}
@@ -41,7 +43,52 @@ function TopPanel:init(Game)
     self.comboPanel = PanelText(self.streakX + 9, ": ", self.defaultStreak)
     self.lvl = PanelText(self.wave, "wave: ", self.defaultWave)
     self:add()
+    -- The top bar shows the special-arrow quiver (normal arrows are unlimited).
     self:maxArrows(self.maxArrowNum)
+end
+
+local LABEL_HEIGHT = 15
+
+-- White text with a black outline, scaled to LABEL_HEIGHT px tall, shown under the arrow icons.
+function TopPanel:setSpecialLabel(text)
+    for i = 1, #self.specialLabelSprites do
+        self.specialLabelSprites[i]:remove()
+    end
+    self.specialLabelSprites = {}
+    if text == nil then return end
+
+    local w, h = smallFont:getTextWidth(text), smallFont:getHeight()
+    local function render(mode)
+        local img = gfx.image.new(w, h)
+        gfx.pushContext(img)
+        gfx.setFont(smallFont)
+        gfx.setImageDrawMode(mode)
+        gfx.drawText(text, 0, 0)
+        gfx.popContext()
+        return img:scaledImage(LABEL_HEIGHT / h)
+    end
+    local white = render(gfx.kDrawModeFillWhite)
+    local black = render(gfx.kDrawModeFillBlack)
+    local sw, sh = white:getSize()
+    local pad = 2
+    local out = gfx.image.new(sw + pad * 2, sh + pad * 2)
+    gfx.pushContext(out)
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            if dx ~= 0 or dy ~= 0 then
+                black:draw(pad + dx, pad + dy)
+            end
+        end
+    end
+    white:draw(pad, pad)
+    gfx.popContext()
+
+    local label = gfx.sprite.new(out)
+    label:setIgnoresDrawOffset(true)
+    label:setZIndex(1999)
+    label:moveTo(320 - self.maxArrowNum * 10 + (self.maxArrowNum * 10) / 2 - 5, 18 + LABEL_HEIGHT / 2 + 2)
+    label:add()
+    table.insert(self.specialLabelSprites, label)
 end
 
 function TopPanel:maxArrows(arrowNum)
@@ -50,6 +97,7 @@ function TopPanel:maxArrows(arrowNum)
         arrow:setIgnoresDrawOffset(true)
         arrow:moveTo(320 - i*10, 8)
         arrow:add()
+        arrow:setVisible(false)
         table.insert(self.arrowList, arrow)
     end
 end
@@ -72,8 +120,9 @@ end
 
 function TopPanel:update()
     TopPanel.super.update(self)
-    if self.currentArrow ~= self.hero.quiverCurrent or
-        self.lvl.value ~= self.game.currentLvl or
+    if self.lvl.value ~= self.game.currentLvl or
+        self.currentArrow ~= self.hero.quiverCurrent or
+        self.currentArrowSize ~= self.hero.quiverSize or
         self.healthPanel.value ~= self.game.tower.hp or
         self.comboPanel.value ~= self.game.streakValue or
         self.coinsPanel.value ~= self.game.currentCoins
@@ -81,18 +130,19 @@ function TopPanel:update()
         self:markDirty()
     end
     
+    -- quiverCurrent counts special arrows; show only as many icons as are held.
     if self.currentArrow ~= self.hero.quiverCurrent then
         for i = self.maxArrowNum, 1, -1 do
-            if i <= self.hero.quiverCurrent then
-                if self.arrowList[i]:isVisible() == false then
-                    self.arrowList[i]:setVisible(true)
-                end
-            else 
-                self.arrowList[i]:setVisible(false)
-            end
+            self.arrowList[i]:setVisible(i <= self.hero.quiverCurrent)
         end
     end
+    local wantType = self.hero.quiverCurrent > 0 and self.hero.specialArrowType or nil
+    if self.iconType ~= wantType then
+        self.iconType = wantType
+        self:setSpecialLabel(self.iconType == "bomb" and "BOMB" or nil)
+    end
     self.currentArrow = self.hero.quiverCurrent
+    self.currentArrowSize = self.hero.quiverSize
     self.lvl.value = self.game.currentLvl
     self.healthPanel.value = self.game.tower.hp
     self.comboPanel.value = self.game.streakValue

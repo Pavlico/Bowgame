@@ -38,17 +38,14 @@ function pd.start()
   -- background are intentionally skipped during the opening sequence.
   local spriteCount = gfx.sprite.spriteCount()
   local startGame = function()
-    GAME_OBJECT = Game(_, 15, 0, spriteCount)
+    GAME_OBJECT = Game(_, 0, 0, spriteCount)
     if DEBUG_TEST_LOADOUT_ENABLED then
       GAME_OBJECT.upgrades:applyTestLoadout(DEBUG_TEST_LOADOUT)
     end
   end
 
-  OpeningScene(function()
-    OpeningScene2(function()
-      startGame()
-    end)
-  end)
+  -- Opening scenes are skipped for now (OpeningScene / OpeningScene2 still exist).
+  startGame()
 end
 
 -- class('Memory').extends()
