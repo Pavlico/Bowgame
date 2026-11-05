@@ -15,21 +15,21 @@ function BombShot:init(active, lvl)
     self.longDescription = "Special arrows explode on impact, damaging everything nearby."
     self.active = active
     self.name = "Bomb Shot"
-    self.descriptionLvlOne = "Special arrow explodes on impact. Radius 30."
+    self.descriptionLvlOne = "Special arrow explodes on impact. Radius 35."
     self.descriptionLvlTwo = "Special arrow explodes on impact. Radius 50."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/generic/bombShot/bombShot.png"
-    self.modifiers = {30, 50}
+    self.modifiers = {35, 50}
     self.cost = {1, 2}
 end
 
 function BombShot:apply()
     local hero = GAME_OBJECT.hero
-    local firstTime = hero.specialArrowType == nil
-    hero.specialArrowType = "bomb"
+    local firstTime = hero.defaultQuiverKind == nil
+    hero.defaultQuiverKind = "bomb"
     hero.bombRadius = self.modifiers[self.lvl]
     if firstTime then
-        hero:fillQuiver()
+        hero:fillQuiver("bomb")
     end
 end
 

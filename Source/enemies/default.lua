@@ -187,7 +187,7 @@ function DefaultEnemy:manageDamage()
         if self.health > 0 and self.canBeDamaged and (isImpact or (isProjectile and not other.hit)) then
             if isProjectile and other.removeOnHit then other:removeOnHit() end
             other.hit = true
-            self.health = (isImpact or isGoldKill) and 0 or (self.health - 1)
+            self.health = isImpact and 0 or (self.health - 1)
             if self.health <= 0 then
                 self:triggerDeath()
                 self.damaged = false

@@ -239,7 +239,7 @@ function Buzzin:manageDamage()
         if self.health > 0 and self.canBeDamaged and isProjectile and not other.hit then
             if other.removeOnHit then other:removeOnHit() end
             other.hit = true
-            self.health = isGoldKill and 0 or (self.health - 1)
+            self.health = self.health - 1
 
             if self.health <= 0 then
                 self:triggerDeath()

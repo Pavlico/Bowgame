@@ -76,7 +76,7 @@ function ElvenWindowAbillity:update()
     if near and not GAME_OBJECT.pause and pd.buttonJustPressed(pd.kButtonLeft) then
         self.active = false
         self.prompt:setVisible(false)
-        hero:fillQuiver()
+        hero:fillQuiver(hero.quiverKind)
         pd.timer.new(self.cd * 1000, function()
             self.active = true
         end)

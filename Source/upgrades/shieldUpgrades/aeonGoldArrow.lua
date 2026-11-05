@@ -10,11 +10,10 @@ import 'upgrades/upgrades'
 local gfx = playdate.graphics
 local pd = playdate
 
--- Aeon Gold Arrow (upgrades.txt): the first 1/2/3 arrows fired after shield activation
--- (depending on level) instantly kill whatever they hit and each award a bonus coin
--- ("turns enemy into gold"). While those charges are used, the marked arrow itself flashes
--- (inverted image) while flying, see Arrow:manageGoldBlink().
--- Icons/descriptions intentionally skipped for now, see upgrades.txt.
+-- Aeon Gold Arrow: when AEON SHIELD activates, the quiver is filled with COIN arrows.
+-- A COIN arrow deals normal damage; only when it KILLS an enemy does it award 1/2/3 coins
+-- (the kill handling lives in each enemy's manageDamage via isGoldArrow/goldCoinValue).
+-- While flying, the coin arrow flashes (inverted image), see Arrow:manageGoldBlink().
 class('AeonGoldArrow').extends(Upgrade)
 function AeonGoldArrow:init(active, lvl)
     self.id = "ag"
@@ -23,10 +22,10 @@ function AeonGoldArrow:init(active, lvl)
     self.lvlShop = lvl
     self.active = active
     self.name = "Golden Touch"
-    self.longDescription = "When activating AEON SHIELD, the first 1/2/3 arrows fired instantly kill their target and award a bonus coin each."
-    self.descriptionLvlOne = "Activating shield, first 1 arrow instantly kills its target and awards a bonus coin."
-    self.descriptionLvlTwo = "Activating shield, first 2 arrows instantly kill their targets and award a bonus coin each."
-    self.descriptionLvlThree = "Activating shield, first 3 arrows instantly kill their targets and award a bonus coin each."
+    self.longDescription = "When activating AEON SHIELD, add COIN arrows to quiver, get gold for each kill"
+    self.descriptionLvlOne = "Activating shield, fills quiver with COIN arrows, get 1 coin on kill"
+    self.descriptionLvlTwo = "Activating shield, fills quiver with COIN arrows, get 2 coins on kill"
+    self.descriptionLvlThree = "Activating shield, fills quiver with COIN arrows, get 3 coins on kill"
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/aeonShield/aeonCoinArrow/aeonCoinArrow.png"
     self.modifiers = {1, 2, 3}

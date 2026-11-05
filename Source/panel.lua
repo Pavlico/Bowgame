@@ -136,10 +136,11 @@ function TopPanel:update()
             self.arrowList[i]:setVisible(i <= self.hero.quiverCurrent)
         end
     end
-    local wantType = self.hero.quiverCurrent > 0 and self.hero.specialArrowType or nil
+    local wantType = self.hero.quiverCurrent > 0 and self.hero.quiverKind or nil
     if self.iconType ~= wantType then
         self.iconType = wantType
-        self:setSpecialLabel(self.iconType == "bomb" and "BOMB" or nil)
+        local labels = { bomb = "BOMB", coin = "COIN" }
+        self:setSpecialLabel(labels[self.iconType])
     end
     self.currentArrow = self.hero.quiverCurrent
     self.currentArrowSize = self.hero.quiverSize

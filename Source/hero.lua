@@ -48,8 +48,10 @@ function Hero:init()
     self.inAbility = false
     self.talks = false
     self.quiverBirch = false
-    self.specialArrowType = nil
+    self.quiverKind = nil
+    self.defaultQuiverKind = nil
     self.bombRadius = 0
+    self.coinValue = 1
     self.upgrades = {}
     
     Hero:resetAnimations()
@@ -68,15 +70,13 @@ function Hero:update()
                 self.arrowSprite:remove()
             end
             self.arrowSprite = Arrow(self.position)
-            if self.specialArrowType == "bomb" and self.quiverCurrent > 0 then
-                self.arrowSprite.bombRadius = self.bombRadius
-            end
-            if GAME_OBJECT.goldArrowPending and GAME_OBJECT.goldArrowPending > 0 then
-                self.arrowSprite.isGoldArrow = true
-                self.arrowSprite.goldCoinValue = GAME_OBJECT.goldArrowCoinValue or 1
-                GAME_OBJECT.goldArrowPending = GAME_OBJECT.goldArrowPending - 1
-                if GAME_OBJECT.goldArrowPending <= 0 then
-                    GAME_OBJECT.goldArrowPending = nil
+            if self.quiverCurrent > 0 and self.quiverKind ~= nil then
+                self.arrowSprite.specialKind = self.quiverKind
+                if self.quiverKind == "bomb" then
+                    self.arrowSprite.bombRadius = self.bombRadius
+                elseif self.quiverKind == "coin" then
+                    self.arrowSprite.isGoldArrow = true
+                    self.arrowSprite.goldCoinValue = self.coinValue
                 end
             end
             self.arrowSprite:add()
@@ -125,7 +125,9 @@ function Hero:upgradeQuiver()
 end
 
 -- Called when a special arrow is activated: the quiver is filled once, no refill timer.
-function Hero:fillQuiver()
+-- `kind` is the special arrow type loaded ("bomb", "coin"); defaults to the owned default.
+function Hero:fillQuiver(kind)
+    self.quiverKind = kind or self.defaultQuiverKind
     self.quiverCurrent = self.quiverSize
 end
 
@@ -177,7 +179,7 @@ function Hero:releaseArrow()
         self:resetAnimations()
         return
     end
-    if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.bombRadius ~= nil
+    if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.specialKind ~= nil
         and self.arrowSprite.specialSpent ~= true and self.quiverCurrent > 0 then
         self.arrowSprite.specialSpent = true
         self.quiverCurrent = self.quiverCurrent - 1

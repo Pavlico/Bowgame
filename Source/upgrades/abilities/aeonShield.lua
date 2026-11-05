@@ -219,12 +219,12 @@ function ButtonShield:trigger()
     self.activateAnimation.frame = self.activateAnimation.startFrame
     self.activated = true
     self:clearCollideRect()
-    if self.goldArrowCount and self.goldArrowCount > 0 and GAME_OBJECT then
-        GAME_OBJECT.goldArrowPending = self.goldArrowCount
-        GAME_OBJECT.goldArrowCoinValue = 1
+    if self.goldArrowCount and self.goldArrowCount > 0 and GAME_OBJECT and GAME_OBJECT.hero then
+        GAME_OBJECT.hero.coinValue = self.goldArrowCount
+        GAME_OBJECT.hero:fillQuiver("coin")
     end
     if self.replenishArrows and GAME_OBJECT and GAME_OBJECT.hero then
-        GAME_OBJECT.hero.quiverCurrent = GAME_OBJECT.hero.quiverSize
+        GAME_OBJECT.hero:fillQuiver(GAME_OBJECT.hero.quiverKind)
     end
     local self_ = self
     local function startShield()
