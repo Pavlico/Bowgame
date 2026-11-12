@@ -176,9 +176,8 @@ function UpgradeMenuGrid:update()
         end
         self:remove()
     end
-    local ladderCrank = pd.getCrankTicks(360)
-    self.crank = math.abs(self.crank) + ladderCrank
-    if math.abs(self.crank) > 360 then
+    self.crank = self.crank + math.abs(pd.getCrankChange())
+    if self.crank >= 360 then
         self:refresh()
     end
     if gridviewUpgrades.needsDisplay or self.refreshed then

@@ -28,7 +28,7 @@ function OakWisp:init(active, lvl)
     self.lvlShop  = lvl
     self.longDescription = "Destroying Oak Wisp fires two vertical projectiles (up and down). Cd 50 sec"
     self.active = active
-    self.name = "Aeon Shield"
+    self.name = "Oak Wisp"
     self.descriptionLvlOne = "Destroying Oak Wisp fires two vertical projectiles (up and down). Cd 50 sec"
     self.descriptionLvlTwo = "Destroying Oak Wisp fires two vertical projectiles (up and down). Cd 40 sec"
     self.descriptionLvlThree = "Destroying Oak Wisp fires two vertical projectiles (up and down). Cd 20 sec"

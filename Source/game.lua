@@ -46,7 +46,7 @@ DEBUG_FORCE_ENEMY_TYPE = nil
 -- Shield upgrade ids (only relevant when ability == "as"): "aa" Aeon Arrow, "ad" Aeon Device,
 -- "ar" Aeon Replenish, "ats" Aeon Time Stone, "ag" Aeon Gold Arrow. Generic upgrade ids: see Source/upgrades/generic.
 DEBUG_TEST_LOADOUT_ENABLED = false
-DEBUG_TEST_BOMBSHOT_SHOP = true
+DEBUG_TEST_STARTING_WISP_SHOP = true
 DEBUG_TEST_SOUL_VALUE = 9
 -- DEBUG/TEST AID: force-open the primary ability picker shortly after each level starts.
 -- Useful to quickly verify the 3-choice ability layout after moving Eclipse Beams out.
@@ -101,7 +101,7 @@ LEVEL_LENGTH_MULTIPLIER = 5
 -- this list (matches Game.lastLvl = 16). Ordinary enemy counts are pre-multiplier;
 -- boss plans spawn their listed count.
 LEVEL_ENEMY_PLANS = {
-  [1]  = { { Fly, 4 } }, -- TEST: 4 x LEVEL_LENGTH_MULTIPLIER = 20 flies (was Marowak x1)
+  [1]  = { { Fly, 3, true } }, -- TEST: exactly 3 flies (third field = skip LEVEL_LENGTH_MULTIPLIER)
   [2]  = { { Buzzin, 6 }, { Warlock, 2 } },
   [3]  = { { Krobelus, 2 }, { Warlock, 3 } },
   [4]  = { { Fly, 6 }, { Buzzin, 6 }, { Warlock, 2 } },
@@ -220,16 +220,16 @@ function Game:finishIntro()
   self.introActive = false
   self:startCrankMovement()
   self:startHeroArrowShoot()
-  -- TEST: open the regular upgrade shop (with Bomb Shot) before level 1 begins.
+  -- TEST: open the regular upgrade shop with the three wisp upgrades before level 1 begins.
   -- Exiting it with B calls startLvl, which then starts level 1 as usual.
-  if DEBUG_TEST_BOMBSHOT_SHOP and not self.debugBombShopShown then
-    self.debugBombShopShown = true
+  if DEBUG_TEST_STARTING_WISP_SHOP and not self.debugWispShopShown then
+    self.debugWispShopShown = true
     self.currentLvl = self.currentLvl - 1
     self.currentCoins = math.max(self.currentCoins, 10)
     self.upgrades:setCurrentMenuUpgrades({
-      self.upgrades:getById("bm"),
-      self.upgrades:getById("eq"),
-      self.upgrades:getById("aw")
+      self.upgrades:getById("bw"),
+      self.upgrades:getById("ow"),
+      self.upgrades:getById("ww")
     })
     self.pause = true
     self.upgradeMenuActive = true
@@ -279,6 +279,10 @@ function Game:startLvl()
 
     if self.introActive then
       return
+    end
+    local willowWisp = self.upgrades.activeList["ww"]
+    if willowWisp and willowWisp.onLevelStart then
+      willowWisp:onLevelStart()
     end
     self:spawnEnemies()
 end
@@ -341,14 +345,14 @@ function Game:spawnEnemies()
       return
     end
     local total = 0
-    for _, group in ipairs(plan) do total = total + group[2] * LEVEL_LENGTH_MULTIPLIER end
+    for _, group in ipairs(plan) do total = total + group[2] * (group[3] and 1 or LEVEL_LENGTH_MULTIPLIER) end
     self:generateEnemies(DEBUG_FORCE_ENEMY_TYPE, total)
     return
   end
 
   for _, group in ipairs(plan) do
     local spawnAmount = group[2]
-    if group[1] ~= Azkavosh then
+    if group[1] ~= Azkavosh and not group[3] then
       spawnAmount = spawnAmount * LEVEL_LENGTH_MULTIPLIER
     end
     self:generateEnemies(group[1], spawnAmount)

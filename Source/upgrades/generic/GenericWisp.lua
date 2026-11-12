@@ -37,14 +37,17 @@ function GenericWispAbility:update()
             self.touched = true
             self.destroyAnimation.frame = 1
             self.currentAnimation = self.destroyAnimation
-            function removeWithDelay()
-                self:remove()
-            end
-            pd.timer.new(destroyAnimation.endFrame *100, removeWithDelay)
+            pd.timer.new(destroyAnimation.endFrame * 100, function()
+                self:onDestroyed()
+            end)
             self:applyUpgrade()
         end
     end
 end
 
 function GenericWispAbility:applyUpgrade()
+end
+
+function GenericWispAbility:onDestroyed()
+    self:remove()
 end

@@ -340,9 +340,9 @@ function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload, d
     local ladder = GAME_OBJECT and GAME_OBJECT.ladder
     local displayWidth, displayHeight = playdate.display.getSize()
 
-    local ladderHeight = ladder and 80 or 80
-    local impactHalf = math.floor(ladderHeight / 2)
-    self.impactOffset = ladder and math.random(-impactHalf, impactHalf) or 0
+    -- The ladder's collide rect is its lower 35px (centre ~10px below the sprite centre), so
+    -- aim inside that rect; a wider spread aimed most shots above/below it and they all missed.
+    self.impactOffset = ladder and (10 + math.random(-12, 12)) or 0
 
     local aimX = ladder and ladder.x or x
     local aimY = ladder and (ladder.y + self.impactOffset) or (y + math.random(10, 40))
@@ -386,33 +386,27 @@ function Projectile:update()
 
     local ladder = GAME_OBJECT and GAME_OBJECT.ladder
     if ladder then
-        local ladderHitY = ladder.y + (self.impactOffset or 0)
-        local xInApproachZone = self.x <= self.collisionXMax + 45 and self.x >= self.collisionXMin - 45
-        local yInApproachZone = math.abs((self.y or 0) - ladderHitY) <= 90
-
-        if xInApproachZone and yInApproachZone then
-            self.collisionActive = true
-        elseif self.collisionActive then
-            local leftWindow = self.x < self.collisionXMin - 8
-            local rightWindow = self.x > self.collisionXMax + 8
-            local yOutside = math.abs((self.y or 0) - ladderHitY) > 72
-            if leftWindow or rightWindow or yOutside then
-                self.collisionActive = false
+        -- Swept test of last->current position against the ladder's collide rect (sprite
+        -- bounds minus the transparent top 20px), so fast shots can't tunnel through it.
+        local bx, by, bw, bh = ladder:getBounds()
+        local top, bottom = by + 20, by + bh
+        local px, py = self.x or 0, self.y or 0
+        local lx, ly = self.lastX or px, self.lastY or py
+        self.lastX, self.lastY = px, py
+        local hitLadder = false
+        for step = 0, 4 do
+            local t = step / 4
+            local sx, sy = lx + (px - lx) * t, ly + (py - ly) * t
+            if sx >= bx and sx <= bx + bw and sy >= top and sy <= bottom then
+                hitLadder = true
+                break
             end
         end
-
-        if self.collisionActive then
-            local xWindow = self.x <= self.collisionXMax + 6 and self.x >= self.collisionXMin - 6
-            -- Test against the ladder's real extent. Using ladderHitY (ladder.y + random impactOffset
-            -- of up to +-40) with a +-30 window let shots hit up to 70px away from the ladder center.
-            local _, ladderTop, _, ladderFullHeight = ladder:getBounds()
-            local yWindow = (self.y or 0) >= ladderTop and (self.y or 0) <= ladderTop + ladderFullHeight
-            if xWindow and yWindow then
-                self.hit = true
-                ladder:applyHit(self.dmg)
-                self:remove()
-                return
-            end
+        if hitLadder then
+            self.hit = true
+            ladder:applyHit(self.dmg)
+            self:remove()
+            return
         end
     end
 
