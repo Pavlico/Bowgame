@@ -528,9 +528,11 @@ function Skull:manageDamage()
         local other = overlappingSprites[i]
         tag = other:getTag()
         local isGoldKill = (tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG) and other.isGoldArrow
-        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == HERO_PROJECTILE_TAG and other.hit == false and self.demon.health > 0 then
+        local canHit = not other.hit
+        if other.canDamageEnemy then canHit = other:canDamageEnemy(self) end
+        if tag == HERO_SPECIAL_PROJECTILE_TAG or (tag == HERO_PROJECTILE_TAG and canHit and self.demon.health > 0) then
             if tag == HERO_PROJECTILE_TAG then
-                other:removeOnHit()
+                other:removeOnHit(self)
             end
             other.hit = true
             self.demon.health = self.demon.health - 1

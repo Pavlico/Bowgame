@@ -284,12 +284,30 @@ function Game:startLvl()
     if willowWisp and willowWisp.onLevelStart then
       willowWisp:onLevelStart()
     end
+    local birchWisp = self.upgrades.activeList["bw"]
+    if birchWisp and birchWisp.onLevelStart then
+      birchWisp:onLevelStart()
+    end
     self:spawnEnemies()
+end
+
+function Game:isBossLevel()
+  local plan = LEVEL_ENEMY_PLANS[self.currentLvl]
+  if not plan then
+    return false
+  end
+  for _, group in ipairs(plan) do
+    if group[1] == Azkavosh or group[1] == Ghost then
+      return true
+    end
+  end
+  return false
 end
 
 function Game:endLvl()
     if self.lvlEnded or self.gameEnded then return end
     self.lvlEnded = true
+    RicochetAimIndicator.removeAll()
     self.pause = true
     self.upgradeMenuActive = true
     self.spawningStopped = false
@@ -476,6 +494,7 @@ end
 
 function Game:endGame()
   self.gameEnded = true
+  RicochetAimIndicator.removeAll()
 end
 
 function Game:watchGameEvents()

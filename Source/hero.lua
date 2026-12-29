@@ -41,6 +41,7 @@ function Hero:init()
     self.maxSpeed = 5
     self.availableArrows = 1
     self.arrowSprite = nil
+    self.shootButton = nil
     self.quiverSizeUpgrade = 0
     self.quiverSize = 2
     self.quiverDefaultSize = 2
@@ -51,6 +52,8 @@ function Hero:init()
     self.quiverKind = nil
     self.defaultQuiverKind = nil
     self.bombRadius = 0
+    self.curvedShotLevel = 0
+    self.ricochetArrowLevel = 0
     self.coinValue = 1
     self.upgrades = {}
     
@@ -62,31 +65,45 @@ end
 function Hero:update()
     Hero.super.update(self)
     self.position = GAME_OBJECT.ladder.position + 10
-    if self.canShoot == true and pd.buttonJustPressed(pd.kButtonB) and GAME_OBJECT.pause == false then
-        if true then
-            self:resetAnimations()
-            self.load = true
-            if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.arrowPower < 5 then
-                self.arrowSprite:remove()
+    local normalShotPressed = pd.buttonJustPressed(pd.kButtonA)
+    local specialShotPressed = not normalShotPressed
+        and pd.buttonJustPressed(pd.kButtonB)
+        and (self.quiverCurrent > 0 or self.quiverBirch)
+        and self.quiverKind ~= nil
+    if self.canShoot == true and GAME_OBJECT.pause == false
+        and self.load == false and self.charged == false and self.release == false
+        and (normalShotPressed or specialShotPressed) then
+        self:resetAnimations()
+        self.load = true
+        if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.arrowPower < 5 then
+            self.arrowSprite:remove()
+        end
+        self.shootButton = normalShotPressed and pd.kButtonA or pd.kButtonB
+        self.arrowSprite = Arrow(self.position)
+        self.arrowSprite.fireButton = self.shootButton
+        if specialShotPressed then
+            self.arrowSprite.specialKind = self.quiverKind
+            self.arrowSprite.birchUnlimitedSpecial = self.quiverBirch
+            if self.quiverKind == "bomb" then
+                self.arrowSprite.bombRadius = self.bombRadius
+            elseif self.quiverKind == "coin" then
+                self.arrowSprite.isGoldArrow = true
+                self.arrowSprite.goldCoinValue = self.coinValue
+            elseif self.quiverKind == "curved" then
+                self.arrowSprite.curvedLevel = self.curvedShotLevel
+            elseif self.quiverKind == "ricochet" then
+                self.arrowSprite.ricochetLevel = self.ricochetArrowLevel
             end
-            self.arrowSprite = Arrow(self.position)
-            if self.quiverCurrent > 0 and self.quiverKind ~= nil then
-                self.arrowSprite.specialKind = self.quiverKind
-                if self.quiverKind == "bomb" then
-                    self.arrowSprite.bombRadius = self.bombRadius
-                elseif self.quiverKind == "coin" then
-                    self.arrowSprite.isGoldArrow = true
-                    self.arrowSprite.goldCoinValue = self.coinValue
-                end
-            end
-            self.arrowSprite:add()
-        end  
+        end
+        self.arrowSprite:add()
     end
-    if pd.buttonJustReleased(pd.kButtonB) and (self.load == true or self.charged == true) then
+    if self.shootButton ~= nil and pd.buttonJustReleased(self.shootButton)
+        and (self.load == true or self.charged == true) then
         if self.arrowSprite ~= nil then
             if self.arrowSprite.arrowFired == false then
                 self.arrowSprite:remove()
                 self.arrowSprite = nil
+                self.shootButton = nil
                 self.load = false
                 self.charged = false
                 self.release = false
@@ -99,6 +116,7 @@ function Hero:update()
                 end
                 self.load = false
                 self.charged = false
+                self.shootButton = nil
             end
         end 
     end
@@ -180,9 +198,11 @@ function Hero:releaseArrow()
         return
     end
     if self.arrowSprite ~= nil and self.arrowSprite.arrowFired == true and self.arrowSprite.specialKind ~= nil
-        and self.arrowSprite.specialSpent ~= true and self.quiverCurrent > 0 then
+        and self.arrowSprite.specialSpent ~= true then
         self.arrowSprite.specialSpent = true
-        self.quiverCurrent = self.quiverCurrent - 1
+        if not self.arrowSprite.birchUnlimitedSpecial and not self.quiverBirch and self.quiverCurrent > 0 then
+            self.quiverCurrent = self.quiverCurrent - 1
+        end
     end
     self.load = false
     self.charged = false

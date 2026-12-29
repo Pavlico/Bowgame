@@ -63,8 +63,8 @@ function BulletStorm:init()
     self.id = "bs"
     self.upgradeType = "abilites"
     self.name = "Bullet Storm"
-    self.longDescription = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
-    self.description = "Fire 3 bullets, each deal 1 damage. Aim with crank. To use press RIGHT. Cooldown: 20sec"
+    self.longDescription = "Fire 3 bullets. Aim with crank. To use press RIGHT. Cooldown: 20sec"
+    self.description = "Fire 3 bullets. Aim with crank. To use press RIGHT. Cooldown: 20sec"
     self.image = "images/upgrades/bulletStorm/bulletStormIcon.png"
     self.ability = nil
     self.hookShooter = nil

@@ -22,6 +22,8 @@ import "upgrades/generic/SoulMask"
 import "upgrades/generic/ElvenWindow"
 import "upgrades/generic/ElvenQuiver"
 import "upgrades/generic/BombShot"
+import "upgrades/generic/CurvedShot"
+import "upgrades/generic/RicochetArrow"
 import "upgrades/generic/BirchWisp"
 import "upgrades/generic/WillowWisp"
 import "upgrades/generic/OakWisp"
@@ -66,6 +68,8 @@ function Upgrades:init()
         ElvenWindow(false, 1),
         ElvenQuiver(false, 1),
         BombShot(false, 1),
+        CurvedShot(false, 1),
+        RicochetArrow(false, 1),
         BirchWisp(false, 1),
         OakWisp(false, 1),
         WillowWisp(false, 1),
@@ -185,6 +189,18 @@ function Upgrades:setRandomUpgrades()
     if replenishUpgrade then
         table.insert(upgrades, replenishUpgrade)
         seen[replenishUpgrade.id] = true
+    end
+
+    local curvedShotUpgrade = self:getById("cs")
+    if curvedShotUpgrade and #upgrades < 3 then
+        table.insert(upgrades, curvedShotUpgrade)
+        seen[curvedShotUpgrade.id] = true
+    end
+
+    local ricochetArrowUpgrade = self:getById("ra")
+    if ricochetArrowUpgrade and #upgrades < 3 then
+        table.insert(upgrades, ricochetArrowUpgrade)
+        seen[ricochetArrowUpgrade.id] = true
     end
 
     local candidates = {}

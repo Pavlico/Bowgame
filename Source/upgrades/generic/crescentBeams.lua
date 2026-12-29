@@ -35,10 +35,10 @@ function CrescentBeams:init(active, lvl)
     self.lvl = lvl or 1
     self.lvlShop = lvl or 1
     self.name = "Eclipse Beams"
-    self.longDescription = "Invoke 3 beams from sky, that deal 1 damage. Activates with UP button."
-    self.descriptionLvlOne = "Invoke 2 beams from sky, 1 damage each. Activates with UP button."
-    self.descriptionLvlTwo = "Invoke 3 beams from sky, 1 damage each. Activates with UP button."
-    self.descriptionLvlThree = "Invoke 4 beams from sky, 1 damage each. Activates with UP button."
+    self.longDescription = "Invoke beams from sky, that deals damage to each enemy it goes through. Activates with UP button."
+    self.descriptionLvlOne = "Invoke 2 beams from sky, that deals damage to each enemy it goes through. Activates with UP button."
+    self.descriptionLvlTwo = "Invoke 3 beams from sky, that deals damage to each enemy it goes through. Activates with UP button."
+    self.descriptionLvlThree = "Invoke 4 beams from sky, that deals damage to each enemy it goes through. Activates with UP button."
     self.description = self.descriptionLvlOne
     self.image = "images/upgrades/generic/crescentBeams/crescenticon.png"
     self.ability = nil

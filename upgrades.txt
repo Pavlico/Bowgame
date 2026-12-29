@@ -36,6 +36,8 @@ aeon technology trigger shield , activates on button hit (alread implemented) la
 - alchemists bargain - first purchase upgrades cost 1 less for each 10/7/5 souls you finish lvl with 
 - knowledge foresight cheaper reroll -1 if ended lvl with 10/7/5 souls you finish lvl with 
 - bomb shot - once every 40/30/20 sec you will have bomb arrow, explode od impact area (50) dealing dmg to nerby
+- curved shot - special arrows curve up or down with the crank; level 2 arrows pass through enemies
+- ricochet arrow - special quiver arrows: after hitting an enemy, aim with the crank for 2 seconds; the follow-up arrow ricochets off 1/2/3 enemies at maximum speed without falling
 cd is cooldown
 if there is value miedzy ktorymi jest ukosny znak to znaczy ze pierwsze jest dla lvl1 druga lvl2 trzeci lvl3 3/5/7 (3 poziom 1, 5 poziom drugi, 7 poziom 3)
 ending text

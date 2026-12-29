@@ -235,9 +235,11 @@ function Buzzin:manageDamage()
         local tag = other:getTag()
         local isProjectile = tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG
         local isGoldKill = isProjectile and other.isGoldArrow
+        local canHit = not other.hit
+        if other.canDamageEnemy then canHit = other:canDamageEnemy(self) end
 
-        if self.health > 0 and self.canBeDamaged and isProjectile and not other.hit then
-            if other.removeOnHit then other:removeOnHit() end
+        if self.health > 0 and self.canBeDamaged and isProjectile and canHit then
+            if other.removeOnHit then other:removeOnHit(self) end
             other.hit = true
             self.health = self.health - 1
 

@@ -184,8 +184,10 @@ function DefaultEnemy:manageDamage()
         local isProjectile = tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG
         local isImpact = tag == LADDER_TAG
         local isGoldKill = isProjectile and other.isGoldArrow
-        if self.health > 0 and self.canBeDamaged and (isImpact or (isProjectile and not other.hit)) then
-            if isProjectile and other.removeOnHit then other:removeOnHit() end
+        local canHit = not other.hit
+        if other.canDamageEnemy then canHit = other:canDamageEnemy(self) end
+        if self.health > 0 and self.canBeDamaged and (isImpact or (isProjectile and canHit)) then
+            if isProjectile and other.removeOnHit then other:removeOnHit(self) end
             other.hit = true
             self.health = isImpact and 0 or (self.health - 1)
             if self.health <= 0 then
