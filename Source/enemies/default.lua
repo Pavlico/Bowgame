@@ -2,14 +2,17 @@ import 'CoreLibs/graphics.lua'
 import 'CoreLibs/sprites'
 import 'CoreLibs/animation'
 import 'CoreLibs/animator'
-import 'CoreLibs/crank'
 import 'CoreLibs/frameTimer'
+import 'CoreLibs/timer'
 
 local gfx = playdate.graphics
 local pd = playdate
-local MovingPatterns = {"line", "arc", "chaotic"} -- chaotic unit can only have 1 hp as we cant change their movement speed / status during game
-local StateOfMovement = {"move", "attack"}
-local tag = nil
+local MOVING_PATTERNS = { "line", "arc", "chaotic" }
+local STATES = { move = "move", attack = "attack" }
+local displayWidth = playdate.display.getSize()
+
+-- Shared base for ordinary enemies. Concrete enemies only supply their visuals
+-- and special behavior; movement, damage, rewards, and cleanup stay consistent.
 class('DefaultEnemy').extends(gfx.sprite)
 function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     DefaultEnemy.super.init(self)
@@ -17,320 +20,411 @@ function DefaultEnemy:init(speed, startY, health, attackSpeed, attackReload)
     self:setCollidesWithGroups(COLLISION_GROUPS.arrow)
     self:setTag(ENEMY_TAG)
     self:add()
-    self.dmg = 1
-    self.xSpeed = 0
-    if speed > 0 then
-        self.xSpeed = speed/10
+
+    -- Level spawn caps (ENEMY_MAX_ALIVE / ENEMY_FIRES_PROJECTILES in game.lua) track how
+    -- many of each enemy type are alive at once. self.className is already set by the time
+    -- init() runs, so this works for every DefaultEnemy subclass without extra bookkeeping.
+    if GAME_OBJECT then
+        GAME_OBJECT.enemyAliveCounts = GAME_OBJECT.enemyAliveCounts or {}
+        GAME_OBJECT.enemyAliveCounts[self.className] = (GAME_OBJECT.enemyAliveCounts[self.className] or 0) + 1
+        if ENEMY_FIRES_PROJECTILES and ENEMY_FIRES_PROJECTILES[self.className] then
+            GAME_OBJECT.projectileEnemiesAlive = (GAME_OBJECT.projectileEnemiesAlive or 0) + 1
+            self.countsAsProjectileEnemy = true
+        end
     end
-    self.ySpeed = self.xSpeed/2
-    self.xSpeedStorage = self.xSpeed
-    self.ySpeedStorage = self.ySpeed
-    self.statuses = {}
-    self.attackProjectileSpeed = 10/attackSpeed
-    self.attackReload = 10/attackReload
-    self.startY = startY
-    self.startX = 300
-    self.endX = 150 + math.random(1,150)
-    self.endX = 150 + 150
-    self.endForArc = 150 + math.random(1,150)
-    self.endY = nil
-    self.health = health
-    self.canBeDamaged = true
-    self.movingPatterns = MovingPatterns
-    self.movingPattern = nil
-    self.deathAnimation = nil
-    self.moveAnimation = nil
-    self.attackAnimation = nil
-    self.projectileAnimation = nil
-    self.canUpdateDamage = true
-    self.currentAnimation = self.moveAnimation
-    self.currentState = StateOfMovement[1]
+
+    self.dmg = 1
+    self.xSpeed = (speed or 0) > 0 and speed / 10 or 0
+    self.ySpeed = self.xSpeed / 2
+    self.xSpeedStorage, self.ySpeedStorage = self.xSpeed, self.ySpeed
+    self.attackProjectileSpeed = 180 + math.max(0, (attackSpeed or 1) * 18)
+    self.attackReload = 10 / math.max(attackReload or 1, 0.01)
+    -- Spawn slightly off the right edge so enemies don't appear instantly on-screen.
+    self.startY, self.startX = startY, startX or displayWidth + math.random(30, 80)
+    self.endX = 150 + math.random(1, 150)
+    self.endForArc = 150 + math.random(1, 150)
+    self.health = health or 1
+    self.canBeDamaged, self.canUpdateDamage = true, true
+    self.movingPatterns = MOVING_PATTERNS
+    self.currentState = STATES.move
+    self.attackTimer, self.shootTimer, self.flyTimer = nil, nil, nil
+    self.moveDuration, self.arc = 3000, 50
     self.frameStart = 1
-    self.attackTimer = nil
-    self.shootTimer = nil
-    self.moveDuration = 3000
-    self.flyTimer = nil
-    self.damaged = false
-    self.dead = false
-    self.randomNumber = math.random(1,10)
-    self.readyToFire = false
-    self.startedFire = false
-    self.stopped = false
-    self.arc = 50
-    self.scoreValue = 1
-    self.endingX = 50
-    self.countForEnd = true
-    self.stop = false
-    self.once = false
+    self.logicStride = 2
+    self.logicPhase = math.random(0, self.logicStride - 1)
+    self.damaged, self.dead, self.hit = false, false, false
+    self.readyToFire, self.startedFire, self.stopped = false, false, false
     self.resumeFire = false
+    self.scoreValue, self.endingX, self.countForEnd = 1, 50, true
     self:setZIndex(1002)
     self:moveTo(self.startX, self.startY)
-    
-end
-function DefaultEnemy:watchForTimeStop()
-    if GAME_OBJECT.enemiesStop == true then
-        if self.readyToFire == true then
-            self.resumeFire = true
-        end
-        self.readyToFire = false
 
+    -- Keep callbacks per enemy, rather than allocating new closures every frame.
+    self.fireCallback = function() self:fireProjectile() end
+    self.damageResetCallback = function()
+        self.canBeDamaged, self.canUpdateDamage = true, true
+    end
+    self.damageFlashCallback = function() self.damaged = false end
+end
+
+function DefaultEnemy:watchForTimeStop()
+    if GAME_OBJECT.enemiesStop then
+        if self.readyToFire then self.resumeFire = true end
+        self.readyToFire = false
+        self.startedFire = false
+        if self.shootTimer then
+            self.shootTimer:remove()
+            self.shootTimer = nil
+        end
         return true
+    end
+    if self.resumeFire then
+        self.resumeFire, self.readyToFire = false, true
+        self.startedFire = false
     end
     return false
 end
 
 function DefaultEnemy:update()
     DefaultEnemy.super.update(self)
-    self:manageDamage()
-    if self.health < 1 then
-        self:setImage(self.currentAnimation:image())
-    end
-    if self:watchForTimeStop() then
-        return
-    end
-    if self.resumeFire == true then
-        self.resumeFire = false
-        self.readyToFire = true
-    end
+    self.logicPhase = (self.logicPhase + 1) % self.logicStride
+    local shouldRunHeavyLogic = self.logicPhase == 0
 
-    if self.damaged then
-        self:setImage(self.currentAnimation:image():invertedImage())
-    else
-        self:setImage(self.currentAnimation:image())
+    if self:watchForEndGame() then return end
+
+    if shouldRunHeavyLogic and not self.endgameNoCollisions then
+        self:manageDamage()
+    end
+    if self:watchForTimeStop() then return end
+
+    if self.currentAnimation then
+        -- Avoid an image inversion and a timer allocation on every damaged frame.
+        if self.damaged and not self.damageImage then
+            self.damageImage = self.currentAnimation:image():invertedImage()
+        elseif not self.damaged then
+            self.damageImage = nil
+        end
+        self:setImage(self.damageImage or self.currentAnimation:image())
     end
     self:setVisible(true)
-    if self.currentState == StateOfMovement[1] then
-        if self.movingPattern == self.movingPatterns[1] then
-            self:moveBy(-self.xSpeed,0)
-        end
-        if self.flyTimer and self.movingPattern == self.movingPatterns[2] then
+
+    if self.currentState == STATES.move then
+        if self.movingPattern == MOVING_PATTERNS[1] then
+            self:moveBy(-self.xSpeed, 0)
+        elseif self.flyTimer and self.movingPattern == MOVING_PATTERNS[2] then
             self:moveBy(-self.xSpeed, self.ySpeed)
         end
     end
-    self:manageShooting()
-    self:watchForEndGame()
-end
-
-function DefaultEnemy:watchForEndGame()
-    if GAME_OBJECT.gameEnded == true then
-        self.readyToFire = false
-        self.ySpeed = self.ySpeedStorage
-        self.xSpeed = self.xSpeedStorage
-        self.currentState = StateOfMovement[1]
-        self.endingX = -50
+    if shouldRunHeavyLogic and not self.endgameNoCollisions then
+        self:manageShooting()
     end
 end
 
+function DefaultEnemy:watchForEndGame()
+    if GAME_OBJECT.gameEnded then
+        if self.health <= 0 then
+            self:releaseAliveSlot()
+            self:remove()
+            return true
+        end
+        if not self.endgameNoCollisions then
+            self.endgameNoCollisions = true
+            self:setCollidesWithGroups({})
+            self:clearCollideRect()
+            if self.shootTimer then
+                self.shootTimer:remove()
+                self.shootTimer = nil
+            end
+        end
+        self.readyToFire = false
+        self.startedFire = false
+        self.resumeFire = false
+        self.ySpeed, self.xSpeed = self.ySpeedStorage, self.xSpeedStorage
+        self.currentState, self.endingX = STATES.move, -50
+    end
+    return false
+end
+
 function DefaultEnemy:triggerDeath()
+    if self.dead then return end
+    self.dead = true
     self.readyToFire = false
     self:clearCollideRect()
     self.currentAnimation = self.deathAnimation
-    self.currentAnimation.frame = self.currentAnimation.startFrame
-    if GAME_OBJECT ~= nil and self.countForEnd == true then
-        GAME_OBJECT.spawnedEnemiesCount = GAME_OBJECT.spawnedEnemiesCount - 1
+    if self.currentAnimation then self.currentAnimation.frame = self.currentAnimation.startFrame end
+    if GAME_OBJECT and self.countForEnd then
+        GAME_OBJECT.spawnedEnemiesCount = math.max(0, GAME_OBJECT.spawnedEnemiesCount - 1)
+        self.countForEnd = false
+    end
+    if self.shootTimer then self.shootTimer:remove(); self.shootTimer = nil end
+    self:releaseAliveSlot()
+end
+
+-- Releases this enemy's slot in the per-type alive-count / projectile-count caps used by
+-- Game's level spawn gating. Guarded so it only ever runs once per enemy, regardless of
+-- whether it dies (triggerDeath) or simply leaves the wave uncounted (leaveWave).
+function DefaultEnemy:releaseAliveSlot()
+    if self.aliveSlotReleased then return end
+    self.aliveSlotReleased = true
+    if GAME_OBJECT and GAME_OBJECT.enemyAliveCounts and GAME_OBJECT.enemyAliveCounts[self.className] then
+        GAME_OBJECT.enemyAliveCounts[self.className] = math.max(0, GAME_OBJECT.enemyAliveCounts[self.className] - 1)
+    end
+    if self.countsAsProjectileEnemy and GAME_OBJECT then
+        GAME_OBJECT.projectileEnemiesAlive = math.max(0, (GAME_OBJECT.projectileEnemiesAlive or 1) - 1)
     end
 end
 
 function DefaultEnemy:manageDamage()
-    local overlappingSprites = self:overlappingSprites()
-    for i = 1, #overlappingSprites do
-        tag = overlappingSprites[i]:getTag()
-        if tag == HERO_SPECIAL_PROJECTILE_TAG or tag == TOWER_TAG or tag == LADDER_TAG or tag == HERO_PROJECTILE_TAG and overlappingSprites[i].hit == false and self.canBeDamaged == true and self.health > 0 then
-            if tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG then
-                overlappingSprites[i]:removeOnHit()
-            else 
-                self.health = 0
-            end
-            overlappingSprites[i].hit = true
-            self.health = self.health - 1
-            if self.health <= 0 and self.dead == false then
-                self.dead = true
+    -- Collision groups already narrow this list to relevant objects. Parentheses
+    -- are important: every projectile must be unspent and the enemy alive.
+    local overlaps = self:overlappingSprites()
+    for i = 1, #overlaps do
+        local other = overlaps[i]
+        local tag = other:getTag()
+        local isProjectile = tag == HERO_PROJECTILE_TAG or tag == HERO_SPECIAL_PROJECTILE_TAG
+        local isImpact = tag == LADDER_TAG
+        local isGoldKill = isProjectile and other.isGoldArrow
+        local canHit = not other.hit
+        if other.canDamageEnemy then canHit = other:canDamageEnemy(self) end
+        if self.health > 0 and self.canBeDamaged and (isImpact or (isProjectile and canHit)) then
+            if isProjectile and other.removeOnHit then other:removeOnHit(self) end
+            other.hit = true
+            self.health = isImpact and 0 or (self.health - 1)
+            if self.health <= 0 then
                 self:triggerDeath()
                 self.damaged = false
-                GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue + GAME_OBJECT.streakValue
-            elseif self.health > 0 and self.dead == false then
+                if GAME_OBJECT then
+                    GAME_OBJECT.score = GAME_OBJECT.score + self.scoreValue + GAME_OBJECT.streakValue
+                    if isGoldKill then
+                        GAME_OBJECT.currentCoins = (GAME_OBJECT.currentCoins or 0) + (other.goldCoinValue or 0)
+                    end
+                end
+            else
                 self.damaged = true
             end
-            if overlappingSprites[i].className == ARROW_CLASS then
-                GAME_OBJECT:updateCombo()
-            end
+            if tag == HERO_PROJECTILE_TAG and GAME_OBJECT then GAME_OBJECT:updateCombo() end
             self.canBeDamaged = false
+            break -- one hit per update even if several sprites overlap
         end
     end
-    if self.damaged == true and self.canUpdateDamage == true then
+
+    if self.damaged and self.canUpdateDamage then
         self.canUpdateDamage = false
-        local function damageUpdate()
-            self.canBeDamaged = true
-            self.canUpdateDamage = true
-        end
-        pd.timer.new(400, damageUpdate)
+        pd.timer.new(400, self.damageResetCallback)
+        pd.timer.new(200, self.damageFlashCallback)
     end
-    local function reverseBackImage()
-        self.damaged = false
-    end
-    self:clearItself()
-    if self.damaged then
-        pd.timer.new(200, reverseBackImage)
-    end
+    if self.health <= 0 then self:clearItself() end
 end
+
 function DefaultEnemy:clearItself()
-    if self.health <= 0 then
-        function removeWithDelay()
-            if self.currentAnimation:isValid() == false then
-                self:remove()
-            end
-        end
-        pd.timer.new(100, removeWithDelay)
-        if self.shootTimer ~= nil then
-            self.shootTimer:remove()
+    if self.health > 0 or self.removeTimer then return end
+    local function removeWhenAnimationEnds(timer)
+        if not self.currentAnimation or not self.currentAnimation:isValid() then
+            timer:remove()
+            self.removeTimer = nil
+            self:remove()
         end
     end
+    self.removeTimer = pd.timer.keyRepeatTimerWithDelay(100, 100, removeWhenAnimationEnds)
 end
+
+function DefaultEnemy:fireProjectile()
+    if self.health > 0 and self.projectileAnimation then
+        Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed,
+            self.attackReload, self.dmg, self.frameStart)
+        if self.attackAnimation and self.attackAnimation.frame ~= nil then
+            self.attackAnimation.frame = self.attackAnimation.startFrame or 1
+        end
+        self.currentAnimation = self.attackAnimation or self.currentAnimation
+    end
+end
+
 function DefaultEnemy:manageShooting()
-    if self.x <= self.endX and self.stopped == false then
+    if self.x <= self.endX and not self.stopped then
         self.stopped = true
         self.readyToFire = true
     end
-    local function fire()
-        if self.readyToFire == true and self.attackAnimation ~= nil then
-            Projectile(self.x, self.y, self.projectileAnimation, self.attackProjectileSpeed, self.attackReload, self.dmg, self.frameStart)
-            self.attackAnimation.frame = self.attackAnimation.startFrame
-            self.currentAnimation = self.attackAnimation
-        end
-    end
-    if self.startedFire == false and self.readyToFire and self.health > 0 and self.currentState == StateOfMovement[1] then
-        self.currentState = StateOfMovement[2]
+
+    if self.readyToFire and self.health > 0 and self.currentState == STATES.move and not self.startedFire then
+        self.currentState = STATES.attack
         self.startedFire = true
-        self.shootTimer = pd.timer.keyRepeatTimerWithDelay(2000 * self.attackReload, 2000 * self.attackReload, fire)
-    end
-    if self.currentState == StateOfMovement[2] then
-        if self.currentAnimation:isValid() == false and self.health > 0 then
-            self.currentAnimation = self.moveAnimation
+        self.currentAnimation = self.attackAnimation or self.currentAnimation
+        if self.attackAnimation and self.attackAnimation.frame ~= nil then
+            self.attackAnimation.frame = self.attackAnimation.startFrame or 1
         end
+    end
+
+    if self.health > 0 and self.currentState == STATES.attack and self.shootTimer == nil then
+        local fireDelay = 2000 * self.attackReload * 1.5
+        self.shootTimer = pd.timer.keyRepeatTimerWithDelay(fireDelay, fireDelay, self.fireCallback)
+    end
+
+    if self.currentState == STATES.attack and self.currentAnimation == self.attackAnimation and self.attackAnimation and
+        self.attackAnimation.frame ~= nil and self.attackAnimation.frame >= self.attackAnimation.endFrame and self.health > 0 then
+        self.currentAnimation = self.moveAnimation or self.currentAnimation
     end
 end
 
 function DefaultEnemy:startTimerForMovement()
-    local function fly()
-        self.ySpeed = -self.ySpeed
-    end
-    self.flyTimer = pd.timer.keyRepeatTimerWithDelay(self.moveDuration, self.moveDuration, fly)
+    local function reverseVertical() self.ySpeed = -self.ySpeed end
+    self.flyTimer = pd.timer.keyRepeatTimerWithDelay(self.moveDuration, self.moveDuration, reverseVertical)
 end
 
+-- Movement pattern factories are intentionally kept on the base class so new
+-- enemy files can reuse them without copying trajectory setup code.
 function DefaultEnemy:generateStraitMovingPattern()
-    local segment = pd.geometry.lineSegment.new(self.startX, self.startY, self.endX, self.startY)
-    local travelTime = 9000 * self.xSpeed
-    local easingFunc = pd.easingFunctions.linear
-    local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
-    return animatorFly
+    return gfx.animator.new(9000 * self.xSpeed,
+        pd.geometry.lineSegment.new(self.startX, self.startY, self.endX, self.startY),
+        pd.easingFunctions.linear)
 end
-
 
 function DefaultEnemy:generateArcMovingPattern()
-    local durations = {}
-    local easingFunctions = {}
-    local segments = {}
-    local cycles = (self.startX - self.endForArc) / (2*self.arc)
-    for i = 0, cycles, 1 do
-        local direction = true
-        if i%2 == 0 then
-            direction = false
-        end
-        local newX = self.startX - i * 2*self.arc 
-        table.insert(durations, 600*self.xSpeed)
-        table.insert(easingFunctions, pd.easingFunctions.linear)
-        table.insert(segments, pd.geometry.arc.new(newX, self.startY, self.arc, 90, 270, direction))
+    local durations, easings, segments = {}, {}, {}
+    local cycles = math.max(1, math.floor((self.startX - self.endForArc) / (2 * self.arc)))
+    for i = 0, cycles do
+        durations[#durations + 1] = 600 * math.max(self.xSpeed, 0.1)
+        easings[#easings + 1] = pd.easingFunctions.linear
+        segments[#segments + 1] = pd.geometry.arc.new(self.startX - i * 2 * self.arc,
+            self.startY, self.arc, 90, 270, i % 2 == 0)
     end
-    local animatorFly = gfx.animator.new(durations, segments, easingFunctions)
-    return animatorFly
+    return gfx.animator.new(durations, segments, easings)
 end
 
 function DefaultEnemy:generateChaoticArcPattern()
-    local durations = {}
-    local easingFunctions = {}
-    local segments = {}
-    local cycles = (self.startX - self.endForArc) / (2*self.arc)
-    for i = 0, cycles, 1 do
-        local easingFunctionsPool = {pd.easingFunctions.inOutBack,pd.easingFunctions.inOutCubic,pd.easingFunctions.inOutQuad, pd.easingFunctions.inExpo}
-        local direction = true
-        if i%2 == 0 then
-            direction = false
-        end
-        local newX = self.startX - i * 2*self.arc
-        table.insert(durations, 1000*self.xSpeed)
-        table.insert(easingFunctions, easingFunctionsPool[math.random(4)])
-        table.insert(segments, pd.geometry.arc.new(newX, self.startY, self.arc, 90, 270, direction))
+    local curves = { pd.easingFunctions.inOutBack, pd.easingFunctions.inOutCubic,
+        pd.easingFunctions.inOutQuad, pd.easingFunctions.inExpo }
+    local durations, easings, segments = {}, {}, {}
+    local cycles = math.max(1, math.floor((self.startX - self.endForArc) / (2 * self.arc)))
+    for i = 0, cycles do
+        durations[#durations + 1] = 1000 * math.max(self.xSpeed, 0.1)
+        easings[#easings + 1] = curves[math.random(#curves)]
+        segments[#segments + 1] = pd.geometry.arc.new(self.startX - i * 2 * self.arc,
+            self.startY, self.arc, 90, 270, i % 2 == 0)
     end
-    local animatorFly = gfx.animator.new(durations, segments, easingFunctions)
-    return animatorFly
+    return gfx.animator.new(durations, segments, easings)
 end
 
 function DefaultEnemy:generateChaoticPattern()
-    local durations = {}
-    local easingFunctions = {}
-    local segments = {}
-    local cycles = (self.startX - self.endForChaotic) / 20
-    local currentX = self.startX
-    local points = {pd.geometry.point.new(self.startX, self.startY)}
-    for i = 0, cycles, 1 do
-        newY = math.random(1,10)
+    local points, currentX = { pd.geometry.point.new(self.startX, self.startY) }, self.startX
+    local cycles = math.max(1, math.floor((self.startX - self.endX) / 20))
+    for _ = 1, cycles do
         currentX = currentX - 20
-        table.insert(points, pd.geometry.point.new(currentX - 20, newY*15 + 20))
+        points[#points + 1] = pd.geometry.point.new(currentX, math.random(1, 10) * 15 + 20)
     end
-    table.insert(durations, 9000*self.xSpeed)
-    table.insert(easingFunctions, pd.easingFunctions.linear)
-    table.insert(segments, pd.geometry.polygon.new(points))
-    
-    local animatorFly = gfx.animator.new(durations, segments, easingFunctions)
-    return animatorFly
+    return gfx.animator.new(9000 * math.max(self.xSpeed, 0.1),
+        pd.geometry.polygon.new(points), pd.easingFunctions.linear)
 end
 
+-- Kept as the single dispatch point used by simple enemy definitions.
+function DefaultEnemy:generateMovingPattern(pattern)
+    if pattern == MOVING_PATTERNS[2] then return self:generateArcMovingPattern() end
+    if pattern == MOVING_PATTERNS[3] then return self:generateChaoticPattern() end
+    return self:generateStraitMovingPattern()
+end
 
---- PROJECTILE LOGIC
+function DefaultEnemy:leaveWave()
+    -- Some lightweight flying enemies finish their animator instead of dying.
+    -- They still need to release their wave slot or the round can never finish.
+    if self.countForEnd and GAME_OBJECT then
+        GAME_OBJECT.spawnedEnemiesCount = math.max(0, GAME_OBJECT.spawnedEnemiesCount - 1)
+        self.countForEnd = false
+    end
+    self:releaseAliveSlot()
+end
+
+-- Enemy projectiles are independent sprites and remove themselves exactly once.
 class('Projectile').extends(gfx.sprite)
 function Projectile:init(x, y, animation, attackProjectileSpeed, attackReload, dmg, frameStart)
     Projectile.super.init(self)
-    self.currentAnimation = animation
-    self.projectEndX = -5
-    self.dmg = dmg
-    self.hit = false
+    self.currentAnimation, self.dmg, self.hit = animation, dmg, false
     self:setTag(ENEMY_PROJECTILE_TAG)
-    self.attackProjectileSpeed = attackProjectileSpeed
-    self.attackReload = attackReload
-    local flyAnimator = self:generateProjectilePattern(x, y)
-    self.currentAnimator = flyAnimator
-    self:setImage(self.currentAnimation:image())
+
+    local ladder = GAME_OBJECT and GAME_OBJECT.ladder
+    local displayWidth, displayHeight = playdate.display.getSize()
+
+    -- The ladder's collide rect is its lower 35px (centre ~10px below the sprite centre), so
+    -- aim inside that rect; a wider spread aimed most shots above/below it and they all missed.
+    self.impactOffset = ladder and (10 + math.random(-12, 12)) or 0
+
+    local aimX = ladder and ladder.x or x
+    local aimY = ladder and (ladder.y + self.impactOffset) or (y + math.random(10, 40))
+
+    local dx = aimX - x
+    local dy = aimY - y
+    local length = math.max(1, math.sqrt(dx * dx + dy * dy))
+    local extend = math.max(displayWidth + 200, length * 2)
+    local targetX = aimX + (dx / length) * extend
+    local targetY = aimY + (dy / length) * extend
+    local target = pd.geometry.lineSegment.new(x, y, targetX, targetY)
+
+    -- In Playdate, gfx.animator.new() uses milliseconds, not velocity. For a ~400px wide game,
+    -- a projectile should usually traverse its target line in roughly 0.7-1.2s.
+    local projectileSpeed = tonumber(attackProjectileSpeed) and math.max(120, math.min(320, attackProjectileSpeed)) or 200
+    local travelTime = math.max(650, (target:length() / projectileSpeed) * 1000)
+    self.currentAnimator = gfx.animator.new(travelTime, target, pd.easingFunctions.linear)
+
+    self.collisionActive = false
+    self.collisionXMin = ladder and (ladder.x - 18) or (x - 18)
+    self.collisionXMax = ladder and (ladder.x + 12) or (x + 12)
+
+    self.collisionYMin = ladder and (ladder.y + self.impactOffset - 24) or (y - 30)
+    self.collisionYMax = ladder and (ladder.y + self.impactOffset + 24) or (y + 30)
+
+    self:setImage(animation:image())
     self:setCollideRect(0, 0, self:getSize())
     self:setZIndex(1001)
     self:moveTo(x, y)
+    self:setVisible(true)
     self:setGroups(COLLISION_GROUPS.projectiles)
-    self:setCollidesWithGroups({COLLISION_GROUPS.ladder, COLLISION_GROUPS.tower})
-    function add()
-        self:add()
-    end
-    pd.timer.new(80*frameStart, add)
-end
-
-function Projectile:generateProjectilePattern(x, y)
-    local segment = pd.geometry.lineSegment.new(x, y, x - 350, y + math.random(10,40))
-    local travelTime = 525 * self.attackProjectileSpeed
-    local easingFunc = pd.easingFunctions.linear
-    local animatorFly = gfx.animator.new(travelTime, segment, easingFunc)
-    return animatorFly
+    self:setCollidesWithGroups({})
+    self:add()
 end
 
 function Projectile:update()
     Projectile.super.update(self)
-    -- self:setImage(self.currentAnimation:image())
-    self:moveTo(self.currentAnimator:currentValue())
-    local function removeWithDelay()
-        self:remove()
+    if self.currentAnimator then
+        self:moveTo(self.currentAnimator:currentValue())
     end
-    if self.hit == true or self.x < 0 then
-        self:remove()
+
+    local ladder = GAME_OBJECT and GAME_OBJECT.ladder
+    if ladder then
+        -- Swept test of last->current position against the ladder's collide rect (sprite
+        -- bounds minus the transparent top 20px), so fast shots can't tunnel through it.
+        local bx, by, bw, bh = ladder:getBounds()
+        local top, bottom = by + 20, by + bh
+        local px, py = self.x or 0, self.y or 0
+        local lx, ly = self.lastX or px, self.lastY or py
+        self.lastX, self.lastY = px, py
+        local hitLadder = false
+        for step = 0, 4 do
+            local t = step / 4
+            local sx, sy = lx + (px - lx) * t, ly + (py - ly) * t
+            if sx >= bx and sx <= bx + bw and sy >= top and sy <= bottom then
+                hitLadder = true
+                break
+            end
+        end
+        if hitLadder then
+            self.hit = true
+            ladder:applyHit(self.dmg)
+            self:remove()
+            return
+        end
     end
-    
-    if self.currentAnimator:ended() then
+
+    -- Sprite x/y are world-space, but the camera scrolls vertically (see Ladder:moveCamera),
+    -- so the ladder can sit at a world y far outside the raw screen height while still being
+    -- on-screen. Comparing self.y directly against displayHeight cut projectiles flying
+    -- top-to-bottom before they ever reached the ladder. Convert to screen space first.
+    local displayWidth, displayHeight = playdate.display.getSize()
+    local offsetX, offsetY = gfx.getDrawOffset()
+    local screenX, screenY = self.x + offsetX, self.y + offsetY
+    if self.hit or screenX < -80 or screenX > displayWidth + 80 or screenY < -80 or screenY > displayHeight + 80 then
+        self:remove()
+        return
+    end
+
+    if self.currentAnimator and self.currentAnimator:ended() then
         self:remove()
     end
 end

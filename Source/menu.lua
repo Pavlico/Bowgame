@@ -13,6 +13,7 @@ local arrowAnimationTable, result = gfx.imagetable.new("images/ui/arrowhit")
 local arrowAnimation = gfx.animation.loop.new(40, arrowAnimationTable)
 local unflodTable, result = gfx.imagetable.new("images/ui/unfoldmenu")
 local unflodAnimation = gfx.animation.loop.new(100, unflodTable)
+local activeMenuGrid = nil
 
 arrowAnimation.loop = false
 unflodAnimation.loop = false
@@ -46,15 +47,13 @@ end
 class('MenuGrid').extends(gfx.sprite)
 function MenuGrid:init()
     MenuGrid.super.init(self)
+    activeMenuGrid = self
     BgMenu()
     self:setCenter(0,0)
     self:moveTo(100,0)
     self:setZIndex(5)
     self:setVisible(false)
-    local function bringMenu()
-        self:setVisible(true)
-    end
-    pd.timer.new(1800, bringMenu)
+    MENU_INTRO_DELAY_MS = nil
     self:add()
 end
 local function spawnEyes()
@@ -74,8 +73,18 @@ end
 class('BgMenu').extends(gfx.sprite)
 function BgMenu:init()
     BgMenu.super.init(self)
-    ArrowMenu()
-    spawnEyes()
+    local function startAmbientAnimation()
+        ArrowMenu()
+        spawnEyes()
+    end
+    if MENU_DELAY_ANIM_ON_RETURN then
+        local animationDelay = MENU_ANIM_DELAY_MS or 1200
+        MENU_DELAY_ANIM_ON_RETURN = nil
+        MENU_ANIM_DELAY_MS = nil
+        pd.timer.new(animationDelay, startAmbientAnimation)
+    else
+        startAmbientAnimation()
+    end
     local menuBg = gfx.image.new("images/ui/menubg")
     self:setImage(menuBg)
     self:setZIndex(-32768)
@@ -102,6 +111,7 @@ function MenuGrid:update()
         end
     end
     if gridview.needsDisplay then
+        gridview.needsDisplay = false
         local gridviewImage = gfx.image.new(180,210)
         gfx.pushContext(gridviewImage)
             gridview:drawInRect(0,0,180,210)
@@ -123,6 +133,7 @@ function ArrowMenu:init()
     self.currentAnimation = nil
     self.hitted = false
     self.unfolds = false
+    self.menuRevealed = false
     self:setAnimator(animatorArrow)
     self:setZIndex(1)
     self:add()
@@ -143,6 +154,15 @@ function ArrowMenu:update()
             self.unfolds = true
         end
         self:setImage(self.currentAnimation:image())
+        if self.currentAnimation == self.unflodAnimation and self.menuRevealed == false then
+            local unfoldLastFrame = self.currentAnimation.startFrame + #unflodTable - 1
+            if self.currentAnimation.frame >= unfoldLastFrame or self.currentAnimation:isValid() == false then
+                self.menuRevealed = true
+                if activeMenuGrid then
+                    activeMenuGrid:setVisible(true)
+                end
+            end
+        end
     end
 end
 

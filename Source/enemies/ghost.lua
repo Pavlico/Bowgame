@@ -61,7 +61,7 @@ function Ghost:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.lvl = 1
     self.fullhp = health
     self.tptimer = 3000
-    self.littleGhostSpeed = 7000
+    self.littleGhostSpeed = 6500
     self.ghostFireTime = 5000
     self.ghostAttackTimer = nil
     self.teleportTimer = nil
@@ -108,17 +108,17 @@ function Ghost:update()
     if self.health < self.fullhp/2 then
         self.lvl = 2
         self.tptimer = 2500
-        self.littleGhostSpeed = 6500
+        self.littleGhostSpeed = 7000
     end
     if self.health < self.fullhp/3 then
         self.lvl = 3
         self.tptimer = 2000
-        self.littleGhostSpeed = 5500
+        self.littleGhostSpeed = 6000
     end
     if self.health < self.fullhp/4 then
         self.lvl = 4
         self.tptimer = 1800
-        self.littleGhostSpeed = 5000
+        self.littleGhostSpeed = 5600
     end
     
     if self.ghostsSpecialtAttack ~= nil and self.ghostsSpecialtAttack:ended() then
@@ -253,7 +253,7 @@ function GhostsProjectile:init(y, x, timeSpeed, lvl)
     self.littleGhosDeathtAnimation = littleGhosDeathtAnimation
     self.hit = false
     self:setGroups(COLLISION_GROUPS.destroyable_projectiles)
-    self:setCollidesWithGroups({COLLISION_GROUPS.arrow, COLLISION_GROUPS.tower, COLLISION_GROUPS.ladder, COLLISION_GROUPS.aeon_shield})
+    self:setCollidesWithGroups({COLLISION_GROUPS.arrow, COLLISION_GROUPS.ladder, COLLISION_GROUPS.aeon_shield})
     self:setCollideRect(6,5,20,23)
     self.dmg = 2
     self.removed = false

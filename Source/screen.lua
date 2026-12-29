@@ -45,6 +45,9 @@ function screen.moveCamera(offsetX, offsetY)
 end
 
 function screen.refreshScreen(speed, call)
+  -- Camera offset can persist across scene swaps; always normalize before building
+  -- a fresh screen so menu/restart starts from a stable origin.
+  gfx.setDrawOffset(0, 0)
   Blanket(speed, call)
 end
 
@@ -64,6 +67,7 @@ function Blanket:update()
   Blanket.super.update(self)
   if self.updated == false then
     self.updated = true
+    gfx.setDrawOffset(0, 0)
     local list = gfx.sprite.getAllSprites()
     for i,v in pairs(list) do 
       if v.className ~= "Blanket" then
@@ -92,8 +96,10 @@ class("BlurBlack").extends(gfx.sprite)
 function BlurBlack:init()
     BlurBlack.super.init(self)
     self.updated = false
-    self:setZIndex(1000)
-    self:moveTo(0, 0)
+  self:setCenter(0, 0)
+  self:setIgnoresDrawOffset(true)
+  self:setZIndex(30000)
+  self:moveTo(0, 0)
     self:setImage(blanket)
     -- local list = gfx.sprite.getAllSprites()
     -- for i,v in pairs(list) do 

@@ -1,61 +1,58 @@
-aeon technology shield lasts 6sec, Cd 50:
- - first arrow after activation turns enemy into gold 1/2
- - when hero max move speed +20/ 30%
- - restores all arrows on activation
- - create fire device thats fires projectiles up, if arrow crosses them gets hyper speed active when hit takes must have at least 9/7/5 souls and transforms shot
- - add 3/6/9 sec
+Giga abilities (there are 3):
+aeon technology trigger shield , activates on button hit (alread implemented) lasts 6sec, Cd 50:
+ - first arrow after button activation turns enemy into gold 1/2/4 - mark it with blinking arrow in top part of screen ( there is added arrow availbe already)
+ - aeon replenish: restores all arrows on button activation
+ - aeon arrows: 
+ firing up is animation from 6 to 10 (last 2 images should run faster like 100ms) from 6 to 9 is 300 ms, firing happens on 9 image. between firing is delay of 3 seconds
+ fires aeon ball up 1/2/3 (miedzy strzalami jest przerwa 3 sekund, oczekuje na 6 obrazku), if arrow crosses te ball gets changes to aeon arrow and has +30% speed, ball explodes with animation ( doesnt follow down flies straight until exits the screen then its removed) active when hit takes must have at least 9/7/5 souls and transforms shot (arrow has wider effect + 20 pixels)
+ after firign last ball device hides with animatiuon 6 to 1 
+ - aeon time stone: add 3/6/9 sec to last of the shield
+ eaon ability logic end.
  bullet storm starts with 3 shoots Cd 50 costs 5 souls
  - range +50 / +100
  - hit 3 shoots in a row to get 1/2/3 coin + active only when streak >5
  - +1 +2 shoots
- - hook deals 1/3dmg
  - bullets bounce of enemies and ground bounc range 50/75/100 > active when > 8,7,5 souls
  razorwisp 2 slices Cd 50
- - last blow of blade heals 1hp to tower for each enemy killed / 2 hp >5
+ - last blow of blade heals 2hp to tower for each enemy killed / 4 hp
  - plus 1/2 blows
- - hitting 3/5/7 units gives 10/15/20% Cd cut >5
  - when blow ends razor fires single blow up and down
  - +25+75 range
- crescent beams - when moon is crescent ability is active Cd 50 up to 3 beams starting area 100
- - when fell on ground, plants seed that will grow to a tree that will last 10 sec 20 sec 50 range 100 range up
- - area 30/50/70 under moon will make enemies have -1 hp status (cant kill) when activated ability is disabled >5
- - add 1/2/3 beams
- - killing enemy under the moon will grant you bonus max mv speed 5% for each enemy for 10s >5
 
  generic abilities
+- hitting 7/5/3 units in row wihtou missed arrow gives 50% cooldown cut for for your giga ability
+- crescent beams - when moon is crescent ability is active Cd 30 up to 1/2/3 beams starting area 100
 - oak wisp fire up and down
-- birch wisp unlimited arrows for 10 sec  Cd vary
+- birch wisp unlimited arrows for 7 sec  Cd 40/30/20
 - willow wisp if hit +1,2,3 money free reroll of spells in shop shows once every 1 lvls
 - relode window - creates a window that when moved near fills up your quiver long Cd for balance i guess, window on top of the tower
 - soul shoot - give +1 soul for each kill
 - arrow machine - add machine that hits once every 20/10 seconds to ladder
 - vanguard - 25 chance to block shots fired at ladder 50, 75 of dmg when taken on ladder
-- book of wisdom - 5/10/15% Cd cut to abilities
-- elven bow - reloads 10%20% faster
+- book of wisdom - 5/10/15% Cd cut to all abilities
+- elven bow - reloads 10%/20%/30% faster
+- faster elevator - 10/20/30%
 - elven quiver - adds 1/2/3 arrows to quiver
 - alchemists bargain - first purchase upgrades cost 1 less for each 10/7/5 souls you finish lvl with 
 - knowledge foresight cheaper reroll -1 if ended lvl with 10/7/5 souls you finish lvl with 
-- bomb shot - once every 40 sec you will have bomb arrow, explode od impact area (50) dealing dmg to nerby
-Total upgrades:
-17
-+9 
-26 upgrades
-12 lvl new giga spell
-20 end game
-35
-player will buy 18 spells from 35 list
-
-max gold 10
-interest +1 od from 6
-
+- bomb shot - once every 40/30/20 sec you will have bomb arrow, explode od impact area (50) dealing dmg to nerby
+- curved shot - special arrows curve up or down with the crank; level 2 arrows pass through enemies
+- ricochet arrow - special quiver arrows: after hitting an enemy, aim with the crank for 2 seconds; the follow-up arrow ricochets off 1/2/3 enemies at maximum speed without falling
+cd is cooldown
+if there is value miedzy ktorymi jest ukosny znak to znaczy ze pierwsze jest dla lvl1 druga lvl2 trzeci lvl3 3/5/7 (3 poziom 1, 5 poziom drugi, 7 poziom 3)
 ending text
-show after 10 sec ending game over
+show after 5 sec ending game over
 
+// tutaj koncz czytanie pliku
 Co trzeba zrobic by gra byla gotowa
--jeden boss - podziemny(skacze z gory na dol po scianach)
--pajaki do poziomu podziemnego
--dwa rodzaje zwyklych zlych
+-jeden boss - jest duzy otwiera paszcze mozna go zranic tylko balista ktora bedzie dodana do tego lvla
+-trzy rodzaje zwyklych zlych 
+1)OKO z tarcza z przodu mozna zranic tylko od gory, spawnuje pod soba pajaki ktore ida w kierunu wiezy, mozna zranic je tylko spadajaca strzala bo sa za niskie by zranic je w tnormalnym sposob
+2) moneky skullranger malpka ktora chowa sie na wysokosci drzew 200 pixeli od dolu i pojawia sie w losowych miejscah -+30 pixeli wysokosci, pojawia sie na chiwle rzuca koscia ktora leci elipsa w kierunku windy. i wraca, wracajac malpka pokazuje sie by ja zlapac
+3) kosciolkowy czolg , na wozku ktory ma tarcze z przodu stoi kociolek obok niego wiedzma , z kociolka wylatuja babelki ktore powoli leca w kierunku wiezy, zadajac jej 10 obraze, babelek mozna rozbic
 -dwa lewele specjalny na gorze (czubek wierzy i na dole) gdzie strzela sie maszyna (maszyna strzela co sekunde)
+
+
 hold to fire, aim with crank -quick shots lines like machinegun
 na gorze szykie moskitosy promien strzelania niewielki
 jeden lewel na gorze zwykly
@@ -63,10 +60,11 @@ jeden lewel na gorze zwykly
 -wszystkie upgrady
 -balans cen 1 moze byc za mala cena 2/4/6
 -dodanie muzyki
-muzyka prosta dwa dzwieki strzelania jeden do wszystkich czarow, 3 sciezki dzwiekowe i jedna na bossa
 -credits
 -how to play
 -best scores
 
 wisp ostatni
 dialog
+
+dreadlord final battle

@@ -19,7 +19,7 @@ local gfx = playdate.graphics
 local pd = playdate
 gfx.setBackgroundColor(gfx.kColorClear)
 local gridviewUpgrades = pd.ui.gridview.new(110, 190)
-local primaryGridviewUpgrades = pd.ui.gridview.new(76, 70)
+local primaryGridviewUpgrades = pd.ui.gridview.new(100, 70)
 local font = gfx.font.new("fonts/antiquity-print-10")
 local smallfont = gfx.font.new("fonts/Mini Sans-table-9-10")
 gfx.setColor(gfx.kColorBlack)
@@ -39,10 +39,11 @@ rerollAnimation.shouldLoop = false
 
 
 class('UpgradesGridFacade').extends()
-function UpgradesGridFacade:init()
+function UpgradesGridFacade:init(forcePrimaryMenu)
+    local forcePrimary = forcePrimaryMenu == true
     function showDelay()
         if GAME_OBJECT.gameEnded == false then
-            if GAME_OBJECT.currentLvl == 2 or  GAME_OBJECT.currentLvl == 13 then
+            if forcePrimary or GAME_OBJECT.currentLvl == 2 or GAME_OBJECT.currentLvl == 13 then
                 PrimaryUpgradesGrid()
             else
                 UpgradeMenuGrid()
@@ -89,7 +90,7 @@ function gridviewUpgrades:drawCell(section, row, column, selected, x, y, width, 
     end
 end
 
-primaryGridviewUpgrades:setNumberOfColumns(4)
+primaryGridviewUpgrades:setNumberOfColumns(3)
 primaryGridviewUpgrades:setNumberOfRows(1)
 primaryGridviewUpgrades:setCellPadding(5,5,5,5)
 primaryGridviewUpgrades:setContentInset(20,20,10,10)
@@ -98,11 +99,13 @@ function primaryGridviewUpgrades:drawCell(section, row, column, selected, x, y, 
     local upgrade = GAME_OBJECT.upgrades:getMainUpgrades(column)
     local upgradeImg = gfx.image.new(upgrade.image)
     local size, _ = upgradeImg:getSize()
-    
+    local selectorWidth = height
+    local selectorX = x + (width - selectorWidth) / 2
+
     gfx.setLineWidth(2)
     if selected then
         gfx.drawLine(50, imagesY - 15, 330, imagesY - 15)
-        selectImage:drawInRect(x, imagesY - 2, width, height)
+        selectImage:drawInRect(selectorX, imagesY - 2, selectorWidth, height)
         upgradeImg:draw(x - 1 + width/2 - size/2, imagesY + 8)
         gfx.drawTextInRect(upgrade.name, 40, 35, 300, 100, nil, nil, kTextAlignment.center)
         gfx.setFont(smallfont)
@@ -173,13 +176,13 @@ function UpgradeMenuGrid:update()
         end
         self:remove()
     end
-    local ladderCrank = pd.getCrankTicks(360)
-    self.crank = math.abs(self.crank) + ladderCrank
-    if math.abs(self.crank) > 360 then
+    self.crank = self.crank + math.abs(pd.getCrankChange())
+    if self.crank >= 360 then
         self:refresh()
     end
     if gridviewUpgrades.needsDisplay or self.refreshed then
         self.refreshed = false
+        gridviewUpgrades.needsDisplay = false
         local gridviewImage = gfx.image.new(380,220)
         gfx.pushContext(gridviewImage)
             gridviewUpgrades:drawInRect(0,0,380,220)
@@ -251,6 +254,9 @@ function PrimaryUpgradesGrid:update()
         if currentUpgrade.active == false then
             currentUpgrade.active = true
             currentUpgrade:apply()
+            -- Shield upgrades (Aeon Arrow/Device/Replenish/Time Stone) look up the equipped
+            -- giga ability through activeList, so it must be registered here too.
+            GAME_OBJECT.upgrades.activeList[currentUpgrade.id] = currentUpgrade
             GAME_OBJECT:startLvl()
             GAME_OBJECT.pause = false
             self:remove()
@@ -258,6 +264,7 @@ function PrimaryUpgradesGrid:update()
         
     end
     if primaryGridviewUpgrades.needsDisplay then
+        primaryGridviewUpgrades.needsDisplay = false
         local gridviewImage = gfx.image.new(380,220)
         gfx.pushContext(gridviewImage)
             primaryGridviewUpgrades:drawInRect(0,0,380,220)

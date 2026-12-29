@@ -56,11 +56,16 @@ function WarlockShield:init(x)
     self.warlockX = 0
     self.warlockY = 0
     self:setZIndex(101)
+    -- overlappingSprites() is costly; only check every other frame like DefaultEnemy does.
+    self.logicStride = 2
+    self.logicPhase = math.random(0, self.logicStride - 1)
     self:add()
 end
 
 function WarlockShield:update()
     WarlockShield.super.update(self)
+    self.logicPhase = (self.logicPhase + 1) % self.logicStride
+    if self.logicPhase ~= 0 then return end
     local overlappingSprites = self:overlappingSprites()
     for i = 1, #overlappingSprites do
         tag = overlappingSprites[i]:getTag()

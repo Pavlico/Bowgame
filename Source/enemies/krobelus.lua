@@ -25,8 +25,6 @@ local absorbAnimation = gfx.animation.loop.new(80, absorbImageTable)
 deathAnimation.shouldLoop = false
 attackAnimation.shouldLoop = false
 roseDeathAnimation.shouldLoop = false
-local krobelusX = 0
-local krobelusY = 0
 class('Krobelus').extends(DefaultEnemy)
 function Krobelus:init(speed, y, pattern, health, attackSpeed, attackReload)
     speed = 5
@@ -44,6 +42,7 @@ function Krobelus:init(speed, y, pattern, health, attackSpeed, attackReload)
     self.movingPattern = pattern
     self.attackAnimation = attackAnimation
     self.projectileAnimation = projectileAnimation
+    self.dmg = 5
     self.spawn = false
     self.roses = {}
     function spawnRose()
@@ -66,8 +65,6 @@ function Krobelus:update()
     if self.spawn == false then
         self.spawn = true
     end
-    krobelusX = self.x
-    krobelusY = self.y + 3
     if self.currentState == 'attack' then
         if self.endTriggered == false then
             self.stopY = self.y
@@ -115,6 +112,10 @@ function Rose:init(x,y,endX, krobelus)
     self:setTag(ENEMY_TAG)
     self:setCollideRect(1,0,23,20)
     self:setZIndex(101)
+    -- overlappingSprites() is costly and scales with how many roses/Krobelus are
+    -- alive at once; only check every other frame like DefaultEnemy does.
+    self.logicStride = 2
+    self.logicPhase = math.random(0, self.logicStride - 1)
     self:add()
 end
 
@@ -127,7 +128,10 @@ end
 
 function Rose:update()
     Rose.super.update(self)
-    self:watchForDestroy()
+    self.logicPhase = (self.logicPhase + 1) % self.logicStride
+    if self.logicPhase == 0 then
+        self:watchForDestroy()
+    end
     if self.hit == true then
         self:setImage(self.animation:image())
     end
@@ -145,8 +149,10 @@ function Rose:update()
     if self.animation == roseDeathAnimation and self.animation.endFrame == self.animation.frame then
         self:remove()
     end
-    local x = krobelusX + self.radius * math.cos(self.angle)
-    local y = krobelusY + self.radius * math.sin(self.angle)
+    -- Orbit around this rose's own Krobelus, not a shared module-level position
+    -- (previously all roses from every Krobelus orbited whichever Krobelus updated last).
+    local x = self.krobelus.x + self.radius * math.cos(self.angle)
+    local y = self.krobelus.y + 3 + self.radius * math.sin(self.angle)
     self:moveTo(x,y)
     self.angle = self.angle + 0.06
     
